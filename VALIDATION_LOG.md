@@ -56,3 +56,12 @@
 - `node scripts/validate-pack.js docs/latest.json` 通过；`node scripts/test-default-source.mjs` 验证默认来源和本地回退可用。
 - `npm pack --dry-run` 为 25 个条目，包含 `docs/latest.json` 与当日公开内容包。
 - 收束文案统一为“明知童话只是文字编织的美梦，我仍甘愿沉溺其中。”
+
+## 2026-12-03 · 公开仓库与默认地址验收
+
+- GitHub 官方设备授权完成，使用 `repo` 权限推送，未读取或输出令牌。
+- 公开仓库：`https://github.com/OldManWalk/dsh-whale-town-visitor`，默认分支 `main`。
+- `docs/latest.json` 公网 HTTP 200，索引指向 `today.json`，SHA-256 为 `86015f2fd4942521fabd9767ac93d589f2fcfcf343c679089b439b9ec0c8c14b`。
+- `docs/today.json` 公网 HTTP 200，包含 3 条公开事实和 3 条路线，不累积历史文件。
+- 使用 `readDayPack` 直接读取默认 Raw 地址并通过日期、哈希和 schema 校验，证明不是只走本地回退。
+- 仓库简介已更新为项目面向用户的说明。
