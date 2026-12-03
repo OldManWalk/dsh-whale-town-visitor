@@ -85,3 +85,19 @@
 - 再次启动官方 DSH Web 0.2.2-rc.5，插件页显示新安装的 `dsh-whale-travel` 与项目简介，无浏览器 JavaScript 错误；测试服务器已关闭。
 - 公网 Raw `README.md`、`examples/postcard.png` 和 `docs/latest.json` 均返回 HTTP 200。
 - 发布前扫描本次全部文本变更，未发现真实令牌、私钥、Cookie、数据库或私人会话；Windows 安装脚本按 CRLF 格式通过 Git whitespace 检查。
+
+## 2026-12-03 · 镇民 Character 与旅蛙式明信片重做
+
+- 早期候选误把珂洛等 NPC 地图精灵当成镇民 Character，并把公开事实做成报表式卡片。该候选未提交或推送，N3 旧预览已撤下并重做；后续不再使用那 6 张 NPC 小人和事实清单布局。
+- 只读核对 `TOY_UI.md`、`character-output-contract.md`、`VirtualTownsfolk.gd`、`FOCUS_POSTCARD.md` 和素材许可证，确认镇民 Character、NPC 地图精灵、NPC 正式立绘是不同体系。
+- 默认镇民改为公开 `open_visitors.png` 的 `V046`，图集为 L1、WhaleTown Original CC-BY-4.0。20 个可选编号与游戏 `RESIDENTS` 一致。R01–R128 付费分层文件不进入公开包。
+- 接入 18 张公开 L1 `share-cards` 情境图及 `ownerFoot`，每日包新增白名单 `environment`（季节、昼夜、天气观测）。资料不匹配时选中性近景；过期内容只标本地叙事，不冒充今日天气。
+- 普通旅行只有镇民与风景；用户 DSH 明确选择 NPC 相遇时才使用 384×512 正式立绘，奶豆为 384×432。不再使用 NPC 地图图集代替立绘。
+- 角色、人设、故事、事件、`sceneId`、NPC、短句与纪念均由用户 DSH 决定。`storyText` 原样保留，NPC 不受预设路线限制。新增 `whale_travel_scenes` 提供 18 张 CG、20 个镇民编号与 9 位 NPC 上下文。
+- 默认 `V046` 本机固定，主动换人后保持新编号；`runtime/custom-character.png` 可替换为用户的透明像素 PNG，删除后恢复内置形象。自定义文件不上传，R 系列私有素材不公开。
+- 新明信片为 960×960 情境画，不含事实清单；二维码缩小为可选分享入口。普通版与珂洛相遇版均经 Chromium 实际渲染和人工看图，无 JavaScript 错误。N3 预览为 `postcard-preview.png`、`postcard-npc-preview.png` 和 `character-options.png`。
+- `node scripts/test-default-source.mjs` 通过：默认公网源、4 个工具、用户故事与直接场景选择均真实执行。
+- 定向检查通过：默认 V046、固定与主动换人、自定义 PNG、直接 `sceneId`、任意 NPC 相遇、用户故事和纪念、二维码开关。SVG 图片数量分别验证普通、NPC、无二维码与自定义角色。
+- 素材检查通过：Character 384×234 RGBA；8 位 v027 NPC 384×512 RGBA；奶豆 v028 384×432 RGBA；18 张场景均 480×270。尺寸、透明通道和实际脚底来源已记录到 `assets/asset-manifest.json` 与 `assets/PROVENANCE.md`。
+- 两个二维码使用 jsQR 从最终 PNG 实际解码，内容分别准确等于 Toy 与 B 站直播间地址，不是仅检查外观。
+- `npm audit --omit=dev` 为 0 漏洞。本期明确移除自动 `agent.inject`，不做多鱼同场、直播投影或 Godot 实机到场。

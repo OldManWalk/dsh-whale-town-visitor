@@ -1,0 +1,11 @@
+鲸鲸小镇美术署名与许可
+
+各图的登记名、文件、许可和发布目标见同目录 asset-license.json。
+标记为 WhaleTown Original CC-BY-4.0 的作品由鲸鲸小镇创作，许可见 https://creativecommons.org/licenses/by/4.0/ 。
+
+world/guest_travel_hamper.png 为鲸鲸小镇通过 PixelLab 生成的 32×32 透明原图。
+PixelLab 对象 2a98877a-e881-4e2c-af25-0866489a0269，2026-11-19。
+篮内有青色卷毯、系带和一枝野花，用于《花路小憩》的行囊准备场景。
+world/return_letter.png 同属清单中标注的 PixelLab 创作者产出。
+依 PixelLab 服务条款第 1.2、1.3 和 3.3 节，创作者可以使用、修改和分发生成作品；用于模型训练需明确许可。
+https://www.pixellab.ai/termsofservice

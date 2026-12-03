@@ -1,0 +1,427 @@
+[
+  {
+    "id": "pier-clear",
+    "live": "res://assets/idle-cg-atlas/pier-clear.png",
+    "masterSha256": "db4b2c4e2aec719bfa77279c64cd06eb6f0887678c625e4ee07641b5542118fe",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/pier-clear",
+        "sha256": "db4b2c4e2aec719bfa77279c64cd06eb6f0887678c625e4ee07641b5542118fe"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "shore-wind",
+    "live": "res://assets/idle-cg-atlas/shore-wind.png",
+    "masterSha256": "f44991e1bfe0bf14cfeb6ea0e91118fc4e3cf9a214dfc0b5b7d5fe31571ea780",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/shore-wind",
+        "sha256": "f44991e1bfe0bf14cfeb6ea0e91118fc4e3cf9a214dfc0b5b7d5fe31571ea780"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "beach-clear",
+    "live": "res://assets/idle-cg-atlas/beach-clear.png",
+    "masterSha256": "d204087288878d10d29141c7a17cfd88fc8ae87477f07c4be679ab0c3a37d83d",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/beach-clear",
+        "sha256": "d204087288878d10d29141c7a17cfd88fc8ae87477f07c4be679ab0c3a37d83d"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "forest-noon",
+    "live": "res://assets/idle-cg-atlas/forest-noon.png",
+    "masterSha256": "e4151c43f33c89bf2f12738711a595b79fa32323e36b8128ba5f8d28e397103d",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/forest-noon",
+        "sha256": "e4151c43f33c89bf2f12738711a595b79fa32323e36b8128ba5f8d28e397103d"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "forest-cloud",
+    "live": "res://assets/idle-cg-atlas/forest-cloud.png",
+    "masterSha256": "b262030c3881b83932c514250a04fe761d4d752e69048cba2ee39d9a55b12e52",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/forest-cloud",
+        "sha256": "b262030c3881b83932c514250a04fe761d4d752e69048cba2ee39d9a55b12e52"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "garden",
+    "live": "res://assets/idle-cg-atlas/garden.png",
+    "masterSha256": "250b122731940954d29eeb9ba6f6ce820bcb22d031adebf99bd56280f4d34e4e",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/garden",
+        "sha256": "250b122731940954d29eeb9ba6f6ce820bcb22d031adebf99bd56280f4d34e4e"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "garden-rain",
+    "live": "res://assets/idle-cg-atlas/garden-rain.png",
+    "masterSha256": "1d3dc9abd6749b362c3c97427d23ea446617cde18a5e21ef44972eecb0a81323",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/garden-rain",
+        "sha256": "1d3dc9abd6749b362c3c97427d23ea446617cde18a5e21ef44972eecb0a81323"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "forest-winter-overcast",
+    "live": "res://assets/idle-cg-atlas/forest-winter-overcast.png",
+    "masterSha256": "8c506cb42d660ab59134d263ffc35dfb6705dda0c4daf34331868d93cea6d287",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/forest-winter-overcast",
+        "sha256": "8c506cb42d660ab59134d263ffc35dfb6705dda0c4daf34331868d93cea6d287"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "woods-winter-night",
+    "live": "res://assets/idle-cg-atlas/woods-winter-night.png",
+    "masterSha256": "ba23d72e8209166cd265d0e09e7d72836495abf9d4416b6063c5927f163c27a6",
+    "sources": [
+      {
+        "asset": "scenic-vignettes/woods-winter",
+        "sha256": "72a887d5d47374668726bf3b67749a5a4026222060b2042060cb3f2fafe2e40c"
+      }
+    ],
+    "crop": null,
+    "light": "night",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "tomato-ripening",
+    "live": "res://assets/idle-cg-atlas/tomato-ripening.png",
+    "masterSha256": "671cbb382995af2aa5594273a3d7daf1d48c10c250b98d19e0133768ff435b48",
+    "sources": [
+      {
+        "asset": "scenic-vignettes/garden",
+        "sha256": "1cc17ed14315db56db13b19b4fcb813c57efc5caf40297ff97b7cab4ecce4199"
+      },
+      {
+        "asset": "scenic-vignettes/tomato-ripening",
+        "sha256": "81811803995642821789bdd47cc85ad4651f22d3902d5bf2e874c8d8f5fe2f35"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "stage-west-quiet",
+    "live": "res://assets/idle-cg-atlas/stage-west-quiet.png",
+    "masterSha256": "5943839d6c36535f6d39368d06036b4715c06c20d2516d8a7aae8eafc8802941",
+    "sources": [
+      {
+        "asset": "original",
+        "sha256": "88ee2126c75f52b30418d1b3d36cc0b6e761492c3b34fb0204cd0286c1391cf4"
+      }
+    ],
+    "crop": null,
+    "light": "",
+    "role": "original",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "stage-west-dusk-rain",
+    "live": "res://assets/idle-cg-atlas/stage-west-dusk-rain.png",
+    "masterSha256": "2491203f00c9e55455eb166e3a9b8aa9102d4e60f56c1577f8ab3437c1a6460d",
+    "sources": [
+      {
+        "asset": "original",
+        "sha256": "88ee2126c75f52b30418d1b3d36cc0b6e761492c3b34fb0204cd0286c1391cf4"
+      }
+    ],
+    "crop": null,
+    "light": "rain-dusk",
+    "role": "original",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "stage-west-winter-night",
+    "live": "res://assets/idle-cg-atlas/stage-west-winter-night.png",
+    "masterSha256": "a1fa070c54bd8b088dafd9a80a4cc24ef157a05f6334dfee84b5b7565a1d4e96",
+    "sources": [
+      {
+        "asset": "original",
+        "sha256": "88ee2126c75f52b30418d1b3d36cc0b6e761492c3b34fb0204cd0286c1391cf4"
+      }
+    ],
+    "crop": null,
+    "light": "night",
+    "role": "original",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "shore-walk-quiet",
+    "live": "res://assets/idle-cg-atlas/shore-walk-quiet.png",
+    "masterSha256": "b06fa9c6c5f787e5db70315120a5a70b04e952df961b98ae35c0b363a9d67943",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/shore-wind",
+        "sha256": "f44991e1bfe0bf14cfeb6ea0e91118fc4e3cf9a214dfc0b5b7d5fe31571ea780"
+      }
+    ],
+    "crop": [
+      310,
+      202,
+      591,
+      360
+    ],
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "forest-track-quiet",
+    "live": "res://assets/idle-cg-atlas/forest-track-quiet.png",
+    "masterSha256": "e50466a64ec1da65cecb2869d87c2434371cfac9121336472470976ce36f1394",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/forest-cloud",
+        "sha256": "b262030c3881b83932c514250a04fe761d4d752e69048cba2ee39d9a55b12e52"
+      }
+    ],
+    "crop": [
+      233,
+      206,
+      505,
+      359
+    ],
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "farm-path-quiet",
+    "live": "res://assets/idle-cg-atlas/farm-path-quiet.png",
+    "masterSha256": "340905f9613e2431387aa9a8d51a215d79f3e0fc35c706bed7665d496cfbbe0c",
+    "sources": [
+      {
+        "asset": "idle-cg-atlas/farm-winter-overcast",
+        "sha256": "89922da02215693ba3b924782b5f72f5ddb91b43df542278dbb7f6a8e4617348"
+      }
+    ],
+    "crop": [
+      286,
+      164,
+      483,
+      275
+    ],
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "garden-path-quiet",
+    "live": "res://assets/idle-cg-atlas/garden-path-quiet.png",
+    "masterSha256": "c444f1d8ee2200a730dcd4f11fa21518494049947c70669b1b23c52db193939d",
+    "sources": [
+      {
+        "asset": "scenic-vignettes/flowers",
+        "sha256": "23d32cfb018018736862d135b1c720439257149a2fa93d41b6a26bd6476e7998"
+      }
+    ],
+    "crop": [
+      233,
+      172,
+      404,
+      268
+    ],
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  },
+  {
+    "id": "worksite-path-quiet",
+    "live": "res://assets/idle-cg-atlas/worksite-path-quiet.png",
+    "masterSha256": "529a5fb0c5299a1f063dd67a6fdc19dd7dd9cc8cec181510788b7f411a555a02",
+    "sources": [
+      {
+        "asset": "scenic-vignettes/worksite",
+        "sha256": "1f3b8474dfe35b22134f479aea735d69bc096ce16c24de3e1b5d6d58e00ba4ec"
+      }
+    ],
+    "crop": [
+      133,
+      121,
+      367,
+      253
+    ],
+    "light": "",
+    "role": "reused",
+    "license": "L1 project original",
+    "fixedActor": false,
+    "foregroundSafeRect": [
+      0.16,
+      0.55,
+      0.83,
+      0.94
+    ]
+  }
+]

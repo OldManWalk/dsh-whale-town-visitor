@@ -1,0 +1,22 @@
+[
+  {"id":"V003","label":"紫衣棕发镇民","appearance":"棕色短发、紫色上衣","tile":3},
+  {"id":"V008","label":"青衣浅棕发镇民","appearance":"浅棕发、青绿色上衣","tile":8},
+  {"id":"V013","label":"绿衣浅棕发镇民","appearance":"浅棕发、绿色上衣","tile":13},
+  {"id":"V018","label":"橘衣浅发镇民","appearance":"浅色头发、帽子、橘色上衣","tile":18},
+  {"id":"V027","label":"紫衣棕发镇民","appearance":"棕色短发、紫色上衣","tile":27},
+  {"id":"V033","label":"蓝衣灰紫发镇民","appearance":"灰紫发、蓝色上衣","tile":33},
+  {"id":"V039","label":"蓝衣灰紫发镇民","appearance":"灰紫发、蓝色上衣","tile":39},
+  {"id":"V046","label":"粉衣浅发镇民","appearance":"浅色头发、粉色帽子和上衣","tile":46},
+  {"id":"V051","label":"紫衣橄榄发镇民","appearance":"橄榄色头发、紫色上衣","tile":51},
+  {"id":"V056","label":"青衣深蓝发镇民","appearance":"深蓝发、帽子、青绿色上衣","tile":56},
+  {"id":"V064","label":"青衣棕发镇民","appearance":"棕色短发、青绿色上衣","tile":64},
+  {"id":"V072","label":"青衣浅棕发镇民","appearance":"浅棕发、青绿色上衣","tile":72},
+  {"id":"V078","label":"粉衣浅棕发镇民","appearance":"浅棕发、粉色上衣","tile":78},
+  {"id":"V083","label":"紫衣浅发镇民","appearance":"浅色头发、紫色帽子和上衣","tile":83},
+  {"id":"V094","label":"粉衣棕发镇民","appearance":"棕色短发、粉色上衣","tile":94},
+  {"id":"V098","label":"橘衣灰紫发镇民","appearance":"灰紫发、橘色上衣","tile":98},
+  {"id":"V103","label":"蓝衣灰紫发镇民","appearance":"灰紫发、蓝色上衣","tile":103},
+  {"id":"V108","label":"金衣浅发镇民","appearance":"浅色头发、帽子、金黄色上衣","tile":108},
+  {"id":"V112","label":"青衣橄榄发镇民","appearance":"橄榄色头发、青绿色上衣","tile":112},
+  {"id":"V121","label":"蓝衣深蓝发镇民","appearance":"深蓝发、帽子、蓝色上衣","tile":121}
+]

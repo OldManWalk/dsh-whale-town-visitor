@@ -4,6 +4,13 @@
   "generatedAt": "2026-12-03T02:37:03.892Z",
   "validUntil": "2026-12-03T16:00:00.000Z",
   "worldRevision": 22824,
+  "environment": {
+    "season": "winter",
+    "phase": "day",
+    "sky": "clear",
+    "observationStatus": "fresh",
+    "observedAtMs": 1796264100000
+  },
   "town": {
     "name": "鲸鲸小镇",
     "toyUrl": "https://www.bilibili.com/toy/whale-town-pomodoro/index.html",

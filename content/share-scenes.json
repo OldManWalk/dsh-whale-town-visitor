@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "pier-clear",
+      "file": "pier-clear.64e25480a8.webp",
+      "site": "pier",
+      "season": "summer",
+      "period": "morning",
+      "sky": "clear",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.32,
+        0.84
+      ],
+      "petFoot": [
+        0.51,
+        0.91
+      ],
+      "sourceSha256": "db4b2c4e2aec719bfa77279c64cd06eb6f0887678c625e4ee07641b5542118fe",
+      "webSha256": "64e25480a8a57e2849c38937f32e34cfbcb0bc98848b3cd91d0338a019c09b04"
+    },
+    {
+      "id": "shore-wind",
+      "file": "shore-wind.7b2c49a096.webp",
+      "site": "shore",
+      "season": "spring",
+      "period": "afternoon",
+      "sky": "overcast",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.57,
+        0.8
+      ],
+      "petFoot": [
+        0.72,
+        0.87
+      ],
+      "sourceSha256": "f44991e1bfe0bf14cfeb6ea0e91118fc4e3cf9a214dfc0b5b7d5fe31571ea780",
+      "webSha256": "7b2c49a096a14f1448a0f85d6bc6cff9742ccaba08038bc13ebb05c6cb07a453"
+    },
+    {
+      "id": "beach-clear",
+      "file": "beach-clear.309c4bf229.webp",
+      "site": "beach",
+      "season": "summer",
+      "period": "morning",
+      "sky": "clear",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.25,
+        0.85
+      ],
+      "petFoot": [
+        0.4,
+        0.9
+      ],
+      "sourceSha256": "d204087288878d10d29141c7a17cfd88fc8ae87477f07c4be679ab0c3a37d83d",
+      "webSha256": "309c4bf2294b900b3eb8924ef69d7c70203c01cdbfcc7f1f8abf9ea57990c15f"
+    },
+    {
+      "id": "forest-noon",
+      "file": "forest-noon.62c07c2e72.webp",
+      "site": "forest",
+      "season": "autumn",
+      "period": "noon",
+      "sky": "clear",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.52,
+        0.82
+      ],
+      "petFoot": [
+        0.65,
+        0.88
+      ],
+      "sourceSha256": "e4151c43f33c89bf2f12738711a595b79fa32323e36b8128ba5f8d28e397103d",
+      "webSha256": "62c07c2e725dd145b1a07ccffe02827bd47d6a80cf53f3b898b46b0aec08196f"
+    },
+    {
+      "id": "forest-cloud",
+      "file": "forest-cloud.88c2a90aeb.webp",
+      "site": "forest",
+      "season": "autumn",
+      "period": "afternoon",
+      "sky": "cloudy",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.5,
+        0.84
+      ],
+      "petFoot": [
+        0.61,
+        0.88
+      ],
+      "sourceSha256": "b262030c3881b83932c514250a04fe761d4d752e69048cba2ee39d9a55b12e52",
+      "webSha256": "88c2a90aeb295219c29197803b5b5ae2b8294f2bada35b80f965dbc813f93f34"
+    },
+    {
+      "id": "garden",
+      "file": "garden.44d7359dca.webp",
+      "site": "garden",
+      "season": "autumn",
+      "period": "afternoon",
+      "sky": "cloudy",
+      "fact": "lavender_bloom",
+      "neutral": false,
+      "ownerFoot": [
+        0.49,
+        0.86
+      ],
+      "petFoot": [
+        0.61,
+        0.91
+      ],
+      "sourceSha256": "250b122731940954d29eeb9ba6f6ce820bcb22d031adebf99bd56280f4d34e4e",
+      "webSha256": "44d7359dcaf956c2da61af6b1942f5b8391e2add1e005e17e023585c3feda688"
+    },
+    {
+      "id": "garden-rain",
+      "file": "garden-rain.186699a8d0.webp",
+      "site": "garden",
+      "season": "spring",
+      "period": "afternoon",
+      "sky": "light_rain",
+      "fact": "flower_leaves",
+      "neutral": false,
+      "ownerFoot": [
+        0.48,
+        0.86
+      ],
+      "petFoot": [
+        0.59,
+        0.91
+      ],
+      "sourceSha256": "1d3dc9abd6749b362c3c97427d23ea446617cde18a5e21ef44972eecb0a81323",
+      "webSha256": "186699a8d0d10fbf13f5c21bfc6ae12de4dbe4a80d53e7e901121e7ef10965aa"
+    },
+    {
+      "id": "forest-winter-overcast",
+      "file": "forest-winter-overcast.b022f1f720.webp",
+      "site": "forest",
+      "season": "winter",
+      "period": "afternoon",
+      "sky": "overcast",
+      "fact": "dry_winter",
+      "neutral": false,
+      "ownerFoot": [
+        0.49,
+        0.84
+      ],
+      "petFoot": [
+        0.64,
+        0.88
+      ],
+      "sourceSha256": "8c506cb42d660ab59134d263ffc35dfb6705dda0c4daf34331868d93cea6d287",
+      "webSha256": "b022f1f7202ae73a2b4436120ebebbd9b1f02c35707604ab6441628a0514ec49"
+    },
+    {
+      "id": "woods-winter-night",
+      "file": "woods-winter-night.c3f492f826.webp",
+      "site": "forest",
+      "season": "winter",
+      "period": "night",
+      "sky": "clear",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "ba23d72e8209166cd265d0e09e7d72836495abf9d4416b6063c5927f163c27a6",
+      "webSha256": "c3f492f826b89188a56fb7e8037861c1b190efac898b188f3f83edb3342a129e"
+    },
+    {
+      "id": "tomato-ripening",
+      "file": "tomato-ripening.afe54ae56c.webp",
+      "site": "farm",
+      "season": "any",
+      "period": "day",
+      "sky": "clear",
+      "fact": "tomato_ripening",
+      "neutral": false,
+      "ownerFoot": [
+        0.23,
+        0.79
+      ],
+      "petFoot": [
+        0.35,
+        0.87
+      ],
+      "sourceSha256": "671cbb382995af2aa5594273a3d7daf1d48c10c250b98d19e0133768ff435b48",
+      "webSha256": "afe54ae56cd75b0e6ead61b247cdbce5d46ed524c1299cf887623b2ebb030ce0"
+    },
+    {
+      "id": "stage-west-quiet",
+      "file": "stage-west-quiet.35a4ee0424.webp",
+      "site": "stage_gate",
+      "season": "any",
+      "period": "any",
+      "sky": "any",
+      "fact": "",
+      "neutral": true,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "5943839d6c36535f6d39368d06036b4715c06c20d2516d8a7aae8eafc8802941",
+      "webSha256": "35a4ee0424ec6f29ef044417bbde7722a0fded4a6427d6d29aeb9ad9d525b9b8"
+    },
+    {
+      "id": "stage-west-dusk-rain",
+      "file": "stage-west-dusk-rain.abf0d6aee3.webp",
+      "site": "stage_gate",
+      "season": "any",
+      "period": "dusk",
+      "sky": "light_rain",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "2491203f00c9e55455eb166e3a9b8aa9102d4e60f56c1577f8ab3437c1a6460d",
+      "webSha256": "abf0d6aee3ae1a7552cabb40f6cd60bdc036ebfde3c3b1d30a7dacb4ef13a814"
+    },
+    {
+      "id": "stage-west-winter-night",
+      "file": "stage-west-winter-night.76798dd814.webp",
+      "site": "stage_gate",
+      "season": "winter",
+      "period": "night",
+      "sky": "clear",
+      "fact": "",
+      "neutral": false,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "a1fa070c54bd8b088dafd9a80a4cc24ef157a05f6334dfee84b5b7565a1d4e96",
+      "webSha256": "76798dd8149745a0f2dbbd79f0abe0a41e6f1d4129dbc13fb6566850c04bac06"
+    },
+    {
+      "id": "shore-walk-quiet",
+      "file": "shore-walk-quiet.ce962b6aeb.webp",
+      "site": "shore",
+      "season": "any",
+      "period": "any",
+      "sky": "any",
+      "fact": "",
+      "neutral": true,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "b06fa9c6c5f787e5db70315120a5a70b04e952df961b98ae35c0b363a9d67943",
+      "webSha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a"
+    },
+    {
+      "id": "forest-track-quiet",
+      "file": "forest-track-quiet.1bd5a4ad05.webp",
+      "site": "forest",
+      "season": "any",
+      "period": "any",
+      "sky": "any",
+      "fact": "",
+      "neutral": true,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "e50466a64ec1da65cecb2869d87c2434371cfac9121336472470976ce36f1394",
+      "webSha256": "1bd5a4ad05be6cdb2434ea08b008f4b12d141f237d9e31421a59b7e48b58fb0b"
+    },
+    {
+      "id": "farm-path-quiet",
+      "file": "farm-path-quiet.18cfb9b353.webp",
+      "site": "farm",
+      "season": "any",
+      "period": "any",
+      "sky": "any",
+      "fact": "",
+      "neutral": true,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "340905f9613e2431387aa9a8d51a215d79f3e0fc35c706bed7665d496cfbbe0c",
+      "webSha256": "18cfb9b35379d0dc29de3054eb1ec540cd579cf96d498fe5ba5992ad04d4ed21"
+    },
+    {
+      "id": "garden-path-quiet",
+      "file": "garden-path-quiet.dcf59a8845.webp",
+      "site": "garden",
+      "season": "any",
+      "period": "any",
+      "sky": "any",
+      "fact": "",
+      "neutral": true,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "c444f1d8ee2200a730dcd4f11fa21518494049947c70669b1b23c52db193939d",
+      "webSha256": "dcf59a8845d8ed82a7734f6f8312c834be1615972a9059e3397e7be80e18b648"
+    },
+    {
+      "id": "worksite-path-quiet",
+      "file": "worksite-path-quiet.11d77cf95a.webp",
+      "site": "construction",
+      "season": "any",
+      "period": "any",
+      "sky": "any",
+      "fact": "",
+      "neutral": true,
+      "ownerFoot": [
+        0.48,
+        0.85
+      ],
+      "petFoot": [
+        0.65,
+        0.89
+      ],
+      "sourceSha256": "529a5fb0c5299a1f063dd67a6fdc19dd7dd9cc8cec181510788b7f411a555a02",
+      "webSha256": "11d77cf95ae8c58509273ae5293fa1c72f87d47a1c6aef41066133869ef91dbb"
+    }
+  ]
+}

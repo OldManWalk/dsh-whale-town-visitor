@@ -21,6 +21,17 @@
         "liveUrl": {"type": "string", "pattern": "^https://"}
       }
     },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "season": {"enum": ["spring", "summer", "autumn", "winter"]},
+        "phase": {"enum": ["dawn", "morning", "day", "late_day", "dusk", "night"]},
+        "sky": {"enum": ["clear", "overcast", "light_rain", "snow", "wind", "fog"]},
+        "observationStatus": {"enum": ["fresh", "unavailable"]},
+        "observedAtMs": {"type": "integer", "minimum": 1}
+      }
+    },
     "facts": {
       "type": "array",
       "maxItems": 8,

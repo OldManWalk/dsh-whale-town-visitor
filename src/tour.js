@@ -32,10 +32,10 @@ function reflectionFor(routeId) {
   }[routeId]
 }
 
-export function createTour(pack, {fishName, routeId, personality, now = Date.now()} = {}) {
+export function createTour(pack, {fishName, characterName, character, routeId, personality, storyText, now = Date.now()} = {}) {
   validateDayPack(pack)
   const requestedRoute = routeId || 'auto'
-  const fallbackName = cleanText(fishName, '小鱼', 24)
+  const fallbackName = cleanText(characterName || fishName, '旅人', 24)
   const route = chooseRoute(pack, fallbackName, requestedRoute)
   if (!route) throw new Error(`没有找到路线：${requestedRoute}`)
   const fish = {
@@ -58,27 +58,31 @@ export function createTour(pack, {fishName, routeId, personality, now = Date.now
     validUntil: pack.validUntil,
     freshness: stale ? 'stale' : 'current-day',
     fish,
+    ...(character ? {character: {id: character.id, label: character.label, appearance: character.appearance, tile: character.tile, file: character.file, sha256: character.sha256}} : {}),
     route: {id: route.id, title: route.title, summary: route.summary, selectedBy: requestedRoute === 'auto' ? 'whale' : 'owner'},
     keepsake: keepsakeFor(route.id),
     townFacts: pack.facts,
     stops,
     boundaries: [
       '这是基于每日公开快照完成的本地一日游，不是实机在场记录。',
+      '旅行外观只用于明信片合成，不扮演正式 NPC；人设故事由用户自己的 DSH 生成。',
       '不得声称完成正式工作、交仓、获得积分、改变主线或与直播 NPC 实时对话。',
       '天气和活动以采集时间为准，此刻实况以 Toy 和直播为准。',
     ],
-    modelInstruction: `请只用 townFacts 和 stops 中确有的事实，以“${fish.name}”的第一人称写一段 120–220 字的旅行故事。性格参考：${fish.personality}。写出具体场景和一个自然感悟，不写空泛口号，不虚构动作、奖励、关系或剧情结果。结尾用一句话邀请主人在合适时看看真实小镇。`,
+    modelInstruction: `你是用户角色的编剧，人设参考：${fish.personality}。townFacts 是真实公开事实；stops 只是可选场景与 NPC 上下文，不代表已经发生。请由你决定“${fish.name}”遇到什么故事、是否与 NPC 相遇，再写一段 120–220 字的本地旅行叙事。不要把虚构行动写成正式工作、积分、关系或剧情结果。若主人已经提供 storyText，原样保留，不改写。`,
   }
   const reflection = reflectionFor(route.id)
-  const story = `${fish.name}今天选择了“${route.title}”。${stops.map(stop => `在${stop.location}，${stop.action}`).join(' ')} ${reflection}`
-  const markdown = renderMarkdown(pack, route, story, stale)
+  const customStory = cleanText(storyText, '', 2000)
+  const story = customStory || `${fish.name}可以参考“${route.title}”的公开场景。${stops.map(stop => `在${stop.location}，${stop.action}`).join(' ')} ${reflection}`
+  const markdown = renderMarkdown(pack, route, story, stale, Boolean(customStory))
+  experience.storySource = customStory ? 'user-dsh' : 'context-fallback'
   return {experience, story, markdown, town: pack.town}
 }
 
-function renderMarkdown(pack, route, story, stale) {
+function renderMarkdown(pack, route, story, stale, customStory) {
   const facts = pack.facts.map(fact => `- ${fact.text}`).join('\n')
   const stops = route.stops.map((stop, index) => `${index + 1}. **${stop.location}｜${stop.title}**：${stop.action}`).join('\n')
-  return `## 小镇的今天 · ${pack.date}\n\n${facts}\n\n## 小鱼的旅行 · ${route.title}\n\n${stops}\n\n${story}\n\n旅行纪念：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> ${stale ? '这是已过有效期的每日内容包，不能当作今天的实况。' : `内容采集于 ${pack.generatedAt}，此刻实况以 Toy 和直播为准。`}本地一日游不代表实机到场或正式游戏行为。`
+  return `## 小镇的今天 · ${pack.date}\n\n${facts}\n\n## 候选路线 · ${route.title}\n\n${stops}\n\n## ${customStory ? '用户 DSH 的故事' : '事实版参考（不是实际事件）'}\n\n${story}\n\n旅行纪念参考：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> ${stale ? '这是已过有效期的每日内容包，不能当作今天的实况。' : `内容采集于 ${pack.generatedAt}，此刻实况以 Toy 和直播为准。`}角色、故事和事件由用户自己的 DSH 决定；候选路线与本地一日游不代表实机到场或正式游戏行为。`
 }
 
 export function renderTourHtml(pack, tour) {
@@ -110,11 +114,11 @@ export function renderTourHtml(pack, tour) {
 </section>
 <section class="card"><h2>小镇的今天</h2><ul class="facts">${facts}</ul></section>
 <section class="card"><h2>${escapeHtml(tour.experience.route.title)}</h2><p class="muted">${escapeHtml(tour.experience.route.summary)}</p>${stops}</section>
-<section class="card"><h2>小鱼带回来的故事</h2><p class="story">${escapeHtml(tour.story)}</p>
+<section class="card"><h2>${tour.experience.storySource === 'user-dsh' ? '用户 DSH 的故事' : '候选上下文（不是实际事件）'}</h2><p class="story">${escapeHtml(tour.story)}</p>
   <div class="actions"><a class="primary" href="${escapeHtml(pack.town.liveUrl)}">去看看此刻的小镇</a><a class="secondary" href="${escapeHtml(pack.town.toyUrl)}">打开镇民小屋</a></div>
 </section>
 <section class="card"><h2>旅行纪念 · ${escapeHtml(tour.experience.keepsake.name)}</h2><p>${escapeHtml(tour.experience.keepsake.text)}</p></section>
 <section class="card notice">${stale ? '这份每日内容包已经过期，不能当作今天的实况。请获取最新内容后再出发。' : '这是根据每日公开快照完成的本地一日游，不是实机在场记录。天气、活动和剧情以真实 Toy 与直播为准。'}</section>
-<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型完成个性化表达。没有官方模型 Token，没有访客账户，也不写镇民积分或正式存档。</p><p>明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</p></footer>
+<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型按自定义人设完成个性化表达。旅行外观不扮演正式 NPC；没有官方模型 Token、访客账户，也不写镇民积分或正式存档。</p><p>明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</p></footer>
 </main></body></html>`
 }

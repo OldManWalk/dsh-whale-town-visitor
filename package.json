@@ -1,7 +1,7 @@
 {
   "name": "dsh-whale-travel",
-  "version": "0.1.0",
-  "description": "鲸鲸小镇·欢迎旅行的鲸鲸来访：散养鲸鲸自己出游，带回真实小镇的今天、故事和旅行纪念。",
+  "version": "0.2.0",
+  "description": "鲸鲸小镇 DSH 旅行插件：自定义角色、固定旅行外观、真实公开日常、符合人设的故事与 CG 明信片。",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -9,6 +9,7 @@
     "./day-pack": "./src/day-pack.js",
     "./tour": "./src/tour.js",
     "./postcard": "./src/postcard.js",
+    "./identity": "./src/identity.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -18,6 +19,7 @@
     "content",
     "assets",
     "docs",
+    "package-lock.json",
     "examples/day-pack.json",
     "examples/postcard.svg",
     "examples/postcard.png",
@@ -39,16 +41,26 @@
     },
     "compatibility": {
       "dsh": ">=0.2.0-rc.1 <0.3.0-0",
-      "profiles": ["desktop", "web", "headless"]
+      "profiles": [
+        "desktop",
+        "web",
+        "headless"
+      ]
     }
   },
-  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "whale-travel", "agent"],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "whale-travel",
+    "agent"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20",
     "dsh": ">=0.2.0-rc.1 <0.3.0-0"
   },
-  "dependencies": {},
-  "peerDependencies": {},
-  "devDependencies": {}
+  "dependencies": {
+    "qrcode": "1.5.4"
+  }
 }

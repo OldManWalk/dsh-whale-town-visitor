@@ -43,6 +43,25 @@ function percent(value) {
     : null
 }
 
+function environmentFor(town) {
+  const weather = town.weather || {}
+  const seasons = ['spring', 'summer', 'autumn', 'winter']
+  const phases = ['dawn', 'morning', 'day', 'late_day', 'dusk', 'night']
+  const skies = {
+    clear: 'clear', sunny: 'clear', cloudy: 'overcast', overcast: 'overcast',
+    light_rain: 'light_rain', drizzle: 'light_rain', rain: 'light_rain',
+    snow: 'snow', light_snow: 'snow', wind: 'wind', windy: 'wind', mist: 'fog', fog: 'fog',
+  }
+  return {
+    ...(seasons.includes(weather.season) ? {season: weather.season} : {}),
+    ...(phases.includes(weather.phase) ? {phase: weather.phase} : {}),
+    ...(skies[weather.code] ? {sky: skies[weather.code]} : {}),
+    ...(weather.observationStatus === 'fresh' && Number.isInteger(weather.observedAtMs)
+      ? {observationStatus: 'fresh', observedAtMs: weather.observedAtMs}
+      : {observationStatus: 'unavailable'}),
+  }
+}
+
 function weatherFact(town, revision) {
   const weather = town.weather || {}
   const pieces = [`今天小镇${cleanText(weather.label, 24) || '天气待观测'}`]
@@ -117,6 +136,7 @@ export function buildDayPack(snapshot, {npcs, routes, scenes = {}} = {}) {
     generatedAt: iso(generatedMs),
     validUntil: iso(nextCnMidnight(generatedMs)),
     worldRevision: revision,
+    environment: environmentFor(town),
     town: {
       name: '鲸鲸小镇',
       toyUrl: 'https://www.bilibili.com/toy/whale-town-pomodoro/index.html',
@@ -167,6 +187,14 @@ export function validateDayPack(pack) {
     throw new Error('内容包有效期不正确。')
   }
   if (!Number.isInteger(pack.worldRevision) || pack.worldRevision < 0) throw new Error('主线修订号不正确。')
+  if (pack.environment) {
+    const {season, phase, sky, observationStatus, observedAtMs} = pack.environment
+    if (season && !['spring', 'summer', 'autumn', 'winter'].includes(season)) throw new Error('公开季节无效。')
+    if (phase && !['dawn', 'morning', 'day', 'late_day', 'dusk', 'night'].includes(phase)) throw new Error('公开昼夜阶段无效。')
+    if (sky && !['clear', 'overcast', 'light_rain', 'snow', 'wind', 'fog'].includes(sky)) throw new Error('公开天气类型无效。')
+    if (!['fresh', 'unavailable'].includes(observationStatus)) throw new Error('天气观测状态无效。')
+    if (observationStatus === 'fresh' && (!Number.isInteger(observedAtMs) || observedAtMs <= 0)) throw new Error('天气观测时间无效。')
+  }
   if (pack.town?.name !== '鲸鲸小镇') throw new Error('小镇名称不正确。')
   for (const key of ['toyUrl', 'liveUrl']) {
     if (!/^https:\/\//.test(pack.town?.[key] || '')) throw new Error(`入口 ${key} 必须是 HTTPS。`)

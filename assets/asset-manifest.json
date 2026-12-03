@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-03",
+  "assets": [
+    {"path":"characters/open_visitors.png","size":"384x234","alpha":true,"source":"packages/assets_open/avatars/open_visitors.png","license":"WhaleTown Original CC-BY-4.0","technical_checks_passed":true},
+    {"path":"scenes/pier-clear.64e25480a8.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/shore-wind.7b2c49a096.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/beach-clear.309c4bf229.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/forest-noon.62c07c2e72.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/forest-cloud.88c2a90aeb.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/garden.44d7359dca.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/garden-rain.186699a8d0.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/forest-winter-overcast.b022f1f720.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/woods-winter-night.c3f492f826.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/tomato-ripening.afe54ae56c.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/stage-west-quiet.35a4ee0424.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/stage-west-dusk-rain.abf0d6aee3.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/stage-west-winter-night.76798dd814.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/shore-walk-quiet.ce962b6aeb.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/forest-track-quiet.1bd5a4ad05.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/farm-path-quiet.18cfb9b353.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/garden-path-quiet.dcf59a8845.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"scenes/worksite-path-quiet.11d77cf95a.webp","size":"480x270","alpha":false,"source":"share-cards catalogue","license":"L1 project original","technical_checks_passed":true},
+    {"path":"npc-portraits/whale.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/claude.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/xiaomai.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/gpt.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/kimi.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/doubao.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/dounai.png","size":"384x432","alpha":true,"source":"game portraits v028","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/xiaoke.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true},
+    {"path":"npc-portraits/xiaoqian.png","size":"384x512","alpha":true,"source":"game portraits v027","license":"Project-authorized NPC portrait","technical_checks_passed":true}
+  ],
+  "duplicate_travel_page_scenes": {
+    "garden.44d7359dca.webp":"scenes/garden.44d7359dca.webp",
+    "stage-west-quiet.35a4ee0424.webp":"scenes/stage-west-quiet.35a4ee0424.webp",
+    "forest-winter-overcast.b022f1f720.webp":"scenes/forest-winter-overcast.b022f1f720.webp",
+    "farm-path-quiet.18cfb9b353.webp":"scenes/farm-path-quiet.18cfb9b353.webp",
+    "shore-walk-quiet.ce962b6aeb.webp":"scenes/shore-walk-quiet.ce962b6aeb.webp"
+  }
+}

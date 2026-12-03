@@ -1,0 +1,11 @@
+{
+  "whale": {"name":"鲸鲸","file":"whale.png","sha256":"ef26162fdf879d61787e9824cd695a17d6e47735ac3ff39f50fa0ec461b65261"},
+  "claude": {"name":"珂洛","file":"claude.png","sha256":"85a804ab9e2f612e2ad1994bad73f3d134d64b117af1c4a152ace97e5f8c056b"},
+  "xiaomai": {"name":"小麦","file":"xiaomai.png","sha256":"58c268ccee5cc43f3e7b7efabba1fe2d0f6a9ac46f65f7ba11c13dad98e74d91"},
+  "gpt": {"name":"缇缇","file":"gpt.png","sha256":"9d612fb6e05ef7197532084d70cb2713c1fc62fc2e007c027be93e6b64d115de"},
+  "kimi": {"name":"月弥","file":"kimi.png","sha256":"afeeb4e23000401eaab2ed4541c58902a4aad3b6c57c2e821f3f0a813aa678e2"},
+  "doubao": {"name":"米妮","file":"doubao.png","sha256":"c825d15bd7c805b03424f514904d6a5df8c6ffaf48ac251aa564b32738eb537f"},
+  "dounai": {"name":"奶豆","file":"dounai.png","sha256":"fa196c6288894f4d661727b561e2a2f723dd0f8a9e4f1f02b7fc7a05f65b96ec"},
+  "xiaoke": {"name":"小克","file":"xiaoke.png","sha256":"9c3f707642f933aafac4b136362743756a6fd9a262b4f59eaba65bb7eee1f996"},
+  "xiaoqian": {"name":"小千","file":"xiaoqian.png","sha256":"f3a77097721971b1ef71c94b4cd307091c2e50d921ca7b61836ac97386dcd577"}
+}

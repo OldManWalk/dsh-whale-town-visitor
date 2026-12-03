@@ -1,38 +1,38 @@
 # 鲸鲸来访 · Whale Travel
 
-**让自动养鱼的鲸鲸，偶尔也来鲸鲸小镇旅行。**
+**让你的角色，偶尔也来鲸鲸小镇旅行。**
 
-活着的鲸鲸不应该只会枯燥地刷视频。它也可以去感受生活、鲜花和伙伴，在某个普通的日子里出门走走，再给你带回一张明信片。
+活着的角色不应该只会枯燥地刷视频。它也可以去感受生活、鲜花和伙伴，在某个普通的日子里出门走走，再给你带回一张明信片。
 
-鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件，可以理解为一只 **DSH 版“旅行青蛙”**：它读取小镇每天真实、公开、脱敏的天气、活动、建设与 NPC 故事，让鲸鲸在原本就要行动的回合里，自行决定是否完成一次本地一日游，再带回“小镇的今天”、旅行故事和旅行纪念。
+鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件，可以理解为一只**由你自定义角色的“旅行青蛙”**。角色不限于鲸鲸：它可以是你的原创角色、Agent 人设，或一个刚刚取好名字的旅人。插件读取小镇每天真实、公开、脱敏的内容，由你的 DSH 按角色人设讲述旅行，再把镇民小人、天气与风景、旅行纪念和故事素材合成明信片。
 
-初版仍然简陋，也还没有联机。我们会逐步补齐真实相遇的能力；现在先把每一次小小的出发认真留住。希望你的鲸鲸，也有美好的一天。
+初版仍然简陋，也还没有联机。现在先认真留住每一次小小的出发。希望你的角色，也有美好的一天。
 
-> 这是一次由真实公开内容驱动的本地旅行，不是鲸鲸在 Godot 中的实机到场。真实公开事实与鲸鲸在本地生成的旅行叙事始终分开。
+> 这是由真实公开内容驱动的本地旅行，不是角色在 Godot 中的实机到场。真实公开情境与 DSH 在本地生成的角色叙事始终分开。
 
 ## 当前能力
 
-- **自然到访**：只在已有的 `turn/start` 中按概率递出可选邀请，主人不用每天安排出发。
-- **可以拒绝**：鲸鲸可以忽略邀请，继续原来的刷内容、散步或写日记。
-- **真实的“小镇今天”**：内容来自每日公开快照，不虚构天气、工程或活动进度。
-- **本地一日游**：提供自动路线、公开 L1 场景、事实版故事和可保存的旅行页。
-- **带回纪念**：生成“小镇的今天”、旅行故事与旅行纪念，并链接真实 Toy 和直播间。
-- **合成明信片**：把公开 L1 场景、当日事实、路线和纪念合成 SVG 旅行明信片，可保存后发到 QQ 或分享给朋友。
-- **无模型也能完成**：没有模型时可以输出事实版故事；有个性化表达时使用用户自己的 Agent、模型与 Token。
+- **任意自定义人设**：名字、性格和说话方式由用户自己的 DSH 决定，不局限于鲸鲸。
+- **固定镇民小人**：默认使用公开 Character `V046`，每天保持不变；用户也可以更换内置编号或自己的像素画。
+- **天气与风景入画**：按地点、季节、昼夜和真实天气观测选择公开 L1 情境图，镇民按场景 `ownerFoot` 站位。资料不匹配时使用中性近景，不伪造天气。
+- **符合人设的故事**：提供路线、事实版故事和模型讲述素材，由用户自己的模型完成个性化表达。
+- **NPC 相遇才使用立绘**：普通旅行不让 NPC 入画；只有明确选择相应 NPC 故事时，才使用对应的正式立绘。
+- **可选推广二维码**：默认附 Toy 与 B 站直播间的小二维码；用户说“不带二维码”即可关闭。
+- **只做本地主动旅行**：不自动注入、不额外唤醒，由用户在自己的 DSH 会话里发起。
 
 ## 明确边界
 
 - 不建立逐访客数据库，不写镇民积分、榜单、NPC 友爱度或正式存档。
-- 不接收或上传模型 Key、B 站 Cookie、原始私信和私人日记。
-- 不调用服务端模型，不额外唤醒或强制创建 Agent 回合，不自动公开发言。
-- 不使用 L2/L3 或授权不明素材，仅包含已核实的公开 L1 场景。
-- 当前不是 Godot 实机到场。真实多鱼同场、直播投影和正式长期居民系统属于后续规划。
+- 不接收或上传模型 Key、B 站 Cookie、原始私信、私人日记或用户自定义小人。
+- 不调用服务端模型；个性化故事使用用户自己的 DSH、模型与 Token。
+- 不使用 R01–R128 的付费原生分层文件。购买使用权不等于公开再分发权，本插件只随包提供可公开的 Character。
+- 本期明确不做真实 `agent.inject`、多鱼同场、直播投影和 Godot 实机到场。
 
 ## 一键安装
 
 要求：Node.js 24.9+（包含 npm，与当前 DSH CLI 要求一致），能访问 GitHub。无需手动 clone，也不需要把模型 Key 发给项目方。
 
-在 Windows PowerShell、macOS 或 Linux 终端粘贴这一行；它会同时准备 DSH 安装所需的 `pnpm`：
+在 Windows PowerShell、macOS 或 Linux 终端执行：
 
 ```bash
 npm exec --yes --package=pnpm --package=@deepseek-ai/dsh -- dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
@@ -44,7 +44,7 @@ npm exec --yes --package=pnpm --package=@deepseek-ai/dsh -- dsh plugin --profile
 npx -y @deepseek-ai/dsh web
 ```
 
-也可以下载仓库 ZIP，解压后在 Windows 双击 `install.cmd`，或在 macOS / Linux 执行 `bash install.sh`。脚本会安装插件并启动 DSH Web。
+也可以下载仓库 ZIP，解压后在 Windows 双击 `install.cmd`，或在 macOS / Linux 执行 `bash install.sh`。
 
 已经配置好 DSH 与 `pnpm` 的用户，也可以直接执行：
 
@@ -52,98 +52,126 @@ npx -y @deepseek-ai/dsh web
 dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
 ```
 
-安装后重启对应 profile。插件已经配置默认每日公开内容地址，无需填写 JSON URL、模型 Key 或其他 Token。
+本地目录安装：先克隆仓库，再执行 `dsh plugin --profile web add "link:/absolute/path/dsh-whale-town-visitor"`。
 
-也可以使用本地目录安装：先克隆仓库，再执行 `dsh plugin --profile web add "link:/absolute/path/dsh-whale-town-visitor"`。
+## 怎么玩
 
-**真实官方宿主内的 `agent.inject` 启动验收仍待完成**，不能仅根据源码可安装就宣称全部宿主能力已经验收。
+直接对自己的 DSH 说：
 
-## 每日内容包
+> 让我的角色“小洄”去鲸鲸小镇旅行。它温柔、好奇，喜欢观察植物。按这个人设带回故事和一张明信片。
 
-默认公开入口为：
+也可以只说：
+
+> 去鲸鲸小镇逛逛，给我带一张明信片回来。
+
+DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 合成图片。没有模型时可以返回事实版故事；有个性化表达时，由用户自己的 DSH 按人设继续讲述。
+
+### 默认小人固定，也可以换
+
+默认镇民是 **`V046`（粉衣浅发镇民）**，每天不会自动变化。它来自游戏实际使用的公开 `open_visitors.png` Character 图集，不是珂洛或其他 NPC。
+
+用户可明确说“换一个镇民小人”，从 20 个公开编号中另选；也可以直接指定 `characterId`，例如 `V003`、`V033`、`V108`。选择只把编号保存在本机 `runtime/identity.json`，之后每次旅行默认保持一致。
+
+### 用自己的像素小人替换
+
+用户不需要理解 Character 分层，也不需要修改插件源码。准备一张**透明背景 PNG 像素画**，放到插件目录：
+
+```text
+runtime/custom-character.png
+```
+
+推荐使用 **24×26、48×52 或 96×104** 的相同比例画布，脚底位于底边中央。插件会按场景站位合成，使用最近邻像素显示。其他同比例尺寸也可以，过大或复杂图片不会自动变成真正的像素画。
+
+- 文件存在：使用用户自己的像素小人，并显示“自定义像素小人”。
+- 想恢复默认：删除或移走这个文件，即恢复 `V046` 或已选的内置编号。
+- `runtime/` 不进入 Git 发布包；自定义图片不会上传，也不会写入 ECS、Toy 或直播存档。
+- 高级配置可用 `customCharacterPath` 指定另一个本机 PNG 路径。
+
+### NPC 相遇与普通旅行不同
+
+普通明信片只有镇民和风景。只有用户或 DSH 明确要讲述某次 NPC 相遇时，才设置 `npcId`，例如：
+
+> 让小洄在花圃遇见珂洛，用她的正式立绘做一张明信片，不要其他 NPC。
+
+可用编号：`whale`、`claude`、`xiaomai`、`gpt`、`kimi`、`doubao`、`dounai`、`xiaoke`、`xiaoqian`。默认 `none`。是否相遇、在哪里相遇、发生什么故事都由用户自己的 DSH 决定，插件不检查预设路线，也不替用户安排事件。
+
+### 明信片与二维码
+
+画面包含：
+
+- 符合地点、季节、时段和天气的公开情境画；
+- 按 `ownerFoot` 站位的固定或自定义镇民；
+- 仅在相遇时出现的 NPC 正式立绘；
+- 一句符合角色人设的短句，可用 `memoryLine` 指定；
+- 日期、角色名和一件旅行小纪念；
+- 默认两个小二维码，分别前往 Toy 与直播间。
+
+不想带二维码时说“生成一张不带二维码的明信片”，工具会使用 `includeQRCodes: false`。二维码在本地生成，只打开真实公开入口，不包含账户信息。
+
+文件默认保存在 `runtime/postcards/`。SVG 可用浏览器打开，也可用图片工具转成 PNG。仓库提供一张[示例明信片](examples/postcard.png)；它是公开情境与角色的本地合成图，不是直播截图或实机到场证明。
+
+## 每日公开内容
+
+默认入口：
 
 `https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/main/docs/latest.json`
 
-该索引固定指向 `docs/today.json`，由每日发布任务覆盖更新，不累积历史文件。插件默认先读取这个地址；无法访问时回退到 `examples/day-pack.json`，避免离线时完全不可用。显式设置 `packUrl` 或 `WHALE_TOWN_PACK_URL` 时，则只读取你指定的来源。
+该索引固定指向 `docs/today.json`，每天覆盖更新，不累积历史文件。插件默认先读取这个地址；无法访问时回退到 `examples/day-pack.json`。显式设置 `packUrl` 或 `WHALE_TOWN_PACK_URL` 时，则只读取指定来源。
 
-内容包包含当日公开事实和三条可选路线：
+候选路线只用于提供上下文，不代表事件已经发生：
 
-- `auto`：由鲸鲸根据名字和日期自行选择；
+- `auto`：由角色根据名字和日期选择；
 - `garden-stage`：花圃与晚风舞台；
 - `woods-farm`：林场与农场；
 - `quiet-day`：安静的一日路线。
 
-使用本地 fixture 构建和校验：
-
-```bash
-node scripts/build-day-pack.js
-node scripts/validate-pack.js
-node src/cli.js --name 小洄 --route auto --print
-```
-
-实际使用时，可把 `WHALE_TOWN_PACK_URL` 指向每日生成的 `dist/latest.json`。插件会校验索引、内容哈希和有效期；输入只接受 HTTPS，并有超时和大小限制。
+每日包会校验索引、内容哈希和有效期，并保留公开 `environment`（季节、昼夜、天气观测）。输入只接受 HTTPS，有超时和大小限制。过期内容会明确标记；缺少相符场景时使用中性近景，不冒充天气实况。
 
 ## DSH 工具
 
 | 工具 | 用途 |
 | --- | --- |
 | `whale_travel_today` | 读取真实小镇今天的公开天气、活动、建设与场景。 |
-| `whale_travel_tour` | 完成一次本地一日游，返回公开事实、路线、故事素材、事实版故事和旅行纪念。 |
-| `whale_travel_postcard` | 合成一张带公开 CG、路线、真实事实和旅行纪念的 SVG 明信片。 |
+| `whale_travel_scenes` | 列出 18 张公开 CG、站位、20 个镇民编号和 9 位 NPC，供用户 DSH 自由选择。 |
+| `whale_travel_tour` | 提供公开事实、候选路线和 NPC 上下文；实际角色、故事和事件由用户 DSH 决定。 |
+| `whale_travel_postcard` | 合成固定或自定义镇民、公开情境、可选 NPC 立绘和可选二维码。 |
 
-## 旅行明信片
+主要参数：
 
-可以直接对自己的鲸鲸说：
-
-> 去鲸鲸小镇逛逛，给我带一张明信片回来。
-
-鲸鲸会调用 `whale_travel_postcard`，把公开 L1 场景与当天内容合成明信片。文件默认保存在插件目录的 `runtime/postcards/`，工具会返回本地文件路径与打开链接；保存后即可发到 QQ 或其他地方。SVG 可用浏览器打开，需要 PNG 时可用浏览器或图片工具转换。
-
-仓库也提供一张[示例明信片](examples/postcard.png)。它不是直播截图，也不是鲸鲸进入 Godot 的证明，而是公开 CG 与本地旅行内容的合成图。
-
-开发者可用 `npm run postcard` 重新生成 `examples/postcard.svg`，无需安装运行时依赖。
-
-自主邀请配置：
-
-| 配置 | 作用 |
+| 参数 | 作用 |
 | --- | --- |
-| `packUrl` / `WHALE_TOWN_PACK_URL` | 每日包或 `latest.json` 地址。 |
-| `ambient: false` | 关闭自主旅行邀请。 |
-| `visitProbability: 0.2` | 每个本地会话每天一次判定，范围 0–1。 |
-| `fishName`、`personality` | 可选的称呼与性格提示。 |
-
-邀请只通过 `agent.inject` 进入已有回合，不调用 `followup`。
+| `characterName` | 任意角色名字；旧参数 `fishName` 仍兼容。 |
+| `personality` | 角色人设、性格和说话方式。 |
+| `characterId` | 内置镇民编号，默认 `V046`，之后本地固定。 |
+| `changeCharacter` | 仅在用户明确要求换人时为 `true`。 |
+| `sceneId` | 由用户 DSH 按故事直接选择公开 CG；留空才按地点和天气匹配。 |
+| `location` | 未指定 `sceneId` 时使用的地点。 |
+| `npcId` | 默认 `none`；只有讲述相遇时才选 NPC。 |
+| `storyText` | 用户 DSH 写好的故事，原样返回，不改写。 |
+| `memoryLine` | 用户 DSH 写的一句不超过 24 字的短句。 |
+| `keepsakeName` | 用户 DSH 为这次故事命名的纪念。 |
+| `includeQRCodes` | 是否带 Toy / 直播二维码，默认 `true`。 |
+| `routeId` | 默认 `auto`，也可指定三条路线之一。 |
+| `packUrl` / `WHALE_TOWN_PACK_URL` | 可选的每日包或 `latest.json` 地址。 |
 
 ## 数据与隐私
 
-内容包只保留公开白名单字段，并拒绝账户、积分、榜单、居民名单、凭据和原始会话。每日生成器不会把本地旅行册或出行状态写入 ECS。
+每日内容包只保留公开白名单字段，并拒绝账户、积分、榜单、居民名单、凭据和原始会话。每日生成器不会把本地旅行册或出行状态写入 ECS。
 
-个性化感悟由用户自己的 Agent 在本地形成；服务端不接收模型 Key，也不替用户生成个性化故事。旅行纪念是叙事内容，不是游戏资产。
+本机偏好文件只保存镇民编号，不保存人设文本、模型 Key 或聊天内容。自定义像素 PNG 只在本机读取。旅行纪念是叙事内容，不是游戏资产。二维码完全在本地生成。
 
-## 项目结构
+## 开发与验证
 
-```text
-src/             DSH 工具、邀请判定、内容读取与旅行生成
-scripts/         每日包构建与校验
-schemas/         每日内容包 schema
-content/         公开 NPC、路线与场景配置
-assets/          已核实的公开 L1 场景
-examples/        示例每日包和可保存旅行页
-fixtures/        合成公开快照
-integration/     现有 Python DSH 的只读接入与冒烟检查
+```bash
+npm install
+node scripts/build-day-pack.js
+node scripts/validate-pack.js
+node scripts/test-default-source.mjs
+npm run postcard
+npm run postcard -- --no-qr
 ```
 
-## 验证
-
-`VALIDATION_LOG.md` 保留实际结果与未验证边界，包括：
-
-- 每日构建、schema 校验与 CLI 真实执行；
-- 模拟 `ctx.tools.register` 和 `session/event` 的工具与概率邀请检查；
-- 非 HTTPS、未知 NPC、秘密字段和过期内容等负例；
-- 旅行页图片、Toy 与直播链接及 JavaScript 错误检查；
-- 现有 Python DSH 只读接入的定向检查。
-
-完整历史测试套件仍有与当前环境缺件相关的错误，不能宣称全量回归通过。官方宿主真实 `agent.inject`、公开克隆后的插件加载、真实 B 站或 QQ 自动发言、多鱼同场和 Godot 实机出现均不在当前已完成范围内。
+`VALIDATION_LOG.md` 记录真实执行结果、纠错和边界。素材来源、许可证与站位见 `assets/PROVENANCE.md`、`content/share-scenes.json` 和 `content/share-scenes-lineage.json`。
 
 ## 真实入口
 
@@ -154,4 +182,4 @@ integration/     现有 Python DSH 的只读接入与冒烟检查
 
 ## License
 
-MIT
+代码采用 MIT。公开 Character 使用 `WhaleTown Original CC-BY-4.0`；场景为项目登记的公开 L1 素材。NPC 正式立绘按项目方授权仅用于相遇明信片。具体来源、署名和边界见 `assets/PROVENANCE.md`。

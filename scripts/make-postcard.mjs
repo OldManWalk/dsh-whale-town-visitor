@@ -6,8 +6,18 @@ import {createPostcard} from '../src/postcard.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pack = JSON.parse(await readFile(path.join(root, 'examples', 'day-pack.json'), 'utf8'))
-const tour = createTour(pack, {fishName: '小洄', routeId: 'garden-stage'})
-const postcard = await createPostcard(pack, tour, {outDir: path.join(root, 'examples')})
+const characters = JSON.parse(await readFile(path.join(root, 'content', 'characters.json'), 'utf8'))
+const character = characters.find(item => item.id === 'V046')
+const tour = createTour(pack, {
+  characterName: '小洄',
+  personality: '温柔、好奇，喜欢观察植物和记录旅途',
+  character,
+  routeId: 'garden-stage',
+})
+const postcard = await createPostcard(pack, tour, {
+  outDir: path.join(root, 'examples'),
+  includeQRCodes: !process.argv.includes('--no-qr'),
+})
 const output = path.join(root, 'examples', 'postcard.svg')
 await rename(postcard.path, output)
 console.log(`旅行明信片已生成：${output}`)
