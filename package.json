@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-travel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "鲸鲸小镇 DSH 旅行插件：自定义角色、固定旅行外观、真实公开日常、符合人设的故事与 CG 明信片。",
   "type": "module",
   "main": "src/index.js",
@@ -10,6 +10,7 @@
     "./tour": "./src/tour.js",
     "./postcard": "./src/postcard.js",
     "./identity": "./src/identity.js",
+    "./client": "./src/client.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -39,6 +40,17 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-modules",
+        "@deepseek-ai/dsh-api-remotes"
+      ],
+      "platform": "web"
+    },
     "compatibility": {
       "dsh": ">=0.2.0-rc.1 <0.3.0-0",
       "profiles": [
@@ -62,5 +74,8 @@
   },
   "dependencies": {
     "qrcode": "1.5.4"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0"
   }
 }

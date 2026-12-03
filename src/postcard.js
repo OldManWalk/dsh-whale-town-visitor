@@ -115,6 +115,17 @@ function characterMarkup(character, image, foot, customImage = '') {
   return `<svg x="${x}" y="${y}" width="${24 * scale}" height="${26 * scale}" viewBox="${tileX} ${tileY} 24 26"><image href="${image}" width="384" height="234" style="image-rendering:pixelated"/></svg>`
 }
 
+function configuredCharacterDataUri(value) {
+  if (!value) return ''
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value)) throw new Error('自定义像素小人必须是 PNG data URI。')
+  const bytes = Buffer.from(value.slice('data:image/png;base64,'.length), 'base64')
+  if (bytes.length > 2 * 1024 * 1024) throw new Error('自定义像素小人 PNG 不能超过 2 MB。')
+  if (!bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    throw new Error('自定义像素小人必须是 PNG 文件。')
+  }
+  return value
+}
+
 async function customCharacterDataUri(filename) {
   try {
     const bytes = await readFile(filename)
@@ -139,6 +150,7 @@ export async function createPostcard(pack, tour, {
   memoryLine,
   keepsakeName,
   customCharacterPath = path.join(root, 'runtime', 'custom-character.png'),
+  customCharacterData = '',
 } = {}) {
   const character = tour.experience.character
   const {stop, scene, environment} = selectPostcardScene(pack, tour, {sceneId, location, npcId})
@@ -151,7 +163,7 @@ export async function createPostcard(pack, tour, {
     npc ? assetDataUri('npc-portraits', npc, 'image/png') : '',
     includeQRCodes ? qrDataUri(pack.town.toyUrl) : '',
     includeQRCodes ? qrDataUri(pack.town.liveUrl) : '',
-    customCharacterDataUri(customCharacterPath),
+    customCharacterData ? configuredCharacterDataUri(customCharacterData) : customCharacterDataUri(customCharacterPath),
   ])
   const visitor = xml(tour.experience.fish.name, 24)
   const characterLabel = customImage ? '自定义像素小人' : character ? xml(character.label, 24) : '未选择镇民'

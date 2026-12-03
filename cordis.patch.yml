@@ -1,3 +1,5 @@
 - insert:
     - id: whale-travel
       name: dsh-whale-travel
+    - id: whale-travel-settings
+      name: dsh-whale-travel/client

@@ -108,3 +108,12 @@
 - 直接运行隔离 profile 中已安装的四个工具，场景上下文为 18 张，默认 Character 为 V046；直接选择 `shore-walk-quiet` 和用户 DSH 故事均原样生效，SVG 实际生成。
 - 官方 DSH Web 0.2.2-rc.5 插件页显示插件和新版项目简介，无浏览器 JavaScript 错误。测试服务器已关闭，未读取或修改真实 DSH 配置。
 - 发布前检查未发现真实令牌、私钥、Cookie、数据库、私人会话或 R01–R128 私有分层文件。公开包为 66 个条目，约 4.27 MB，不含 `runtime/`、`dist/` 或隔离 DSH home。
+
+## 2026-12-03 · Desktop 设置页与自定义像素小人
+
+- 新增官方 `plugins.row.config` 设置页，不用外部网页：二维码持久开关、20 个内置 Character、PNG 选择、预览、恢复 V046 和保存/放弃草稿。
+- 首次隔离验收发现设置行未启动，逐一修正客户端模块包装 ID、字符串字段的 format/parse，以及可编辑字段缺少 `volatile` 的问题。没有把配置按钮出现或界面挂载当作完成。
+- 真实 DSH Web 0.2.2-rc.5 点击验收：关闭二维码、选择 V108、选择本地 PNG 并显示预览、保存；重载后 V108、自定义预览和二维码关闭状态均保留，浏览器无 JavaScript 错误。
+- 隔离 profile 的 `cordis.patch.yml` 实际包含 V108、`includeQRCodes: false` 和 PNG data URI。用保存的配置真实调用 `whale_travel_postcard`：Character 为 V108、`customCharacter=true`、无二维码，最终 SVG 只有场景与自定义人物两张图片。
+- 再次点击“恢复默认 V046”并重新打开二维码，重载后确认恢复 V046、无自定义预览、二维码开启。
+- 设置页 PNG 限制 512 KB，只作为本机插件偏好使用，不上传；手动 `runtime/custom-character.png` 与 `customCharacterPath` 继续兼容。未修改正式 DSH、Toy、ECS、直播或游戏存档。

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import z from '@deepseek-ai/schemastery'
 import {readDayPack} from './day-pack.js'
 import {createTour} from './tour.js'
 import {createPostcard, postcardSceneChoices, postcardNpcChoices} from './postcard.js'
@@ -7,6 +8,11 @@ import {resolveCharacter, characterChoices} from './identity.js'
 
 export const name = 'whale-travel'
 export const inject = ['tools']
+export const Config = z.object({
+  includeQRCodes: z.boolean().default(true).volatile(),
+  characterId: z.string().pattern(/^V(003|008|013|018|027|033|039|046|051|056|064|072|078|083|094|098|103|108|112|121)$/).default('V046').volatile(),
+  customCharacterData: z.string().max(700000).default('').volatile(),
+})
 
 const objectOutput = {
   schema: {type: 'object', additionalProperties: true},
@@ -89,7 +95,7 @@ export function apply(ctx, baseConfig = {}) {
       render: (_args, value) => [{type: 'text', text: value.markdown}],
     },
     async execute(args, exec) {
-      const [pack, character] = await Promise.all([load(exec), resolveCharacter(args)])
+      const [pack, character] = await Promise.all([load(exec), resolveCharacter({...args, characterId: args.characterId ?? baseConfig.characterId})])
       return createTour(pack, tourOptions(args, character))
     },
   })
@@ -115,10 +121,10 @@ export function apply(ctx, baseConfig = {}) {
       render: (_args, value) => [{type: 'text', text: value.markdown}],
     },
     async execute(args, exec) {
-      const [pack, character] = await Promise.all([load(exec), resolveCharacter(args)])
+      const [pack, character] = await Promise.all([load(exec), resolveCharacter({...args, characterId: args.characterId ?? baseConfig.characterId})])
       const tour = createTour(pack, tourOptions(args, character))
       return createPostcard(pack, tour, {
-        includeQRCodes: args.includeQRCodes,
+        includeQRCodes: args.includeQRCodes ?? baseConfig.includeQRCodes ?? true,
         sceneId: args.sceneId,
         location: args.location,
         npcId: args.npcId,
@@ -126,6 +132,7 @@ export function apply(ctx, baseConfig = {}) {
         memoryLine: args.memoryLine,
         keepsakeName: args.keepsakeName,
         customCharacterPath: baseConfig.customCharacterPath,
+        customCharacterData: baseConfig.customCharacterData,
       })
     },
   })
