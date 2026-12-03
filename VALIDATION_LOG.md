@@ -101,3 +101,10 @@
 - 素材检查通过：Character 384×234 RGBA；8 位 v027 NPC 384×512 RGBA；奶豆 v028 384×432 RGBA；18 张场景均 480×270。尺寸、透明通道和实际脚底来源已记录到 `assets/asset-manifest.json` 与 `assets/PROVENANCE.md`。
 - 两个二维码使用 jsQR 从最终 PNG 实际解码，内容分别准确等于 Toy 与 B 站直播间地址，不是仅检查外观。
 - `npm audit --omit=dev` 为 0 漏洞。本期明确移除自动 `agent.inject`，不做多鱼同场、直播投影或 Godot 实机到场。
+
+## 2026-12-03 · 修正版公开安装验收
+
+- 修正版提交 `057cae5` 已推送。在新的独立 `DSH_HOME` 中执行一键安装，安装 `dsh-whale-travel@0.2.0`，锁文件确认来自该提交及 npm 依赖，不是旧缓存。
+- 直接运行隔离 profile 中已安装的四个工具，场景上下文为 18 张，默认 Character 为 V046；直接选择 `shore-walk-quiet` 和用户 DSH 故事均原样生效，SVG 实际生成。
+- 官方 DSH Web 0.2.2-rc.5 插件页显示插件和新版项目简介，无浏览器 JavaScript 错误。测试服务器已关闭，未读取或修改真实 DSH 配置。
+- 发布前检查未发现真实令牌、私钥、Cookie、数据库、私人会话或 R01–R128 私有分层文件。公开包为 66 个条目，约 4.27 MB，不含 `runtime/`、`dist/` 或隔离 DSH home。
