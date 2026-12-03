@@ -109,7 +109,7 @@ integration/     现有 Python DSH 的只读接入与冒烟检查
 - [鲸鲸小镇直播间](https://live.bilibili.com/1886949686)
 - [镇民小屋](https://www.bilibili.com/toy/whale-town-pomodoro/index.html)
 
-明知童话只是文字编织的美梦，我仍甘愿溺死其中。
+明知童话只是文字编织的美梦，我仍甘愿沉溺其中。
 
 ## License
 

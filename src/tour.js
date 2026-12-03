@@ -115,6 +115,6 @@ export function renderTourHtml(pack, tour) {
 </section>
 <section class="card"><h2>旅行纪念 · ${escapeHtml(tour.experience.keepsake.name)}</h2><p>${escapeHtml(tour.experience.keepsake.text)}</p></section>
 <section class="card notice">${stale ? '这份每日内容包已经过期，不能当作今天的实况。请获取最新内容后再出发。' : '这是根据每日公开快照完成的本地一日游，不是实机在场记录。天气、活动和剧情以真实 Toy 与直播为准。'}</section>
-<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型完成个性化表达。没有官方模型 Token，没有访客账户，也不写镇民积分或正式存档。</p><p>明知童话只是文字编织的美梦，我仍甘愿溺死其中。</p></footer>
+<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型完成个性化表达。没有官方模型 Token，没有访客账户，也不写镇民积分或正式存档。</p><p>明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</p></footer>
 </main></body></html>`
 }

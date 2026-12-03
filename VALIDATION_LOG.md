@@ -18,7 +18,7 @@
 - `tests.test_dsh_gateway`：11/11 通过。
 - 自定义 `smoke_travel.py`：工具枚举、真实调用、过期包拒绝、公开边界、MCP 调用全部通过。没有居民名单和榜单字段。
 - Windows 每日包从真实公开快照更新，成功生成“小镇的今天”、自动路线、旅行纪念和 L1 场景页。
-- 使用 Windows 临时静态服务和 N100 Chromium 截图复核：3 张 L1 场景全部加载成功，无 HTTP 错误、无 JavaScript 错误。收束文案“明知童话只是文字编织的美梦，我仍甘愿溺死其中。”已加入旅行页和 README。
+- 使用 Windows 临时静态服务和 N100 Chromium 截图复核：3 张 L1 场景全部加载成功，无 HTTP 错误、无 JavaScript 错误。收束文案“明知童话只是文字编织的美梦，我仍甘愿沉溺其中。”已加入旅行页和 README。
 - 全量 `unittest discover -s tests` 共执行 123 个测试，出现 23 个错误，主要涉及既有测试辅助模块缺失（如 `test_qa52_voice`、`test_live_bilibili`、`test_town_stories`）、QMD 文件缺失及一个编码错误。不能宣称全量回归通过，也不把这些错误归因于新功能。候选相关定向测试和实调用另行通过。
 - 新增源文件 `whale_travel.py` 与 `dsh_town_plugin.py` 之外未改现有行为。候选差异只涉及新增旅行能力，未部署。
 
