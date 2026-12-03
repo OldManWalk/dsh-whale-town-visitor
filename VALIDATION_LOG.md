@@ -77,3 +77,11 @@
 - `npm pack --dry-run --json` 包含 31 个条目，包括插件源码、安装脚本、公开 JSON 和 SVG/PNG 示例，不包含 `runtime/`、`dist/` 或隔离 DSH home。
 - 当前 DSH CLI 要求 Node.js 24.9+，安装文档和脚本提示已同步。
 - 真实模型会话中的工具调用、真实 `agent.inject`、多鱼同场和 Godot 实机到场仍未验收；不能据此宣称全部宿主能力完成。
+
+## 2026-12-03 · 公开提交最终安装验收
+
+- 公开提交 `435e56d` 已推送到 `main`；在新的独立 `DSH_HOME` 中重新执行一键安装，锁文件确认安装的确是这一提交，不是旧缓存。
+- 直接从隔离 profile 的已安装源码注册并执行三个工具，`whale_travel_postcard` 成功生成 SVG。
+- 再次启动官方 DSH Web 0.2.2-rc.5，插件页显示新安装的 `dsh-whale-travel` 与项目简介，无浏览器 JavaScript 错误；测试服务器已关闭。
+- 公网 Raw `README.md`、`examples/postcard.png` 和 `docs/latest.json` 均返回 HTTP 200。
+- 发布前扫描本次全部文本变更，未发现真实令牌、私钥、Cookie、数据库或私人会话；Windows 安装脚本按 CRLF 格式通过 Git whitespace 检查。
