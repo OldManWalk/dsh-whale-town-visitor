@@ -117,3 +117,9 @@
 - 隔离 profile 的 `cordis.patch.yml` 实际包含 V108、`includeQRCodes: false` 和 PNG data URI。用保存的配置真实调用 `whale_travel_postcard`：Character 为 V108、`customCharacter=true`、无二维码，最终 SVG 只有场景与自定义人物两张图片。
 - 再次点击“恢复默认 V046”并重新打开二维码，重载后确认恢复 V046、无自定义预览、二维码开启。
 - 设置页 PNG 限制 512 KB，只作为本机插件偏好使用，不上传；手动 `runtime/custom-character.png` 与 `customCharacterPath` 继续兼容。未修改正式 DSH、Toy、ECS、直播或游戏存档。
+
+## 2026-12-03 · Desktop 公开版本验收
+
+- `9910641` 首次公开安装发现 `@deepseek-ai/schemastery` 仅声明为 peer 时，新 profile 不会自动补齐，直接导入失败。已在 `1006bfe` 改为明确的运行时依赖，不把本地 link 的结果冒充公开安装结果。
+- 在新的独立 DSH_HOME 从 GitHub 安装 `1006bfe` / `dsh-whale-travel@0.3.0`，33 个依赖完整安装，四个工具直接导入成功。
+- 对公开版本再次真实点击设置页：V108、PNG 预览、二维码关闭和重载保持均通过，无浏览器 JavaScript 错误。
