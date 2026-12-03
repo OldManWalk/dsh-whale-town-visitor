@@ -1,0 +1,32 @@
+{
+  "花圃": {
+    "file": "garden.44d7359dca.webp",
+    "alt": "花圃小径、长椅与喷泉",
+    "sha256": "44d7359dcaf956c2da61af6b1942f5b8391e2add1e005e17e023585c3feda688",
+    "license": "L1"
+  },
+  "晚风舞台": {
+    "file": "stage-west-quiet.35a4ee0424.webp",
+    "alt": "晚风舞台外侧的石板路与木围栏",
+    "sha256": "35a4ee0424ec6f29ef044417bbde7722a0fded4a6427d6d29aeb9ad9d525b9b8",
+    "license": "L1"
+  },
+  "林口": {
+    "file": "forest-winter-overcast.b022f1f720.webp",
+    "alt": "冬日林口的土路与木材",
+    "sha256": "b022f1f7202ae73a2b4436120ebebbd9b1f02c35707604ab6441628a0514ec49",
+    "license": "L1"
+  },
+  "田地": {
+    "file": "farm-path-quiet.18cfb9b353.webp",
+    "alt": "田地间的小路",
+    "sha256": "18cfb9b35379d0dc29de3054eb1ec540cd579cf96d498fe5ba5992ad04d4ed21",
+    "license": "L1"
+  },
+  "海边": {
+    "file": "shore-walk-quiet.ce962b6aeb.webp",
+    "alt": "海边的木栈道与花丛",
+    "sha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a",
+    "license": "L1"
+  }
+}

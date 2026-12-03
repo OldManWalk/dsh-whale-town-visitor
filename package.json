@@ -1,0 +1,47 @@
+{
+  "name": "dsh-whale-travel",
+  "version": "0.1.0",
+  "description": "鲸鲸小镇·欢迎旅行的鲸鲸来访：散养鲸鲸自己出游，带回真实小镇的今天、故事和旅行纪念。",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./day-pack": "./src/day-pack.js",
+    "./tour": "./src/tour.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "scripts",
+    "schemas",
+    "content",
+    "assets",
+    "examples/day-pack.json",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:day": "node scripts/build-day-pack.js",
+    "validate:pack": "node scripts/validate-pack.js",
+    "tour": "node src/cli.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.1 <0.3.0-0",
+      "profiles": ["desktop", "web", "headless"]
+    }
+  },
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "whale-travel", "agent"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+  },
+  "dependencies": {},
+  "peerDependencies": {},
+  "devDependencies": {}
+}

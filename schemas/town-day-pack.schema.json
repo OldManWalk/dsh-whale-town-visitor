@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whale-town.local/schemas/town-day-pack.schema.json",
+  "title": "鲸鲸来访每日公开内容包",
+  "type": "object",
+  "required": ["schemaVersion", "date", "generatedAt", "validUntil", "worldRevision", "town", "facts", "npcs", "routes"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {"const": "town-day-pack.v1"},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "generatedAt": {"type": "string", "format": "date-time"},
+    "validUntil": {"type": "string", "format": "date-time"},
+    "worldRevision": {"type": "integer", "minimum": 0},
+    "town": {
+      "type": "object",
+      "required": ["name", "toyUrl", "liveUrl"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"const": "鲸鲸小镇"},
+        "toyUrl": {"type": "string", "pattern": "^https://"},
+        "liveUrl": {"type": "string", "pattern": "^https://"}
+      }
+    },
+    "facts": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "maxLength": 80},
+          "kind": {"enum": ["weather", "event", "project", "scenery", "update"]},
+          "text": {"type": "string", "maxLength": 240},
+          "sourceId": {"type": "string", "maxLength": 80}
+        }
+      }
+    },
+    "npcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "location", "interest", "story"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "location": {"type": "string"},
+          "interest": {"type": "string"},
+          "story": {"type": "string", "maxLength": 300}
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "summary", "stops"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "summary": {"type": "string"},
+          "stops": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["location", "title", "action"],
+              "additionalProperties": false,
+              "properties": {
+                "location": {"type": "string"},
+                "title": {"type": "string"},
+                "action": {"type": "string"},
+                "npcId": {"type": "string"},
+                "scene": {
+                  "type": "object",
+                  "required": ["file", "alt", "sha256"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "file": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
+                    "alt": {"type": "string", "maxLength": 120},
+                    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

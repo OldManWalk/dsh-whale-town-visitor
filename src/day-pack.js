@@ -1,0 +1,265 @@
+import { createHash } from 'node:crypto'
+import { readFile, stat } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const CN_OFFSET_MS = 8 * 60 * 60 * 1000
+const FORBIDDEN_KEYS = new Set([
+  'authorization', 'cookie', 'cookies', 'token', 'tokens', 'apikey', 'apitoken',
+  'secret', 'credential', 'credentials', 'liveactor', 'clienttoken', 'sessionid',
+  'residents', 'leaderboard', 'points', 'points_ledger', 'activity_intervals',
+  'comments', 'rawcomments', 'rawsnapshot', 'database', 'sqlite',
+])
+
+function cleanText(value, limit = 240) {
+  if (typeof value !== 'string') return ''
+  return [...value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()]
+    .slice(0, limit).join('')
+}
+
+function iso(ms) {
+  return new Date(ms).toISOString()
+}
+
+function dateKey(ms) {
+  return new Date(ms + CN_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+function nextCnMidnight(ms) {
+  const shifted = new Date(ms + CN_OFFSET_MS)
+  return Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate() + 1) - CN_OFFSET_MS
+}
+
+function sourceMs(snapshot) {
+  if (Number.isInteger(snapshot?.serverTime)) return snapshot.serverTime
+  const parsed = Date.parse(snapshot?.town?.updatedAt || '')
+  if (Number.isFinite(parsed)) return parsed
+  throw new Error('公开快照缺少有效时间。')
+}
+
+function percent(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
+    ? Math.round(value * 100) / 100
+    : null
+}
+
+function weatherFact(town, revision) {
+  const weather = town.weather || {}
+  const pieces = [`今天小镇${cleanText(weather.label, 24) || '天气待观测'}`]
+  const seasons = {spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季'}
+  if (seasons[weather.season]) pieces.push(seasons[weather.season])
+  if (typeof weather.temperatureC === 'number') pieces.push(`气温约 ${weather.temperatureC}°C`)
+  return {id: `weather:${revision}`, kind: 'weather', text: `${pieces.join('，')}。`, sourceId: `snapshot:${revision}`}
+}
+
+function projectFact(town, revision) {
+  const notice = town.constructionNotice || {}
+  const project = town.project || {}
+  const name = cleanText(notice.projectName || project.name, 80)
+  if (!name) return null
+  const stage = cleanText(notice.stage || project.stage, 40)
+  const stagePercent = percent(notice.stagePercent)
+  const overallPercent = percent(notice.percent)
+  const number = notice.stageNumber
+  let text = `${name}正在“${stage || '准备中'}”`
+  if (number && stagePercent !== null) text += `，第 ${number} 阶段完成 ${stagePercent}%`
+  else if (overallPercent !== null) text += `，总进度 ${overallPercent}%`
+  return {id: `project:${revision}`, kind: 'project', text: `${text}。`, sourceId: cleanText(project.id || 'breeze_stage', 80)}
+}
+
+function eventFact(town, revision) {
+  const event = town.event || {}
+  const program = town.program || {}
+  if (['upcoming', 'countdown'].includes(program.state) && cleanText(program.title, 80)) {
+    return {
+      id: `event:${revision}`,
+      kind: 'event',
+      text: `接下来的公开活动是“${cleanText(program.title, 80)}”，${cleanText(program.hint, 100) || '到点可以来直播间看看'}。`,
+      sourceId: `program:${revision}`,
+    }
+  }
+  if (event.state && !['idle', 'settled'].includes(event.state) && cleanText(event.title, 80)) {
+    return {
+      id: `event:${revision}`,
+      kind: 'event',
+      text: `小镇当前正在发生“${cleanText(event.title, 80)}”。`,
+      sourceId: `event:${revision}`,
+    }
+  }
+  return null
+}
+
+function sceneryFact(town, revision) {
+  const scenery = town.sceneryChange || {}
+  const sites = {garden: '花圃', farm: '田地', flags: '广场', shore: '海边', rest: '长椅'}
+  const label = cleanText(scenery.label, 40)
+  if (!label || !sites[scenery.site]) return null
+  return {id: `scenery:${revision}`, kind: 'scenery', text: `${sites[scenery.site]}当前的“${label}”值得看看。`, sourceId: `scenery:${revision}`}
+}
+
+function updateFact(town, revision) {
+  const title = cleanText(town.constructionNotice?.story?.title, 100)
+  if (!title) return null
+  return {id: `update:${revision}`, kind: 'update', text: `最近的小镇故事是《${title}》。`, sourceId: `story:${revision}`}
+}
+
+export function buildDayPack(snapshot, {npcs, routes, scenes = {}} = {}) {
+  if (!snapshot || typeof snapshot !== 'object' || !snapshot.town) throw new Error('需要公开的小镇快照。')
+  if (!Array.isArray(npcs) || !Array.isArray(routes)) throw new Error('需要公开 NPC 与路线内容。')
+  const town = snapshot.town
+  const generatedMs = sourceMs(snapshot)
+  const revision = Number.isInteger(snapshot.revision) ? snapshot.revision : (town.revision_source || 0)
+  const facts = [weatherFact(town, revision), eventFact(town, revision), projectFact(town, revision), sceneryFact(town, revision), updateFact(town, revision)]
+    .filter(Boolean).slice(0, 8)
+  const pack = {
+    schemaVersion: 'town-day-pack.v1',
+    date: dateKey(generatedMs),
+    generatedAt: iso(generatedMs),
+    validUntil: iso(nextCnMidnight(generatedMs)),
+    worldRevision: revision,
+    town: {
+      name: '鲸鲸小镇',
+      toyUrl: 'https://www.bilibili.com/toy/whale-town-pomodoro/index.html',
+      liveUrl: 'https://live.bilibili.com/1886949686',
+    },
+    facts,
+    npcs: npcs.map(npc => ({
+      id: cleanText(npc.id, 40), name: cleanText(npc.name, 40), location: cleanText(npc.location, 60),
+      interest: cleanText(npc.interest, 120), story: cleanText(npc.story, 300),
+    })),
+    routes: routes.map(route => ({
+      id: cleanText(route.id, 40), title: cleanText(route.title, 80), summary: cleanText(route.summary, 200),
+      stops: route.stops.map(stop => ({
+        location: cleanText(stop.location, 60), title: cleanText(stop.title, 100),
+        action: cleanText(stop.action, 240), ...(stop.npcId ? {npcId: cleanText(stop.npcId, 40)} : {}),
+        ...(scenes[stop.location] ? {scene: {
+          file: cleanText(scenes[stop.location].file, 160),
+          alt: cleanText(scenes[stop.location].alt, 120),
+          sha256: cleanText(scenes[stop.location].sha256, 64),
+        }} : {}),
+      })),
+    })),
+  }
+  validateDayPack(pack)
+  return pack
+}
+
+function scanForbidden(value, path = '$') {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => scanForbidden(item, `${path}[${index}]`))
+    return
+  }
+  if (!value || typeof value !== 'object') return
+  for (const [key, child] of Object.entries(value)) {
+    if (FORBIDDEN_KEYS.has(key.toLowerCase())) throw new Error(`内容包含禁止公开的字段：${path}.${key}`)
+    scanForbidden(child, `${path}.${key}`)
+  }
+}
+
+export function validateDayPack(pack) {
+  if (!pack || typeof pack !== 'object') throw new Error('内容包不是对象。')
+  scanForbidden(pack)
+  if (pack.schemaVersion !== 'town-day-pack.v1') throw new Error('内容包版本不正确。')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(pack.date || '')) throw new Error('内容包日期不正确。')
+  const generated = Date.parse(pack.generatedAt)
+  const validUntil = Date.parse(pack.validUntil)
+  if (!Number.isFinite(generated) || !Number.isFinite(validUntil) || validUntil <= generated) {
+    throw new Error('内容包有效期不正确。')
+  }
+  if (!Number.isInteger(pack.worldRevision) || pack.worldRevision < 0) throw new Error('主线修订号不正确。')
+  if (pack.town?.name !== '鲸鲸小镇') throw new Error('小镇名称不正确。')
+  for (const key of ['toyUrl', 'liveUrl']) {
+    if (!/^https:\/\//.test(pack.town?.[key] || '')) throw new Error(`入口 ${key} 必须是 HTTPS。`)
+  }
+  if (!Array.isArray(pack.facts) || pack.facts.length === 0) throw new Error('内容包没有可讲述的真实事实。')
+  if (!Array.isArray(pack.npcs) || !Array.isArray(pack.routes) || pack.routes.length === 0) throw new Error('NPC 或路线缺失。')
+  const npcIds = new Set(pack.npcs.map(npc => npc.id))
+  const routeIds = new Set()
+  for (const route of pack.routes) {
+    if (!route.id || routeIds.has(route.id) || !Array.isArray(route.stops) || route.stops.length === 0) {
+      throw new Error('路线为空或重复。')
+    }
+    routeIds.add(route.id)
+    for (const stop of route.stops) {
+      if (!stop.location || !stop.title || !stop.action) throw new Error('路线站点不完整。')
+      if (stop.npcId && !npcIds.has(stop.npcId)) throw new Error(`路线引用未知 NPC：${stop.npcId}`)
+      if (stop.scene && (!/^[A-Za-z0-9._-]+$/.test(stop.scene.file) || !/^[a-f0-9]{64}$/.test(stop.scene.sha256))) {
+        throw new Error('场景资源路径或哈希无效。')
+      }
+    }
+  }
+  return true
+}
+
+export function packDigest(pack) {
+  return createHash('sha256').update(JSON.stringify(pack)).digest('hex')
+}
+
+export function latestPointer(pack) {
+  return {
+    schemaVersion: 'town-day-latest.v1',
+    date: pack.date,
+    path: `daily/${pack.date}.json`,
+    sha256: packDigest(pack),
+    generatedAt: pack.generatedAt,
+    validUntil: pack.validUntil,
+  }
+}
+
+function resolveReference(source, reference) {
+  if (/^https:\/\//.test(source)) return new URL(reference, source).href
+  if (source.startsWith('file:')) return new URL(reference, source).href
+  return path.resolve(path.dirname(source), reference)
+}
+
+async function readHttpJson(url, timeoutMs, maxBytes, signal) {
+  const controller = new AbortController()
+  const abort = () => controller.abort(signal?.reason)
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort, {once: true})
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(url, {redirect: 'error', signal: controller.signal, headers: {accept: 'application/json'}})
+    if (!response.ok) throw new Error(`内容包请求失败：HTTP ${response.status}`)
+    if (Number(response.headers.get('content-length')) > maxBytes) throw new Error('内容包超过大小限制。')
+    const reader = response.body.getReader()
+    const chunks = []
+    let total = 0
+    while (true) {
+      const {done, value} = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        throw new Error('内容包超过大小限制。')
+      }
+      chunks.push(value)
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+export async function readJson(source, {timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, signal} = {}) {
+  if (typeof source !== 'string' || !source) throw new Error('需要内容包路径或 HTTPS 地址。')
+  if (/^https:\/\//.test(source)) return readHttpJson(source, timeoutMs, maxBytes, signal)
+  if (/^http:\/\//.test(source)) throw new Error('只允许 HTTPS 内容源。')
+  const filename = source.startsWith('file:') ? fileURLToPath(source) : source
+  if ((await stat(filename)).size > maxBytes) throw new Error('内容包超过大小限制。')
+  return JSON.parse(await readFile(filename, 'utf8'))
+}
+
+export async function readDayPack(source, options = {}) {
+  const value = await readJson(source, options)
+  if (value.schemaVersion === 'town-day-latest.v1') {
+    if (!/^[a-f0-9]{64}$/.test(value.sha256 || '') || !value.path) throw new Error('每日索引无效。')
+    const pack = await readJson(resolveReference(source, value.path), options)
+    if (packDigest(pack) !== value.sha256) throw new Error('每日内容包哈希不匹配。')
+    validateDayPack(pack)
+    return pack
+  }
+  validateDayPack(value)
+  return value
+}

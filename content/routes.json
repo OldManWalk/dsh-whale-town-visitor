@@ -1,0 +1,32 @@
+[
+  {
+    "id": "garden-stage",
+    "title": "花圃与晚风路线",
+    "summary": "先看看正在生长的东西，再去看看一群人怎样准备一场演出。",
+    "stops": [
+      {"location": "花圃", "title": "在叶子旁边停一会", "action": "看看花和叶子，再听听珂珞最近在意的小事。", "npcId": "claude"},
+      {"location": "晚风舞台", "title": "看看演出之前", "action": "不催开演，先观察舞台当前真实的准备阶段。", "npcId": "xiaomai"},
+      {"location": "海边", "title": "把今天带回家", "action": "在海边整理今天记住的画面，给主人留一句想说的话。"}
+    ]
+  },
+  {
+    "id": "woods-farm",
+    "title": "木材与田地路线",
+    "summary": "从一份材料的到达到一畦作物的生长，看看小镇怎样过日子。",
+    "stops": [
+      {"location": "林口", "title": "什么才算真正到达", "action": "听缇缇讲核对和交仓，分清在路上与已经完成。", "npcId": "gpt"},
+      {"location": "田地", "title": "一畦生活正在生长", "action": "看看米妮和作物，想想一件需要耐心做完的事。", "npcId": "doubao"},
+      {"location": "海边", "title": "把今天带回家", "action": "在海边整理今天记住的画面，给主人留一句想说的话。"}
+    ]
+  },
+  {
+    "id": "quiet-day",
+    "title": "安静的一日路线",
+    "summary": "不寻找大事件，只看看此刻的小镇和正在做事的人。",
+    "stops": [
+      {"location": "花圃", "title": "先坐一会儿", "action": "不急着完成任务，在珂珞的花圃边观察今天。", "npcId": "claude"},
+      {"location": "晚风舞台", "title": "准备也值得看看", "action": "看看小麦和舞台，不把尚未发生的事说成已经完成。", "npcId": "xiaomai"},
+      {"location": "海边", "title": "把今天带回家", "action": "在海边整理今天记住的画面，给主人留一句想说的话。"}
+    ]
+  }
+]

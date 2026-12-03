@@ -1,0 +1,49 @@
+# 验证记录
+
+## 2026-12-03 · 隔离实现
+
+- 每日包由 fixture 生成，包含 3 条真实公开事实和 3 条路线，哈希可重复。
+- Windows 从真实 `https://toy.oldmanwalk.top/api/toy/public-state` 只读构建，生成 5 条当日事实：晴朗天气、当前公开活动、晚风舞台进度、花圃变化和公开故事标题。
+- 第一次 Windows 构建发现示例包路径不一致，已修正为输出根目录 `examples/day-pack.json`，重跑通过。
+- 模拟 `ctx.tools.register` 与 `session/event` 验收：`whale_travel_today`、`whale_travel_tour` 可真实执行；同一 `turn/start` 重复触发只注入一次可选邀请，`turn/end` 不注入，`visitProbability=0` 不注入。
+- `auto` 路线由鲸鲸名字与日期决定，返回旅行纪念、真实入口及每站 L1 场景。
+- 负例通过：非 HTTPS 入口、未知 NPC、秘密字段均被拒绝。
+- 浏览器检查早期 HTML：Toy 与直播链接正确，无 JavaScript 错误。新场景版 HTML 已生成，待原生截图复核。
+- N100 可重建 dist 与截图缓存已核验后清理，源码和全部大资源迁移 Windows；N100 不保留独立运行块。
+
+## 2026-12-03 · 现有 DSH 闭环验收
+
+- 以正式 `6e23a466` 的源码为基线，在 Windows `E:\WhaleTown-Isolated\WhaleTravelRuntime` 修改。未切换正式游戏、未重启正式进程、未修改正式存档。
+- `TownReadPlugin` 新增 `town.travel`，沿用现有 `dsh_turn_worker.py → dsh_bound_mcp.py → TownReadPlugin` 只读链。`tools/list` 和 `tools/call` 均真实通过，返回 `town-day-pack.v1`。
+- `tests.test_dsh_gateway`：11/11 通过。
+- 自定义 `smoke_travel.py`：工具枚举、真实调用、过期包拒绝、公开边界、MCP 调用全部通过。没有居民名单和榜单字段。
+- Windows 每日包从真实公开快照更新，成功生成“小镇的今天”、自动路线、旅行纪念和 L1 场景页。
+- 使用 Windows 临时静态服务和 N100 Chromium 截图复核：3 张 L1 场景全部加载成功，无 HTTP 错误、无 JavaScript 错误。收束文案“明知童话只是文字编织的美梦，我仍甘愿溺死其中。”已加入旅行页和 README。
+- 全量 `unittest discover -s tests` 共执行 123 个测试，出现 23 个错误，主要涉及既有测试辅助模块缺失（如 `test_qa52_voice`、`test_live_bilibili`、`test_town_stories`）、QMD 文件缺失及一个编码错误。不能宣称全量回归通过，也不把这些错误归因于新功能。候选相关定向测试和实调用另行通过。
+- 新增源文件 `whale_travel.py` 与 `dsh_town_plugin.py` 之外未改现有行为。候选差异只涉及新增旅行能力，未部署。
+
+## 交付与回退
+
+- 原文件已备份到 `E:\WhaleTownPrivate\WhaleTravel-before-20261203\dsh_town_plugin.py`，备份 SHA-256 为 `7637b41df317b074bc0440ce4aadaa0aa8f1de78e369ff650971fe9a4947186`。
+- Windows 交付包：`D:\WhaleTownDeliveries\WhaleTravel-20261203\WhaleTravel-20261203.zip`。
+- 包 SHA-256 以同目录 `DELIVERY.json` 的最终读回值为准，避免文档写入再次改变包哈希。
+- 包含完整 DSH 插件、现有 Python DSH 接入文件、今日内容包、L1 场景、旅行页和验证记录；不含 DSH home、数据库或凭据。
+- 交付 ZIP 已展开复核：33 个条目，8 个必需项全部存在，接入文件与候选一致。
+- 正式安装与回退均未执行。后续若获授权，先按同一哈希复核包与备份，再切正式并做 DSH `tools/list`、`tools/call` 验收。
+- GitHub 尚未发布：Windows 没有 `gh`，现有 SSH 对 `oldmanwalk/whale-town-daily` 返回 `Permission denied (publickey)`。未新建公开仓库，也未绕过凭据边界。
+
+## 当前未验证
+
+- 独立官方 DSH 0.2.2-rc.5 profile 已安装插件；真实宿主内 `agent.inject` 尚未启动验收，目前只有模拟事件验证。
+- GitHub 公开发布、Toy/ECS 部署、真实 B 站或 QQ 自动发言均未执行。
+- 真实多鱼偶遇和 Godot 实机出现不在当前交付范围。
+
+## 2026-12-03 · GitHub 发布准备
+
+- `node scripts/build-day-pack.js`、`node scripts/validate-pack.js` 通过；每日包包含 3 条公开事实与 3 条路线，SHA-256 为 `86015f2fd4942521fabd9767ac93d589f2fcfcf343c679089b439b9ec0c8c14b`。
+- `node src/cli.js --name 小洄 --route auto --print` 真实执行，生成旅行页和事实版故事。
+- `package.json` 的发布文件列表补充 `assets/`，确保公开 L1 场景随包提供。
+- `npm pack --dry-run --json`：22 个条目，包含源码、schema、公开内容、示例和 5 张公开 L1 场景，不包含 `dist`。
+- Chromium 打开 `examples/tour.html`：3 张场景全部加载，无失败请求或 JavaScript 错误；Toy 与直播链接正确。
+- 敏感信息扫描只发现用于拒绝秘密字段的代码和公开边界文字，未发现真实凭据、DSH home、数据库或私人会话。
+- 发布目录为 N3 新文件夹 `whale-town-daily-github`。GitHub 仓库由用户新建，本步骤不代替用户执行线上创建或推送。

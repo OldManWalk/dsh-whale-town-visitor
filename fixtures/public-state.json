@@ -1,0 +1,49 @@
+{
+  "revision": 22824,
+  "serverTime": 1796265423892,
+  "source": "live",
+  "town": {
+    "revision_source": 1571,
+    "live": true,
+    "source": "v2",
+    "updatedAt": "2026-12-03T02:36:53.691000+00:00",
+    "weather": {
+      "label": "晴朗",
+      "code": "clear",
+      "phase": "day",
+      "cloudCover": 0,
+      "temperatureC": 8.2,
+      "workPercent": 100,
+      "paused": false,
+      "season": "winter",
+      "observationStatus": "fresh",
+      "observedAtMs": 1796264100000
+    },
+    "event": {"title": "小镇正在生活", "state": "idle"},
+    "project": {
+      "id": "breeze_stage",
+      "name": "晚风小舞台",
+      "stage": "建设台面",
+      "stageIndex": 0,
+      "phase": "nearly_ready",
+      "complete": false,
+      "waiting": false
+    },
+    "sceneryChange": {"site": "garden", "label": "雏菊"},
+    "program": {"title": "广场聚餐", "state": "settled"},
+    "constructionNotice": {
+      "goal": "晚风小舞台",
+      "projectName": "小麦的晚风舞台",
+      "stage": "建设台面",
+      "progressSource": "joint_construction",
+      "active": true,
+      "complete": false,
+      "percent": 22.27,
+      "stagePercent": 95.43,
+      "stageCount": 3,
+      "stageNumber": 1,
+      "stageWork": {"done": 1336, "needed": 1400},
+      "updatedAt": "2026-12-03T02:36:49.705000+00:00"
+    }
+  }
+}
