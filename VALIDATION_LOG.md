@@ -65,3 +65,15 @@
 - `docs/today.json` 公网 HTTP 200，包含 3 条公开事实和 3 条路线，不累积历史文件。
 - 使用 `readDayPack` 直接读取默认 Raw 地址并通过日期、哈希和 schema 校验，证明不是只走本地回退。
 - 仓库简介已更新为项目面向用户的说明。
+
+## 2026-12-03 · 一键安装与旅行明信片候选
+
+- 第一次隔离安装失败原因是环境没有 `pnpm`，不是插件依赖或源码错误。安装命令改为通过 `npm exec --package=pnpm --package=@deepseek-ai/dsh` 同时提供安装器与 `pnpm` 后，在独立 `DSH_HOME` 成功从 GitHub 安装 `84e082c`。
+- 隔离启动官方 DSH Web 0.2.2-rc.5，插件页实际显示 `dsh-whale-travel` 和项目简介，无浏览器 JavaScript 错误。测试后已关闭本地服务器；未读取或修改真实 DSH 配置。
+- 新增 `whale_travel_postcard`，合成公开 L1 场景、当日事实、路线、鱼名和旅行纪念；场景文件重新做 SHA-256 校验，SVG 文本做 XML 转义。
+- `examples/postcard.svg` 已生成，并由 Chromium 实际打开导出 `examples/postcard.png`（1200×630）。图片、中文排版和边界文案已逐项目视复核，无页面错误。
+- `node scripts/test-default-source.mjs` 通过：默认公网源可读取，三个工具均注册并真实执行，明信片实际写入本地文件。
+- 定向负例通过：过期每日包在今日工具、旅行和明信片中均标记 `stale`；默认鱼名统一为“小鱼”；模拟首次 `agent.inject` 失败后，后续已有回合可重试；没有调用 `followup` 或新增模型回合。
+- `npm pack --dry-run --json` 包含 31 个条目，包括插件源码、安装脚本、公开 JSON 和 SVG/PNG 示例，不包含 `runtime/`、`dist/` 或隔离 DSH home。
+- 当前 DSH CLI 要求 Node.js 24.9+，安装文档和脚本提示已同步。
+- 真实模型会话中的工具调用、真实 `agent.inject`、多鱼同场和 Godot 实机到场仍未验收；不能据此宣称全部宿主能力完成。

@@ -35,7 +35,7 @@ function reflectionFor(routeId) {
 export function createTour(pack, {fishName, routeId, personality, now = Date.now()} = {}) {
   validateDayPack(pack)
   const requestedRoute = routeId || 'auto'
-  const fallbackName = cleanText(fishName, '鲸鲸', 24)
+  const fallbackName = cleanText(fishName, '小鱼', 24)
   const route = chooseRoute(pack, fallbackName, requestedRoute)
   if (!route) throw new Error(`没有找到路线：${requestedRoute}`)
   const fish = {

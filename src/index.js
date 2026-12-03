@@ -2,6 +2,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {readDayPack} from './day-pack.js'
 import {createTour} from './tour.js'
+import {createPostcard} from './postcard.js'
 import {shouldOfferVisit, visitInvitation} from './ambient.js'
 
 export const name = 'whale-travel'
@@ -44,7 +45,9 @@ export function apply(ctx, baseConfig = {}) {
       void Promise.resolve(agent.inject({
         content: [{type: 'text', text: visitInvitation()}],
         source: {kind: 'plugin:whale-travel'},
-      })).catch(() => {})
+      })).catch(() => {
+        offered.delete(key)
+      })
     })
   }
 
@@ -54,11 +57,12 @@ export function apply(ctx, baseConfig = {}) {
     parameters: {type: 'object', properties: {}, additionalProperties: false},
     output: {
       ...objectOutput,
-      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
+      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
     },
     async execute(_args, exec) {
       const pack = await load(exec)
-      return {date: pack.date, generatedAt: pack.generatedAt, validUntil: pack.validUntil, facts: pack.facts, town: pack.town}
+      const freshness = Date.now() >= Date.parse(pack.validUntil) ? 'stale' : 'current-day'
+      return {date: pack.date, generatedAt: pack.generatedAt, validUntil: pack.validUntil, freshness, facts: pack.facts, town: pack.town}
     },
   })
 
@@ -81,6 +85,29 @@ export function apply(ctx, baseConfig = {}) {
     async execute(args, exec) {
       const pack = await load(exec)
       return createTour(pack, {fishName: args.fishName, routeId: args.routeId, personality: args.personality})
+    },
+  })
+
+  ctx.tools.register({
+    name: 'whale_travel_postcard',
+    description: '把鲸鲸小镇的公开 L1 场景、当日真实公开事实和本地一日游纪念合成为一张 SVG 旅行明信片，保存到本机后可发到 QQ 或分享给朋友。不代表 Godot 实机到场。',
+    parameters: {
+      type: 'object',
+      properties: {
+        fishName: {type: 'string', description: '小鱼名字，留空则叫小鱼'},
+        routeId: {type: 'string', enum: ['auto', 'garden-stage', 'woods-farm', 'quiet-day'], description: '旅行路线，默认 auto，由鲸鲸自己决定'},
+        personality: {type: 'string', description: '小鱼性格参考，用于形成自己的讲述和感悟'},
+      },
+      additionalProperties: false,
+    },
+    output: {
+      ...objectOutput,
+      render: (_args, value) => [{type: 'text', text: value.markdown}],
+    },
+    async execute(args, exec) {
+      const pack = await load(exec)
+      const tour = createTour(pack, {fishName: args.fishName, routeId: args.routeId, personality: args.personality})
+      return createPostcard(pack, tour)
     },
   })
 }

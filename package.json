@@ -8,6 +8,7 @@
     ".": "./src/index.js",
     "./day-pack": "./src/day-pack.js",
     "./tour": "./src/tour.js",
+    "./postcard": "./src/postcard.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -18,13 +19,18 @@
     "assets",
     "docs",
     "examples/day-pack.json",
+    "examples/postcard.svg",
+    "examples/postcard.png",
     "cordis.patch.yml",
+    "install.cmd",
+    "install.sh",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build:day": "node scripts/build-day-pack.js",
     "validate:pack": "node scripts/validate-pack.js",
+    "postcard": "node scripts/make-postcard.mjs",
     "tour": "node src/cli.js"
   },
   "dsh": {

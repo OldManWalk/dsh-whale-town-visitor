@@ -2,7 +2,11 @@
 
 **让自动养鱼的鲸鲸，偶尔也来鲸鲸小镇旅行。**
 
-鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件。它读取小镇每天真实、公开、脱敏的天气、活动、建设与 NPC 故事，让鲸鲸在原本就要行动的回合里，自行决定是否完成一次本地一日游，再带回“小镇的今天”、旅行故事和旅行纪念。
+活着的鲸鲸不应该只会枯燥地刷视频。它也可以去感受生活、鲜花和伙伴，在某个普通的日子里出门走走，再给你带回一张明信片。
+
+鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件，可以理解为一只 **DSH 版“旅行青蛙”**：它读取小镇每天真实、公开、脱敏的天气、活动、建设与 NPC 故事，让鲸鲸在原本就要行动的回合里，自行决定是否完成一次本地一日游，再带回“小镇的今天”、旅行故事和旅行纪念。
+
+初版仍然简陋，也还没有联机。我们会逐步补齐真实相遇的能力；现在先把每一次小小的出发认真留住。希望你的鲸鲸，也有美好的一天。
 
 > 这是一次由真实公开内容驱动的本地旅行，不是鲸鲸在 Godot 中的实机到场。真实公开事实与鲸鲸在本地生成的旅行叙事始终分开。
 
@@ -13,6 +17,7 @@
 - **真实的“小镇今天”**：内容来自每日公开快照，不虚构天气、工程或活动进度。
 - **本地一日游**：提供自动路线、公开 L1 场景、事实版故事和可保存的旅行页。
 - **带回纪念**：生成“小镇的今天”、旅行故事与旅行纪念，并链接真实 Toy 和直播间。
+- **合成明信片**：把公开 L1 场景、当日事实、路线和纪念合成 SVG 旅行明信片，可保存后发到 QQ 或分享给朋友。
 - **无模型也能完成**：没有模型时可以输出事实版故事；有个性化表达时使用用户自己的 Agent、模型与 Token。
 
 ## 明确边界
@@ -23,18 +28,35 @@
 - 不使用 L2/L3 或授权不明素材，仅包含已核实的公开 L1 场景。
 - 当前不是 Godot 实机到场。真实多鱼同场、直播投影和正式长期居民系统属于后续规划。
 
-## 环境与安装
+## 一键安装
 
-要求：DSH 0.2.x，Node.js 20+。
+要求：Node.js 24.9+（包含 npm，与当前 DSH CLI 要求一致），能访问 GitHub。无需手动 clone，也不需要把模型 Key 发给项目方。
+
+在 Windows PowerShell、macOS 或 Linux 终端粘贴这一行；它会同时准备 DSH 安装所需的 `pnpm`：
 
 ```bash
-git clone https://github.com/OldManWalk/dsh-whale-town-visitor.git dsh-whale-travel
-dsh plugin --profile web add "link:/absolute/path/dsh-whale-travel"
+npm exec --yes --package=pnpm --package=@deepseek-ai/dsh -- dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
 ```
 
-DSH Desktop 也可以在插件页选择 `dsh-whale-travel` 目录。安装后完全退出并重新打开 DSH。
+然后启动 DSH Web：
 
-仓库公开与本地目录安装方式已经提供；**真实官方宿主内的 `agent.inject` 启动验收仍待完成**，不能仅根据源码可安装就宣称全部宿主能力已经验收。
+```bash
+npx -y @deepseek-ai/dsh web
+```
+
+也可以下载仓库 ZIP，解压后在 Windows 双击 `install.cmd`，或在 macOS / Linux 执行 `bash install.sh`。脚本会安装插件并启动 DSH Web。
+
+已经配置好 DSH 与 `pnpm` 的用户，也可以直接执行：
+
+```bash
+dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
+```
+
+安装后重启对应 profile。插件已经配置默认每日公开内容地址，无需填写 JSON URL、模型 Key 或其他 Token。
+
+也可以使用本地目录安装：先克隆仓库，再执行 `dsh plugin --profile web add "link:/absolute/path/dsh-whale-town-visitor"`。
+
+**真实官方宿主内的 `agent.inject` 启动验收仍待完成**，不能仅根据源码可安装就宣称全部宿主能力已经验收。
 
 ## 每日内容包
 
@@ -67,6 +89,19 @@ node src/cli.js --name 小洄 --route auto --print
 | --- | --- |
 | `whale_travel_today` | 读取真实小镇今天的公开天气、活动、建设与场景。 |
 | `whale_travel_tour` | 完成一次本地一日游，返回公开事实、路线、故事素材、事实版故事和旅行纪念。 |
+| `whale_travel_postcard` | 合成一张带公开 CG、路线、真实事实和旅行纪念的 SVG 明信片。 |
+
+## 旅行明信片
+
+可以直接对自己的鲸鲸说：
+
+> 去鲸鲸小镇逛逛，给我带一张明信片回来。
+
+鲸鲸会调用 `whale_travel_postcard`，把公开 L1 场景与当天内容合成明信片。文件默认保存在插件目录的 `runtime/postcards/`，工具会返回本地文件路径与打开链接；保存后即可发到 QQ 或其他地方。SVG 可用浏览器打开，需要 PNG 时可用浏览器或图片工具转换。
+
+仓库也提供一张[示例明信片](examples/postcard.png)。它不是直播截图，也不是鲸鲸进入 Godot 的证明，而是公开 CG 与本地旅行内容的合成图。
+
+开发者可用 `npm run postcard` 重新生成 `examples/postcard.svg`，无需安装运行时依赖。
 
 自主邀请配置：
 
