@@ -11,6 +11,7 @@ const option = (name, fallback) => {
 }
 const snapshotSource = option('--snapshot', path.join(root, 'fixtures', 'public-state.json'))
 const output = path.resolve(option('--out', path.join(root, 'dist')))
+const publicOutput = path.join(root, 'docs')
 const exampleOutput = path.join(output, '..', 'examples', 'day-pack.json')
 
 const [snapshot, npcs, routes, scenes] = await Promise.all([
@@ -21,11 +22,14 @@ const [snapshot, npcs, routes, scenes] = await Promise.all([
 ])
 const pack = buildDayPack(snapshot, {npcs, routes, scenes})
 const latest = latestPointer(pack)
-await mkdir(path.join(output, 'daily'), {recursive: true})
+await mkdir(output, {recursive: true})
+await mkdir(publicOutput, {recursive: true})
 await mkdir(path.dirname(exampleOutput), {recursive: true})
 await Promise.all([
-  writeFile(path.join(output, 'daily', `${pack.date}.json`), `${JSON.stringify(pack, null, 2)}\n`),
+  writeFile(path.join(output, 'today.json'), `${JSON.stringify(pack, null, 2)}\n`),
   writeFile(path.join(output, 'latest.json'), `${JSON.stringify(latest, null, 2)}\n`),
+  writeFile(path.join(publicOutput, 'today.json'), `${JSON.stringify(pack, null, 2)}\n`),
+  writeFile(path.join(publicOutput, 'latest.json'), `${JSON.stringify(latest, null, 2)}\n`),
   writeFile(exampleOutput, `${JSON.stringify(pack, null, 2)}\n`),
 ])
 console.log(JSON.stringify({date: pack.date, facts: pack.facts.length, routes: pack.routes.length, sha256: packDigest(pack), output}, null, 2))

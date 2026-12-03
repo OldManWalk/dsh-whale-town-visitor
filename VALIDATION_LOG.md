@@ -47,3 +47,12 @@
 - Chromium 打开 `examples/tour.html`：3 张场景全部加载，无失败请求或 JavaScript 错误；Toy 与直播链接正确。
 - 敏感信息扫描只发现用于拒绝秘密字段的代码和公开边界文字，未发现真实凭据、DSH home、数据库或私人会话。
 - 发布目录为 N3 新文件夹 `whale-town-daily-github`。GitHub 仓库由用户新建，本步骤不代替用户执行线上创建或推送。
+
+## 2026-12-03 · 默认公开 JSON 入口
+
+- 默认地址固定为 `https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/main/docs/latest.json`，固定指向 `docs/today.json`，每天覆盖更新，不累积历史文件。
+- 每日构建同时生成 `dist/` 和可提交的 `docs/`；`dist/` 继续忽略，`docs/` 纳入发布文件列表。
+- 插件默认先读取公网索引，失败时回退到 `examples/day-pack.json`；显式 `packUrl` 仍只读取指定来源。
+- `node scripts/validate-pack.js docs/latest.json` 通过；`node scripts/test-default-source.mjs` 验证默认来源和本地回退可用。
+- `npm pack --dry-run` 为 25 个条目，包含 `docs/latest.json` 与当日公开内容包。
+- 收束文案统一为“明知童话只是文字编织的美梦，我仍甘愿沉溺其中。”

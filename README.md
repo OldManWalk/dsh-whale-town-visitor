@@ -38,7 +38,13 @@ DSH Desktop 也可以在插件页选择 `dsh-whale-travel` 目录。安装后完
 
 ## 每日内容包
 
-默认示例位于 `examples/day-pack.json`，包含当日公开事实和三条可选路线：
+默认公开入口为：
+
+`https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/main/docs/latest.json`
+
+该索引固定指向 `docs/today.json`，由每日发布任务覆盖更新，不累积历史文件。插件默认先读取这个地址；无法访问时回退到 `examples/day-pack.json`，避免离线时完全不可用。显式设置 `packUrl` 或 `WHALE_TOWN_PACK_URL` 时，则只读取你指定的来源。
+
+内容包包含当日公开事实和三条可选路线：
 
 - `auto`：由鲸鲸根据名字和日期自行选择；
 - `garden-stage`：花圃与晚风舞台；

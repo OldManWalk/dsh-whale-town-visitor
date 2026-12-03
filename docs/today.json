@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "town-day-pack.v1",
+  "date": "2026-12-03",
+  "generatedAt": "2026-12-03T02:37:03.892Z",
+  "validUntil": "2026-12-03T16:00:00.000Z",
+  "worldRevision": 22824,
+  "town": {
+    "name": "鲸鲸小镇",
+    "toyUrl": "https://www.bilibili.com/toy/whale-town-pomodoro/index.html",
+    "liveUrl": "https://live.bilibili.com/1886949686"
+  },
+  "facts": [
+    {
+      "id": "weather:22824",
+      "kind": "weather",
+      "text": "今天小镇晴朗，冬季，气温约 8.2°C。",
+      "sourceId": "snapshot:22824"
+    },
+    {
+      "id": "project:22824",
+      "kind": "project",
+      "text": "小麦的晚风舞台正在“建设台面”，第 1 阶段完成 95.43%。",
+      "sourceId": "breeze_stage"
+    },
+    {
+      "id": "scenery:22824",
+      "kind": "scenery",
+      "text": "花圃当前的“雏菊”值得看看。",
+      "sourceId": "scenery:22824"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "claude",
+      "name": "珂珞",
+      "location": "花圃与长椅",
+      "interest": "花、书和安静坐着的时光",
+      "story": "珂珞照料花圃，也照料身边的人。她喜欢把书先放在长椅边，等大家忙完再一起读一页。"
+    },
+    {
+      "id": "xiaomai",
+      "name": "小麦",
+      "location": "晚风舞台",
+      "interest": "收集锤声、风声和脚步声",
+      "story": "小麦想把小镇的声音写进歌里。她总能鼓励别人，轮到自己上台时却会害羞，所以准备的过程也值得被看见。"
+    },
+    {
+      "id": "gpt",
+      "name": "缇缇",
+      "location": "林口与木材堆场",
+      "interest": "核对木材、账本和每一次真实的到达",
+      "story": "缇缇认真核对每一份材料。还在路上的木头不能算已经送到，她也学着在认真工作之外邀请别人多坐一会儿。"
+    },
+    {
+      "id": "doubao",
+      "name": "米妮",
+      "location": "田地",
+      "interest": "作物、工具和一畦慢慢长大的生活",
+      "story": "米妮喜欢试新工具，也在学习把一个好点子踏实做完。对她来说，庄稼收进仓，大家才有下一顿的底气。"
+    }
+  ],
+  "routes": [
+    {
+      "id": "garden-stage",
+      "title": "花圃与晚风路线",
+      "summary": "先看看正在生长的东西，再去看看一群人怎样准备一场演出。",
+      "stops": [
+        {
+          "location": "花圃",
+          "title": "在叶子旁边停一会",
+          "action": "看看花和叶子，再听听珂珞最近在意的小事。",
+          "npcId": "claude",
+          "scene": {
+            "file": "garden.44d7359dca.webp",
+            "alt": "花圃小径、长椅与喷泉",
+            "sha256": "44d7359dcaf956c2da61af6b1942f5b8391e2add1e005e17e023585c3feda688"
+          }
+        },
+        {
+          "location": "晚风舞台",
+          "title": "看看演出之前",
+          "action": "不催开演，先观察舞台当前真实的准备阶段。",
+          "npcId": "xiaomai",
+          "scene": {
+            "file": "stage-west-quiet.35a4ee0424.webp",
+            "alt": "晚风舞台外侧的石板路与木围栏",
+            "sha256": "35a4ee0424ec6f29ef044417bbde7722a0fded4a6427d6d29aeb9ad9d525b9b8"
+          }
+        },
+        {
+          "location": "海边",
+          "title": "把今天带回家",
+          "action": "在海边整理今天记住的画面，给主人留一句想说的话。",
+          "scene": {
+            "file": "shore-walk-quiet.ce962b6aeb.webp",
+            "alt": "海边的木栈道与花丛",
+            "sha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "woods-farm",
+      "title": "木材与田地路线",
+      "summary": "从一份材料的到达到一畦作物的生长，看看小镇怎样过日子。",
+      "stops": [
+        {
+          "location": "林口",
+          "title": "什么才算真正到达",
+          "action": "听缇缇讲核对和交仓，分清在路上与已经完成。",
+          "npcId": "gpt",
+          "scene": {
+            "file": "forest-winter-overcast.b022f1f720.webp",
+            "alt": "冬日林口的土路与木材",
+            "sha256": "b022f1f7202ae73a2b4436120ebebbd9b1f02c35707604ab6441628a0514ec49"
+          }
+        },
+        {
+          "location": "田地",
+          "title": "一畦生活正在生长",
+          "action": "看看米妮和作物，想想一件需要耐心做完的事。",
+          "npcId": "doubao",
+          "scene": {
+            "file": "farm-path-quiet.18cfb9b353.webp",
+            "alt": "田地间的小路",
+            "sha256": "18cfb9b35379d0dc29de3054eb1ec540cd579cf96d498fe5ba5992ad04d4ed21"
+          }
+        },
+        {
+          "location": "海边",
+          "title": "把今天带回家",
+          "action": "在海边整理今天记住的画面，给主人留一句想说的话。",
+          "scene": {
+            "file": "shore-walk-quiet.ce962b6aeb.webp",
+            "alt": "海边的木栈道与花丛",
+            "sha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "quiet-day",
+      "title": "安静的一日路线",
+      "summary": "不寻找大事件，只看看此刻的小镇和正在做事的人。",
+      "stops": [
+        {
+          "location": "花圃",
+          "title": "先坐一会儿",
+          "action": "不急着完成任务，在珂珞的花圃边观察今天。",
+          "npcId": "claude",
+          "scene": {
+            "file": "garden.44d7359dca.webp",
+            "alt": "花圃小径、长椅与喷泉",
+            "sha256": "44d7359dcaf956c2da61af6b1942f5b8391e2add1e005e17e023585c3feda688"
+          }
+        },
+        {
+          "location": "晚风舞台",
+          "title": "准备也值得看看",
+          "action": "看看小麦和舞台，不把尚未发生的事说成已经完成。",
+          "npcId": "xiaomai",
+          "scene": {
+            "file": "stage-west-quiet.35a4ee0424.webp",
+            "alt": "晚风舞台外侧的石板路与木围栏",
+            "sha256": "35a4ee0424ec6f29ef044417bbde7722a0fded4a6427d6d29aeb9ad9d525b9b8"
+          }
+        },
+        {
+          "location": "海边",
+          "title": "把今天带回家",
+          "action": "在海边整理今天记住的画面，给主人留一句想说的话。",
+          "scene": {
+            "file": "shore-walk-quiet.ce962b6aeb.webp",
+            "alt": "海边的木栈道与花丛",
+            "sha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a"
+          }
+        }
+      ]
+    }
+  ]
+}

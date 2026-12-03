@@ -11,10 +11,24 @@ const objectOutput = {
   schema: {type: 'object', additionalProperties: true},
 }
 
+export const DEFAULT_PACK_URL = 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/main/docs/latest.json'
+
 export function apply(ctx, baseConfig = {}) {
   const fallbackPack = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'day-pack.json')
-  const source = baseConfig.packUrl || process.env.WHALE_TOWN_PACK_URL || fallbackPack
-  const load = exec => readDayPack(source, {signal: exec?.signal})
+  const sources = baseConfig.packUrl || process.env.WHALE_TOWN_PACK_URL
+    ? [baseConfig.packUrl || process.env.WHALE_TOWN_PACK_URL]
+    : [DEFAULT_PACK_URL, fallbackPack]
+  const load = async exec => {
+    let lastError
+    for (const source of sources) {
+      try {
+        return await readDayPack(source, {signal: exec?.signal})
+      } catch (error) {
+        lastError = error
+      }
+    }
+    throw lastError
+  }
 
   if (baseConfig.ambient !== false) {
     const offered = new Set()

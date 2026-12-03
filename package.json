@@ -16,6 +16,7 @@
     "schemas",
     "content",
     "assets",
+    "docs",
     "examples/day-pack.json",
     "cordis.patch.yml",
     "README.md",

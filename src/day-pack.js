@@ -199,7 +199,7 @@ export function latestPointer(pack) {
   return {
     schemaVersion: 'town-day-latest.v1',
     date: pack.date,
-    path: `daily/${pack.date}.json`,
+    path: 'today.json',
     sha256: packDigest(pack),
     generatedAt: pack.generatedAt,
     validUntil: pack.validUntil,
