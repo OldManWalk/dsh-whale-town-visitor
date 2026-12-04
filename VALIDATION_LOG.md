@@ -1,22 +1,23 @@
 # 验证记录
 
-## 2026-12-04 · v0.5.0 更新链候选
+## 2026-12-04 · v0.5.0 更新链与公开发布
 
 ### 已实测
 
-- 插件包版本由 `0.4.0` 提升为 `0.5.0` 候选，`package.json` 与 lockfile 一致；没有创建或推送标签。
+- 插件包版本由 `0.4.0` 提升为 `0.5.0`，`package.json` 与 lockfile 一致；代码提交 `69cb53ca8025f27e004f9acfa3bfc62deb988ec7` 已推送到公开 `main`，`v0.5.0` 标签已发布并指向同一提交。
 - 在同一隔离 profile 先从 GitHub 标签安装公开 `v0.4.0`，确认安装版本后写入 `ambient=false`、`visitProbability=0.4`、`includeQRCodes=true`、`characterId=V108`，同时放入无关的 `ui-settings-general` 配置。
 - 使用 `dsh plugin --profile web add` 升级到实际打包的 `0.5.0`，lockfile 明确显示移除 0.4.0、加入 0.5.0。升级前后 `cordis.patch.yml` SHA-256 均为 `2c870e59244bac09ffb03cb97e9c042fdcd381719e049b1ed648eccc58a27c99`，插件配置和无关 UI 配置逐字保留。
 - 升级后的已安装插件再次读取默认公网 v2，使用旧配置中的 V108 与二维码开启实际生成 PNG，并核对两个二维码进入 SVG。最终图片为 `runtime/dsh-upgrade-validation/2026-12-04-forest-winter-overcast-升级后的小洄-V108-scenic.png`，已打开检查，主体、文字和二维码没有遮挡。
 - `install.sh` 通过 `WHALE_TRAVEL_SOURCE` 与 `WHALE_TRAVEL_NO_START=1` 再执行一次更新入口，版本保持 0.5.0，profile 配置哈希不变，没有启动额外 DSH 进程。安装脚本现在明确提示“安装或更新”、保留 profile 和重启后加载新版本；Windows `install.cmd` 同步更新提示，但本轮 Linux 环境未原生执行。
 - 新增 ETag 更新回归：第一次 200 写入清单与 ETag，第二次 304 读取已校验缓存，第三次新 ETag/新清单替换同编号 URL 与 SHA-256。两次 304/更新请求都正确携带旧 `If-None-Match`。
 - 新增新旧 PNG 哈希缓存与绕过内存的磁盘读回测试；同一新哈希再次使用不会重复下载。19 组测试覆盖原有功能、真实默认源和本次更新路径。
+- 发布后又在另一个全新隔离 profile 从公开 GitHub `v0.4.0` 开始，执行 README 原命令 `dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor`，实际升级为 0.5.0；profile 的 pnpm lockfile 确认来源为公开提交 `69cb53ca8025f27e004f9acfa3bfc62deb988ec7`，不是本机 tarball。
+- 公开升级前后 `cordis.patch.yml` SHA-256 均为 `bbc97bf5ab4c54cf87423581f5848f0ba496e55a7225d50a042501e7c7fae225`。升级后的已安装插件再次读取默认公网 v2，用 V108 和二维码开启生成 `runtime/dsh-public-upgrade-validation/2026-12-04-forest-winter-overcast-公开更新后的小洄-V108-scenic.png`，已逐项目视检查。
 - README 将“插件包更新”和“天气/日记/CG 内容更新”分开说明；后者通过每次读取每日入口与 ETag 清单完成，不要求用户重新安装插件。
 
-### 尚未验证与发布边界
+### 尚未验证
 
-- v0.5.0 当前只是本地提交候选，未推送、未发布标签；用户执行 GitHub 更新命令能否取得它取决于后续公开提交。
-- 本轮验证的是 Linux 隔离 profile 的真实 DSH 安装器升级与配置保留，未重复操作 Windows Desktop 图形界面。
+- 本轮验证的是 Linux 隔离 profile 的真实 DSH 安装器公开升级与配置保留，未重复操作 Windows Desktop 图形界面。
 - 手动 `runtime/` 文件仍不属于升级保障范围；自定义 PNG 推荐通过 Desktop 保存到 profile。
 
 ## 2026-12-04 · 独立公开内容仓与 CG 条件匹配
@@ -53,7 +54,7 @@
 ### 隔离候选与尚未验证
 
 - 本轮 N100 的 DNS 对 `raw.githubusercontent.com` 只返回不可达 IPv6。公网验收通过运行目录内的 IPv4 测试适配器执行真实 HTTPS 请求，另有 `curl --resolve` HTTP 200 与 Git 克隆哈希核对；没有改系统 DNS、ECS 或 CDN。普通 IPv4/双栈用户环境不需要此适配器，但 Windows Desktop 网络仍待原生复核。
-- 当前提交候选包含此前三套明信片版式；公开 v0.4.0 之后的变化尚未另发标签。真实模型会话里的邀请到达和大肥鱼自主选择仍未端到端验收。
+- 三套明信片版式与独立内容仓更新已随 `v0.5.0` 发布。真实模型会话里的邀请到达和大肥鱼自主选择仍未端到端验收。
 - 旧 v1 随包 CG 只保留兼容回退；新默认 v2 已由远端清单优先。完整移除随包旧 CG 不在本轮切换默认源的必要范围内。
 - 内容仓的后续发布频率由游戏制作 DSH 与实际公开进展决定，不承诺固定三小时更新；本插件只保证下次读取时检查更新。
 
