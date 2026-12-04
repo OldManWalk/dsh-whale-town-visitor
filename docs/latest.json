@@ -1,8 +1,8 @@
 {
   "schemaVersion": "town-day-latest.v1",
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "path": "today.json",
-  "sha256": "a3630fcdd81144cec44e75ee80d3cd26239ca1ac9c76dfb8e6b3d56d44832d1f",
-  "generatedAt": "2026-12-03T02:37:03.892Z",
-  "validUntil": "2026-12-03T16:00:00.000Z"
+  "sha256": "9a4b922b4ca7b42354f9868d0c10ce96c49e6239fc408bbbd33fb7ddf7844bf9",
+  "generatedAt": "2026-12-04T03:21:48.200Z",
+  "validUntil": "2026-12-04T16:00:00.000Z"
 }

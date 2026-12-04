@@ -11,6 +11,8 @@ console.log(JSON.stringify({
   generatedAt: pack.generatedAt,
   validUntil: pack.validUntil,
   facts: pack.facts.map(fact => fact.text),
-  routes: pack.routes.map(route => route.id),
+  routes: (pack.routes || []).map(route => route.id),
+  stories: (pack.stories || []).map(story => story.id),
+  scenes: (pack.scenes || []).map(scene => scene.id),
   sha256: packDigest(pack),
 }, null, 2))

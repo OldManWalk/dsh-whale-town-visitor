@@ -16,8 +16,10 @@ const tour = createTour(pack, {
 })
 const postcard = await createPostcard(pack, tour, {
   outDir: path.join(root, 'examples'),
-  includeQRCodes: !process.argv.includes('--no-qr'),
+  includeQRCodes: process.argv.includes('--qr'),
 })
 const output = path.join(root, 'examples', 'postcard.svg')
+const pngOutput = path.join(root, 'examples', 'postcard.png')
 await rename(postcard.path, output)
-console.log(`旅行明信片已生成：${output}`)
+await rename(postcard.pngPath, pngOutput)
+console.log(`旅行明信片已生成：${pngOutput}（SVG：${output}）`)

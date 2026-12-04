@@ -22,42 +22,54 @@ async function readSelection(storePath) {
     if (value.schemaVersion !== 'whale-travel-identity.v1' || !catalog.some(item => item.id === value.characterId)) {
       throw new Error('本地角色偏好格式或角色 ID 已失效。')
     }
-    return value.characterId
+    return {
+      characterId: value.characterId,
+      configuredCharacterId: cleanId(value.configuredCharacterId),
+    }
   } catch (error) {
     if (error.code === 'ENOENT') return null
     throw new Error(`无法读取本地角色偏好：${error.message}`)
   }
 }
 
-async function writeSelection(storePath, characterId) {
+async function writeSelection(storePath, characterId, configuredCharacterId) {
   await mkdir(path.dirname(storePath), {recursive: true})
   const temporary = `${storePath}.${process.pid}.tmp`
-  await writeFile(temporary, `${JSON.stringify({schemaVersion: 'whale-travel-identity.v1', characterId}, null, 2)}\n`, 'utf8')
+  await writeFile(temporary, `${JSON.stringify({
+    schemaVersion: 'whale-travel-identity.v1',
+    characterId,
+    ...(configuredCharacterId ? {configuredCharacterId} : {}),
+  }, null, 2)}\n`, 'utf8')
   await rename(temporary, storePath)
 }
 
-async function resolve({characterId, changeCharacter = false, storePath = defaultStore} = {}) {
+async function resolve({characterId, defaultCharacterId, changeCharacter = false, storePath = defaultStore} = {}) {
   const requested = cleanId(characterId)
-  if (requested && !catalog.some(item => item.id === requested)) {
-    throw new Error(`未知旅行外观：${requested}。可选 ${catalog.map(item => item.id).join(', ')}`)
+  const configured = cleanId(defaultCharacterId)
+  for (const value of [requested, configured]) {
+    if (value && !catalog.some(item => item.id === value)) {
+      throw new Error(`未知旅行外观：${value}。可选 ${catalog.map(item => item.id).join(', ')}`)
+    }
   }
   const saved = await readSelection(storePath)
-  let selected = saved
-  let selection = 'unchanged'
+  const previous = saved?.characterId || ''
+  let selected = previous
   if (changeCharacter) {
-    const alternatives = catalog.filter(item => item.id !== saved)
-    selected = requested && requested !== saved
+    const alternatives = catalog.filter(item => item.id !== previous)
+    selected = requested && requested !== previous
       ? requested
       : alternatives[randomInt(alternatives.length)].id
-    selection = 'changed'
-  } else if (requested && requested !== saved) {
+  } else if (requested) {
     selected = requested
-    selection = 'changed'
-  } else if (!saved) {
-    selected = 'V046'
-    selection = 'new'
+  } else if (!previous) {
+    selected = configured || 'V046'
+  } else if (configured && saved.configuredCharacterId && configured !== saved.configuredCharacterId) {
+    selected = configured
   }
-  if (selection !== 'unchanged') await writeSelection(storePath, selected)
+  const selection = !previous ? 'new' : selected !== previous ? 'changed' : 'unchanged'
+  if (selection !== 'unchanged' || saved?.configuredCharacterId !== configured) {
+    await writeSelection(storePath, selected, configured)
+  }
   return {...catalog.find(item => item.id === selected), selection}
 }
 

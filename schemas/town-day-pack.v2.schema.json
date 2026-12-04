@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "town-day-pack.v2.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "town-day-pack.v2"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "generatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?(?:Z|[+-]\\d\\d:\\d\\d)$",
+      "format": "date-time"
+    },
+    "validUntil": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?(?:Z|[+-]\\d\\d:\\d\\d)$",
+      "format": "date-time"
+    },
+    "worldRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "season": {
+          "enum": [
+            "spring",
+            "summer",
+            "autumn",
+            "winter"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "dawn",
+            "morning",
+            "day",
+            "late_day",
+            "dusk",
+            "night"
+          ]
+        },
+        "sky": {
+          "enum": [
+            "clear",
+            "partly_cloudy",
+            "overcast",
+            "light_rain",
+            "rain",
+            "snow",
+            "wind",
+            "fog"
+          ]
+        },
+        "observationStatus": {
+          "enum": [
+            "fresh",
+            "unavailable"
+          ]
+        },
+        "observedAtMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "observationStatus"
+      ]
+    },
+    "town": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "鲸鲸小镇"
+        },
+        "toyUrl": {
+          "const": "https://www.bilibili.com/toy/whale-town-pomodoro/index.html"
+        },
+        "liveUrl": {
+          "const": "https://live.bilibili.com/1886949686"
+        }
+      },
+      "required": [
+        "name",
+        "toyUrl",
+        "liveUrl"
+      ]
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          },
+          "kind": {
+            "enum": [
+              "weather",
+              "event",
+              "project",
+              "scenery",
+              "update"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "sourceId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "sourceId"
+        ]
+      },
+      "maxItems": 12
+    },
+    "npcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "whale",
+              "claude",
+              "xiaomai",
+              "gpt",
+              "kimi",
+              "doubao",
+              "dounai",
+              "xiaoke",
+              "xiaoqian"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "interest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "story": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "maxItems": 9
+    },
+    "stories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "status": {
+            "enum": [
+              "upcoming",
+              "active",
+              "settled"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?(?:Z|[+-]\\d\\d:\\d\\d)$",
+            "format": "date-time"
+          },
+          "occurredAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?(?:Z|[+-]\\d\\d:\\d\\d)$",
+            "format": "date-time"
+          },
+          "npcIds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "whale",
+                "claude",
+                "xiaomai",
+                "gpt",
+                "kimi",
+                "doubao",
+                "dounai",
+                "xiaoke",
+                "xiaoqian"
+              ]
+            },
+            "maxItems": 9,
+            "uniqueItems": true
+          },
+          "sceneIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+            },
+            "maxItems": 24,
+            "uniqueItems": true
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          },
+          "sourceId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "location",
+          "status",
+          "publishedAt",
+          "npcIds",
+          "sceneIds",
+          "sourceId"
+        ]
+      },
+      "maxItems": 120
+    },
+    "npcMoments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          },
+          "npcId": {
+            "enum": [
+              "whale",
+              "claude",
+              "xiaomai",
+              "gpt",
+              "kimi",
+              "doubao",
+              "dounai",
+              "xiaoke",
+              "xiaoqian"
+            ]
+          },
+          "storyId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "happenedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?(?:Z|[+-]\\d\\d:\\d\\d)$",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "npcId",
+          "storyId",
+          "text",
+          "location",
+          "happenedAt"
+        ]
+      },
+      "maxItems": 240
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,119}\\.(?:png|webp)$"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://[^\\s]+$",
+            "format": "uri"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "mime": {
+            "enum": [
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "season": {
+            "enum": [
+              "any",
+              "spring",
+              "summer",
+              "autumn",
+              "winter"
+            ]
+          },
+          "period": {
+            "enum": [
+              "any",
+              "dawn",
+              "morning",
+              "day",
+              "late_day",
+              "dusk",
+              "night"
+            ]
+          },
+          "sky": {
+            "enum": [
+              "any",
+              "clear",
+              "partly_cloudy",
+              "overcast",
+              "light_rain",
+              "rain",
+              "snow",
+              "wind",
+              "fog"
+            ]
+          },
+          "neutral": {
+            "type": "boolean"
+          },
+          "ownerFoot": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maxItems": 2,
+            "minItems": 2
+          },
+          "npcFoot": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maxItems": 2,
+            "minItems": 2
+          },
+          "storyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,119}$"
+            },
+            "maxItems": 120,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "sha256",
+          "mime",
+          "width",
+          "height",
+          "location",
+          "season",
+          "period",
+          "sky",
+          "neutral",
+          "ownerFoot",
+          "npcFoot",
+          "storyIds"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "file"
+            ]
+          },
+          {
+            "required": [
+              "url"
+            ]
+          }
+        ]
+      },
+      "maxItems": 120
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "date",
+    "generatedAt",
+    "validUntil",
+    "worldRevision",
+    "environment",
+    "town",
+    "facts",
+    "npcs",
+    "stories",
+    "npcMoments",
+    "scenes"
+  ]
+}

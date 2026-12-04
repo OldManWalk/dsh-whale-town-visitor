@@ -20,13 +20,13 @@
 
 ## 公开情境画
 
-`scenes/` 的 18 张 WebP 与根目录用于旅行页的 5 张 WebP 来自：
+`scenes/` 的 18 张 WebP、由它们逐像素转换的 18 张 PNG，以及根目录用于旅行页的 5 张 WebP 来自：
 
 `whale-town-pet-system/share-art-source/art/share-cards/`
 
 - 场景清单：`content/share-scenes.json`。
 - 母版、裁切、叠层和调色记录：`content/share-scenes-lineage.json`。
-- 每张图按 `webSha256` 校验；原始 Godot 母版另有 `sourceSha256`，两者不得混用。
+- WebP 按 `webSha256` 校验；PNG 用于本地 SVG/PNG 渲染，按 `pngFile` 与 `pngSha256` 校验；原始 Godot 母版另有 `sourceSha256`，三者不得混用。
 - 许可：清单逐项登记的 `L1 project original`。
 - 尺寸：480×270。
 - `site / season / period / sky / fact` 用于选图，`ownerFoot` 用于镇民站位。资料不匹配时选中性近景，不把天气文字当作视觉证据。

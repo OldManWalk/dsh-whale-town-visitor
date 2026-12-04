@@ -1,15 +1,15 @@
 {
   "schemaVersion": "town-day-pack.v1",
-  "date": "2026-12-03",
-  "generatedAt": "2026-12-03T02:37:03.892Z",
-  "validUntil": "2026-12-03T16:00:00.000Z",
-  "worldRevision": 22824,
+  "date": "2026-12-04",
+  "generatedAt": "2026-12-04T03:21:48.200Z",
+  "validUntil": "2026-12-04T16:00:00.000Z",
+  "worldRevision": 28945,
   "environment": {
     "season": "winter",
     "phase": "day",
-    "sky": "clear",
+    "sky": "overcast",
     "observationStatus": "fresh",
-    "observedAtMs": 1796264100000
+    "observedAtMs": 1796352300000
   },
   "town": {
     "name": "鲸鲸小镇",
@@ -18,22 +18,28 @@
   },
   "facts": [
     {
-      "id": "weather:22824",
+      "id": "weather:28945",
       "kind": "weather",
-      "text": "今天小镇晴朗，冬季，气温约 8.2°C。",
-      "sourceId": "snapshot:22824"
+      "text": "今天小镇阴天，冬季，气温约 11.3°C。",
+      "sourceId": "snapshot:28945"
     },
     {
-      "id": "project:22824",
+      "id": "project:28945",
       "kind": "project",
-      "text": "小麦的晚风舞台正在“建设台面”，第 1 阶段完成 95.43%。",
+      "text": "小麦的晚风舞台正在“建设台面”，第 1 阶段完成 98.93%。",
       "sourceId": "breeze_stage"
     },
     {
-      "id": "scenery:22824",
+      "id": "scenery:28945",
       "kind": "scenery",
-      "text": "花圃当前的“雏菊”值得看看。",
-      "sourceId": "scenery:22824"
+      "text": "长椅当前的“海风长椅”值得看看。",
+      "sourceId": "scenery:28945"
+    },
+    {
+      "id": "update:28945",
+      "kind": "update",
+      "text": "最近的小镇故事是《让有家的日子更好过》。",
+      "sourceId": "story:28945"
     }
   ],
   "npcs": [

@@ -15,9 +15,37 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
     ['V112', 'V112 · 青衣橄榄发'], ['V121', 'V121 · 蓝衣深蓝发'],
   ]
 
+  function validatePng(bytes) {
+    const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+    if (bytes.length < 33 || !signature.every((value, index) => bytes[index] === value)) throw new Error('文件必须是有效的 PNG 图片。')
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const width = view.getUint32(16)
+    const height = view.getUint32(20)
+    if (!width || !height || width > 1024 || height > 1024) throw new Error('PNG 宽高须为 1–1024 像素。')
+    let transparent = [4, 6].includes(bytes[25])
+    let offset = 8
+    while (!transparent && offset + 12 <= bytes.length) {
+      const length = view.getUint32(offset)
+      const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8))
+      transparent = type === 'tRNS'
+      offset += 12 + length
+    }
+    if (!transparent) throw new Error('请选择带透明通道的 PNG，不要使用白底图片。')
+  }
+
   class WhaleSettingsForm {
     constructor(scope) {
       this.form = new SettingsFormModel(scope, [
+        {
+          field: 'ambient',
+          format: value => value === false ? 'false' : 'true',
+          parse: text => text === 'true' ? {kind: 'set', value: true} : text === 'false' ? {kind: 'set', value: false} : undefined,
+        },
+        {
+          field: 'visitProbability',
+          format: value => String(value ?? 0.2),
+          parse: text => Number.isFinite(Number(text)) && Number(text) >= 0 && Number(text) <= 1 ? {kind: 'set', value: Number(text)} : undefined,
+        },
         {
           field: 'includeQRCodes',
           format: value => value === true ? 'true' : 'false',
@@ -36,6 +64,8 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
       ])
       this.state = this.form.bind(() => ({
         ...this.form.shell(),
+        ambient: this.form.field('ambient'),
+        visitProbability: this.form.field('visitProbability'),
         includeQRCodes: this.form.field('includeQRCodes'),
         characterId: this.form.field('characterId'),
         customCharacterData: this.form.field('customCharacterData'),
@@ -52,7 +82,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
   }
 
   function WhaleSettings(props) {
-    if (props.view === 'summary') return '镇民小人、二维码和自定义像素画设置'
+    if (props.view === 'summary') return '可选参观邀请、镇民小人、二维码和自定义像素画设置'
     const state = props.useWhaleForm(value => value)
     const fileInput = React.useRef(null)
     const [error, setError] = React.useState('')
@@ -68,8 +98,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
       try {
         if (file.size > 512 * 1024) throw new Error('请选择不超过 512 KB 的 PNG 像素画。')
         const bytes = new Uint8Array(await file.arrayBuffer())
-        const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-        if (bytes.length < 8 || !signature.every((value, index) => bytes[index] === value)) throw new Error('文件必须是有效的 PNG 图片。')
+        validatePng(bytes)
         let binary = ''
         for (let offset = 0; offset < bytes.length; offset += 8192) {
           binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192))
@@ -82,6 +111,26 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
 
     return h(SettingsForm, {labels, state, onSave: props.save, onDiscard: props.discard},
       h('div', {style: {display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 680}},
+        h('div', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16}},
+          h('div', null,
+            h('div', {style: {fontWeight: 600}}, '在已有回合提供可选参观邀请'),
+            h('p', {style: {margin: '6px 0 0', opacity: 0.72}}, '大肥鱼可以看看或忽略；不会额外唤醒、自动旅行或打断原本任务。')),
+          h(Switch, {
+            checked: state.ambient.text !== 'false',
+            disabled,
+            label: '提供可选参观邀请',
+            onChange: next => props.edit('ambient', next ? 'true' : 'false'),
+          })),
+        h('div', null,
+          h('label', {htmlFor: 'whale-visit-probability', style: {display: 'block', fontWeight: 600, marginBottom: 8}}, '每个本地会话每天的邀请概率'),
+          h('select', {
+            id: 'whale-visit-probability',
+            value: state.visitProbability.text,
+            disabled: disabled || state.ambient.text === 'false',
+            onChange: event => props.edit('visitProbability', event.target.value),
+            style: {width: '100%', padding: '8px 10px', font: 'inherit'},
+          }, [['0', '从不'], ['0.1', '10%'], ['0.2', '20%（默认）'], ['0.4', '40%'], ['0.6', '60%'], ['1', '每次已有回合都提供，每天仍只一次']].map(([value, label]) => h('option', {key: value, value}, label))),
+          h('p', {style: {margin: '8px 0 0', opacity: 0.72}}, '邀请只提供目的地，最终是否调用旅行工具由大肥鱼决定。')),
         h('div', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16}},
           h('div', null,
             h('div', {style: {fontWeight: 600}}, '生成明信片时包含二维码'),

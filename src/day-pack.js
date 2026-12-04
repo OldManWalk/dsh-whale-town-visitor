@@ -176,10 +176,76 @@ function scanForbidden(value, path = '$') {
   }
 }
 
+function uniqueById(rows, label) {
+  const index = new Map(rows.map(row => [row?.id, row]))
+  if (index.size !== rows.length || index.has(undefined) || index.has('')) throw new Error(`${label}编号为空或重复。`)
+  return index
+}
+
+function validInstant(value) {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value))
+}
+
+function validateV2(pack, npcIds) {
+  if (!Array.isArray(pack.stories) || !Array.isArray(pack.npcMoments) || !Array.isArray(pack.scenes)) {
+    throw new Error('v2 内容包缺少故事、NPC 近况或 CG 清单。')
+  }
+  const stories = uniqueById(pack.stories, '故事')
+  const moments = uniqueById(pack.npcMoments, 'NPC 近况')
+  const scenes = uniqueById(pack.scenes, 'CG')
+  for (const story of pack.stories) {
+    if (!story.title || !story.summary || !story.location || !['upcoming', 'active', 'settled'].includes(story.status)) {
+      throw new Error(`故事字段不完整：${story.id}`)
+    }
+    if (!validInstant(story.publishedAt) || (story.occurredAt && !validInstant(story.occurredAt))) throw new Error(`故事时间无效：${story.id}`)
+    if (!Array.isArray(story.npcIds) || !Array.isArray(story.sceneIds) || !story.sourceId) throw new Error(`故事引用不完整：${story.id}`)
+    if (story.npcIds.some(id => !npcIds.has(id))) throw new Error(`故事引用未知 NPC：${story.id}`)
+    if (story.sceneIds.some(id => !scenes.has(id))) throw new Error(`故事引用未知 CG：${story.id}`)
+  }
+  for (const moment of moments.values()) {
+    const story = stories.get(moment.storyId)
+    if (!story || !npcIds.has(moment.npcId) || story.status === 'upcoming' || !story.npcIds.includes(moment.npcId)) {
+      throw new Error(`NPC 近况缺少已发生的公开故事：${moment.id}`)
+    }
+    if (!moment.text || !moment.location || !validInstant(moment.happenedAt)) throw new Error(`NPC 近况字段不完整：${moment.id}`)
+  }
+  for (const scene of pack.scenes) {
+    if ((!scene.file && !scene.url) || (scene.file && !/^[a-z0-9][a-z0-9_.-]{0,119}\.(png|webp)$/.test(scene.file))) {
+      throw new Error(`CG 素材入口无效：${scene.id}`)
+    }
+    if (scene.url && !/^https:\/\/[^\s]+$/.test(scene.url)) throw new Error(`CG 必须使用 HTTPS：${scene.id}`)
+    if (!/^[a-f0-9]{64}$/.test(scene.sha256 || '') || !['image/png', 'image/webp'].includes(scene.mime)) {
+      throw new Error(`CG 哈希或格式无效：${scene.id}`)
+    }
+    if (!Number.isInteger(scene.width) || !Number.isInteger(scene.height) || scene.width <= 0 || scene.height <= 0) {
+      throw new Error(`CG 尺寸无效：${scene.id}`)
+    }
+    if (!scene.location || !Array.isArray(scene.storyIds) || scene.storyIds.some(id => !stories.has(id))) {
+      throw new Error(`CG 故事引用无效：${scene.id}`)
+    }
+    for (const foot of [scene.ownerFoot, scene.npcFoot]) {
+      if (!Array.isArray(foot) || foot.length !== 2 || foot.some(value => typeof value !== 'number' || value < 0 || value > 1)) {
+        throw new Error(`CG 站位无效：${scene.id}`)
+      }
+    }
+    if (scene.season !== 'any' && !['spring', 'summer', 'autumn', 'winter'].includes(scene.season)) throw new Error(`CG 季节无效：${scene.id}`)
+    if (scene.period !== 'any' && !['dawn', 'morning', 'day', 'late_day', 'dusk', 'night'].includes(scene.period)) throw new Error(`CG 时段无效：${scene.id}`)
+    if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(scene.sky)) {
+      throw new Error(`CG 天气无效：${scene.id}`)
+    }
+  }
+  for (const story of pack.stories) {
+    if (story.sceneIds.some(id => !scenes.get(id).storyIds.includes(story.id))) throw new Error(`故事与 CG 引用不一致：${story.id}`)
+  }
+  for (const scene of pack.scenes) {
+    if (scene.storyIds.some(id => !stories.get(id).sceneIds.includes(scene.id))) throw new Error(`CG 与故事引用不一致：${scene.id}`)
+  }
+}
+
 export function validateDayPack(pack) {
   if (!pack || typeof pack !== 'object') throw new Error('内容包不是对象。')
   scanForbidden(pack)
-  if (pack.schemaVersion !== 'town-day-pack.v1') throw new Error('内容包版本不正确。')
+  if (!['town-day-pack.v1', 'town-day-pack.v2'].includes(pack.schemaVersion)) throw new Error('内容包版本不正确。')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pack.date || '')) throw new Error('内容包日期不正确。')
   const generated = Date.parse(pack.generatedAt)
   const validUntil = Date.parse(pack.validUntil)
@@ -191,7 +257,7 @@ export function validateDayPack(pack) {
     const {season, phase, sky, observationStatus, observedAtMs} = pack.environment
     if (season && !['spring', 'summer', 'autumn', 'winter'].includes(season)) throw new Error('公开季节无效。')
     if (phase && !['dawn', 'morning', 'day', 'late_day', 'dusk', 'night'].includes(phase)) throw new Error('公开昼夜阶段无效。')
-    if (sky && !['clear', 'overcast', 'light_rain', 'snow', 'wind', 'fog'].includes(sky)) throw new Error('公开天气类型无效。')
+    if (sky && !['clear', 'partly_cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(sky)) throw new Error('公开天气类型无效。')
     if (!['fresh', 'unavailable'].includes(observationStatus)) throw new Error('天气观测状态无效。')
     if (observationStatus === 'fresh' && (!Number.isInteger(observedAtMs) || observedAtMs <= 0)) throw new Error('天气观测时间无效。')
   }
@@ -200,10 +266,12 @@ export function validateDayPack(pack) {
     if (!/^https:\/\//.test(pack.town?.[key] || '')) throw new Error(`入口 ${key} 必须是 HTTPS。`)
   }
   if (!Array.isArray(pack.facts) || pack.facts.length === 0) throw new Error('内容包没有可讲述的真实事实。')
-  if (!Array.isArray(pack.npcs) || !Array.isArray(pack.routes) || pack.routes.length === 0) throw new Error('NPC 或路线缺失。')
-  const npcIds = new Set(pack.npcs.map(npc => npc.id))
+  if (!Array.isArray(pack.npcs) || (pack.schemaVersion === 'town-day-pack.v1' && (!Array.isArray(pack.routes) || pack.routes.length === 0))) {
+    throw new Error('NPC 或路线缺失。')
+  }
+  const npcIds = uniqueById(pack.npcs, 'NPC')
   const routeIds = new Set()
-  for (const route of pack.routes) {
+  for (const route of pack.routes || []) {
     if (!route.id || routeIds.has(route.id) || !Array.isArray(route.stops) || route.stops.length === 0) {
       throw new Error('路线为空或重复。')
     }
@@ -216,6 +284,7 @@ export function validateDayPack(pack) {
       }
     }
   }
+  if (pack.schemaVersion === 'town-day-pack.v2') validateV2(pack, npcIds)
   return true
 }
 
@@ -290,4 +359,19 @@ export async function readDayPack(source, options = {}) {
   }
   validateDayPack(value)
   return value
+}
+
+export function dayPackFreshness(pack, now = Date.now()) {
+  return now >= Date.parse(pack.validUntil) ? 'stale' : 'current-day'
+}
+
+export async function readPublicDayPack(source, options = {}) {
+  const snapshot = await readJson(source, options)
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const [npcs, routes, scenes] = await Promise.all([
+    readJson(path.join(root, 'content', 'npcs.json')),
+    readJson(path.join(root, 'content', 'routes.json')),
+    readJson(path.join(root, 'content', 'scenes.json')),
+  ])
+  return buildDayPack(snapshot, {npcs, routes, scenes})
 }

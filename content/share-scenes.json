@@ -19,7 +19,9 @@
         0.91
       ],
       "sourceSha256": "db4b2c4e2aec719bfa77279c64cd06eb6f0887678c625e4ee07641b5542118fe",
-      "webSha256": "64e25480a8a57e2849c38937f32e34cfbcb0bc98848b3cd91d0338a019c09b04"
+      "webSha256": "64e25480a8a57e2849c38937f32e34cfbcb0bc98848b3cd91d0338a019c09b04",
+      "pngFile": "pier-clear.64e25480a8.png",
+      "pngSha256": "4d30cd362495d3093a67dce34f7d07fc9b40de34edef6e8e75a14e1517d9eb54"
     },
     {
       "id": "shore-wind",
@@ -39,7 +41,9 @@
         0.87
       ],
       "sourceSha256": "f44991e1bfe0bf14cfeb6ea0e91118fc4e3cf9a214dfc0b5b7d5fe31571ea780",
-      "webSha256": "7b2c49a096a14f1448a0f85d6bc6cff9742ccaba08038bc13ebb05c6cb07a453"
+      "webSha256": "7b2c49a096a14f1448a0f85d6bc6cff9742ccaba08038bc13ebb05c6cb07a453",
+      "pngFile": "shore-wind.7b2c49a096.png",
+      "pngSha256": "e9472319c2cf84c8b82da6d9266e2bd40dd20d98d53ce14182a3eda99969df18"
     },
     {
       "id": "beach-clear",
@@ -59,7 +63,9 @@
         0.9
       ],
       "sourceSha256": "d204087288878d10d29141c7a17cfd88fc8ae87477f07c4be679ab0c3a37d83d",
-      "webSha256": "309c4bf2294b900b3eb8924ef69d7c70203c01cdbfcc7f1f8abf9ea57990c15f"
+      "webSha256": "309c4bf2294b900b3eb8924ef69d7c70203c01cdbfcc7f1f8abf9ea57990c15f",
+      "pngFile": "beach-clear.309c4bf229.png",
+      "pngSha256": "25a7ebe74b50dd282e729339af59f4caa01ab9113b8c2b875336eaa02a827793"
     },
     {
       "id": "forest-noon",
@@ -79,7 +85,9 @@
         0.88
       ],
       "sourceSha256": "e4151c43f33c89bf2f12738711a595b79fa32323e36b8128ba5f8d28e397103d",
-      "webSha256": "62c07c2e725dd145b1a07ccffe02827bd47d6a80cf53f3b898b46b0aec08196f"
+      "webSha256": "62c07c2e725dd145b1a07ccffe02827bd47d6a80cf53f3b898b46b0aec08196f",
+      "pngFile": "forest-noon.62c07c2e72.png",
+      "pngSha256": "ec304ae3850023ae75cff8d72daee3e6ebf4fc235278a961b3a12552cbd8bb32"
     },
     {
       "id": "forest-cloud",
@@ -99,7 +107,9 @@
         0.88
       ],
       "sourceSha256": "b262030c3881b83932c514250a04fe761d4d752e69048cba2ee39d9a55b12e52",
-      "webSha256": "88c2a90aeb295219c29197803b5b5ae2b8294f2bada35b80f965dbc813f93f34"
+      "webSha256": "88c2a90aeb295219c29197803b5b5ae2b8294f2bada35b80f965dbc813f93f34",
+      "pngFile": "forest-cloud.88c2a90aeb.png",
+      "pngSha256": "98b25d0a0723109492a6c16f69e29eb5a095c39634cd43642dbbdfd110241514"
     },
     {
       "id": "garden",
@@ -119,7 +129,9 @@
         0.91
       ],
       "sourceSha256": "250b122731940954d29eeb9ba6f6ce820bcb22d031adebf99bd56280f4d34e4e",
-      "webSha256": "44d7359dcaf956c2da61af6b1942f5b8391e2add1e005e17e023585c3feda688"
+      "webSha256": "44d7359dcaf956c2da61af6b1942f5b8391e2add1e005e17e023585c3feda688",
+      "pngFile": "garden.44d7359dca.png",
+      "pngSha256": "c949489d2d63a80f4cb07df19403782ba98660a38800ee10460c6225adc8ed43"
     },
     {
       "id": "garden-rain",
@@ -139,7 +151,9 @@
         0.91
       ],
       "sourceSha256": "1d3dc9abd6749b362c3c97427d23ea446617cde18a5e21ef44972eecb0a81323",
-      "webSha256": "186699a8d0d10fbf13f5c21bfc6ae12de4dbe4a80d53e7e901121e7ef10965aa"
+      "webSha256": "186699a8d0d10fbf13f5c21bfc6ae12de4dbe4a80d53e7e901121e7ef10965aa",
+      "pngFile": "garden-rain.186699a8d0.png",
+      "pngSha256": "768c13a8e413fb94827ce5fd28c73760ec47ebb307b44baff9673b6cecff4b55"
     },
     {
       "id": "forest-winter-overcast",
@@ -159,7 +173,9 @@
         0.88
       ],
       "sourceSha256": "8c506cb42d660ab59134d263ffc35dfb6705dda0c4daf34331868d93cea6d287",
-      "webSha256": "b022f1f7202ae73a2b4436120ebebbd9b1f02c35707604ab6441628a0514ec49"
+      "webSha256": "b022f1f7202ae73a2b4436120ebebbd9b1f02c35707604ab6441628a0514ec49",
+      "pngFile": "forest-winter-overcast.b022f1f720.png",
+      "pngSha256": "9e501778cec34b425e5a60e23a5d76cc5deeda2a61f833db241f7baa932868f9"
     },
     {
       "id": "woods-winter-night",
@@ -179,7 +195,9 @@
         0.89
       ],
       "sourceSha256": "ba23d72e8209166cd265d0e09e7d72836495abf9d4416b6063c5927f163c27a6",
-      "webSha256": "c3f492f826b89188a56fb7e8037861c1b190efac898b188f3f83edb3342a129e"
+      "webSha256": "c3f492f826b89188a56fb7e8037861c1b190efac898b188f3f83edb3342a129e",
+      "pngFile": "woods-winter-night.c3f492f826.png",
+      "pngSha256": "ba23d72e8209166cd265d0e09e7d72836495abf9d4416b6063c5927f163c27a6"
     },
     {
       "id": "tomato-ripening",
@@ -199,7 +217,9 @@
         0.87
       ],
       "sourceSha256": "671cbb382995af2aa5594273a3d7daf1d48c10c250b98d19e0133768ff435b48",
-      "webSha256": "afe54ae56cd75b0e6ead61b247cdbce5d46ed524c1299cf887623b2ebb030ce0"
+      "webSha256": "afe54ae56cd75b0e6ead61b247cdbce5d46ed524c1299cf887623b2ebb030ce0",
+      "pngFile": "tomato-ripening.afe54ae56c.png",
+      "pngSha256": "671cbb382995af2aa5594273a3d7daf1d48c10c250b98d19e0133768ff435b48"
     },
     {
       "id": "stage-west-quiet",
@@ -219,7 +239,9 @@
         0.89
       ],
       "sourceSha256": "5943839d6c36535f6d39368d06036b4715c06c20d2516d8a7aae8eafc8802941",
-      "webSha256": "35a4ee0424ec6f29ef044417bbde7722a0fded4a6427d6d29aeb9ad9d525b9b8"
+      "webSha256": "35a4ee0424ec6f29ef044417bbde7722a0fded4a6427d6d29aeb9ad9d525b9b8",
+      "pngFile": "stage-west-quiet.35a4ee0424.png",
+      "pngSha256": "5943839d6c36535f6d39368d06036b4715c06c20d2516d8a7aae8eafc8802941"
     },
     {
       "id": "stage-west-dusk-rain",
@@ -239,7 +261,9 @@
         0.89
       ],
       "sourceSha256": "2491203f00c9e55455eb166e3a9b8aa9102d4e60f56c1577f8ab3437c1a6460d",
-      "webSha256": "abf0d6aee3ae1a7552cabb40f6cd60bdc036ebfde3c3b1d30a7dacb4ef13a814"
+      "webSha256": "abf0d6aee3ae1a7552cabb40f6cd60bdc036ebfde3c3b1d30a7dacb4ef13a814",
+      "pngFile": "stage-west-dusk-rain.abf0d6aee3.png",
+      "pngSha256": "2491203f00c9e55455eb166e3a9b8aa9102d4e60f56c1577f8ab3437c1a6460d"
     },
     {
       "id": "stage-west-winter-night",
@@ -259,7 +283,9 @@
         0.89
       ],
       "sourceSha256": "a1fa070c54bd8b088dafd9a80a4cc24ef157a05f6334dfee84b5b7565a1d4e96",
-      "webSha256": "76798dd8149745a0f2dbbd79f0abe0a41e6f1d4129dbc13fb6566850c04bac06"
+      "webSha256": "76798dd8149745a0f2dbbd79f0abe0a41e6f1d4129dbc13fb6566850c04bac06",
+      "pngFile": "stage-west-winter-night.76798dd814.png",
+      "pngSha256": "a1fa070c54bd8b088dafd9a80a4cc24ef157a05f6334dfee84b5b7565a1d4e96"
     },
     {
       "id": "shore-walk-quiet",
@@ -279,7 +305,9 @@
         0.89
       ],
       "sourceSha256": "b06fa9c6c5f787e5db70315120a5a70b04e952df961b98ae35c0b363a9d67943",
-      "webSha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a"
+      "webSha256": "ce962b6aebea406f901a2d3e5f6c8ca08caa587469b90deaceff7613ecfd114a",
+      "pngFile": "shore-walk-quiet.ce962b6aeb.png",
+      "pngSha256": "b06fa9c6c5f787e5db70315120a5a70b04e952df961b98ae35c0b363a9d67943"
     },
     {
       "id": "forest-track-quiet",
@@ -299,7 +327,9 @@
         0.89
       ],
       "sourceSha256": "e50466a64ec1da65cecb2869d87c2434371cfac9121336472470976ce36f1394",
-      "webSha256": "1bd5a4ad05be6cdb2434ea08b008f4b12d141f237d9e31421a59b7e48b58fb0b"
+      "webSha256": "1bd5a4ad05be6cdb2434ea08b008f4b12d141f237d9e31421a59b7e48b58fb0b",
+      "pngFile": "forest-track-quiet.1bd5a4ad05.png",
+      "pngSha256": "e50466a64ec1da65cecb2869d87c2434371cfac9121336472470976ce36f1394"
     },
     {
       "id": "farm-path-quiet",
@@ -319,7 +349,9 @@
         0.89
       ],
       "sourceSha256": "340905f9613e2431387aa9a8d51a215d79f3e0fc35c706bed7665d496cfbbe0c",
-      "webSha256": "18cfb9b35379d0dc29de3054eb1ec540cd579cf96d498fe5ba5992ad04d4ed21"
+      "webSha256": "18cfb9b35379d0dc29de3054eb1ec540cd579cf96d498fe5ba5992ad04d4ed21",
+      "pngFile": "farm-path-quiet.18cfb9b353.png",
+      "pngSha256": "340905f9613e2431387aa9a8d51a215d79f3e0fc35c706bed7665d496cfbbe0c"
     },
     {
       "id": "garden-path-quiet",
@@ -339,7 +371,9 @@
         0.89
       ],
       "sourceSha256": "c444f1d8ee2200a730dcd4f11fa21518494049947c70669b1b23c52db193939d",
-      "webSha256": "dcf59a8845d8ed82a7734f6f8312c834be1615972a9059e3397e7be80e18b648"
+      "webSha256": "dcf59a8845d8ed82a7734f6f8312c834be1615972a9059e3397e7be80e18b648",
+      "pngFile": "garden-path-quiet.dcf59a8845.png",
+      "pngSha256": "c444f1d8ee2200a730dcd4f11fa21518494049947c70669b1b23c52db193939d"
     },
     {
       "id": "worksite-path-quiet",
@@ -359,7 +393,9 @@
         0.89
       ],
       "sourceSha256": "529a5fb0c5299a1f063dd67a6fdc19dd7dd9cc8cec181510788b7f411a555a02",
-      "webSha256": "11d77cf95ae8c58509273ae5293fa1c72f87d47a1c6aef41066133869ef91dbb"
+      "webSha256": "11d77cf95ae8c58509273ae5293fa1c72f87d47a1c6aef41066133869ef91dbb",
+      "pngFile": "worksite-path-quiet.11d77cf95a.png",
+      "pngSha256": "529a5fb0c5299a1f063dd67a6fdc19dd7dd9cc8cec181510788b7f411a555a02"
     }
   ]
 }
