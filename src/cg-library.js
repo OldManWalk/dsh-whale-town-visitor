@@ -122,18 +122,20 @@ async function pruneCache(directory) {
   }
 }
 
-export async function readCachedAsset(expectedHash, cacheDir) {
+export async function readCachedAsset(expectedHash, cacheDir, {useMemory = true} = {}) {
   if (!/^[a-f0-9]{64}$/.test(expectedHash || '')) return ''
-  if (memoryAssets.has(expectedHash)) return memoryAssets.get(expectedHash)
+  if (useMemory && memoryAssets.has(expectedHash)) return memoryAssets.get(expectedHash)
   try {
     const filename = path.join(cacheDir, 'assets', `${expectedHash}.png`)
     const bytes = await readFile(filename)
     if (digest(bytes) !== expectedHash) throw new Error('缓存 CG 哈希不匹配。')
     const value = `data:image/png;base64,${bytes.toString('base64')}`
-    memoryAssets.set(expectedHash, value)
+    if (useMemory) {
+      if (memoryAssets.size >= 24) memoryAssets.delete(memoryAssets.keys().next().value)
+      memoryAssets.set(expectedHash, value)
+    }
     await utimes(filename, new Date(), new Date())
-    return value
-  } catch (error) {
+    return value  } catch (error) {
     if (error.code === 'ENOENT') return ''
     throw error
   }

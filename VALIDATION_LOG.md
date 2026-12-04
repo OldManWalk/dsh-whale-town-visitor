@@ -1,5 +1,24 @@
 # 验证记录
 
+## 2026-12-04 · v0.5.0 更新链候选
+
+### 已实测
+
+- 插件包版本由 `0.4.0` 提升为 `0.5.0` 候选，`package.json` 与 lockfile 一致；没有创建或推送标签。
+- 在同一隔离 profile 先从 GitHub 标签安装公开 `v0.4.0`，确认安装版本后写入 `ambient=false`、`visitProbability=0.4`、`includeQRCodes=true`、`characterId=V108`，同时放入无关的 `ui-settings-general` 配置。
+- 使用 `dsh plugin --profile web add` 升级到实际打包的 `0.5.0`，lockfile 明确显示移除 0.4.0、加入 0.5.0。升级前后 `cordis.patch.yml` SHA-256 均为 `2c870e59244bac09ffb03cb97e9c042fdcd381719e049b1ed648eccc58a27c99`，插件配置和无关 UI 配置逐字保留。
+- 升级后的已安装插件再次读取默认公网 v2，使用旧配置中的 V108 与二维码开启实际生成 PNG，并核对两个二维码进入 SVG。最终图片为 `runtime/dsh-upgrade-validation/2026-12-04-forest-winter-overcast-升级后的小洄-V108-scenic.png`，已打开检查，主体、文字和二维码没有遮挡。
+- `install.sh` 通过 `WHALE_TRAVEL_SOURCE` 与 `WHALE_TRAVEL_NO_START=1` 再执行一次更新入口，版本保持 0.5.0，profile 配置哈希不变，没有启动额外 DSH 进程。安装脚本现在明确提示“安装或更新”、保留 profile 和重启后加载新版本；Windows `install.cmd` 同步更新提示，但本轮 Linux 环境未原生执行。
+- 新增 ETag 更新回归：第一次 200 写入清单与 ETag，第二次 304 读取已校验缓存，第三次新 ETag/新清单替换同编号 URL 与 SHA-256。两次 304/更新请求都正确携带旧 `If-None-Match`。
+- 新增新旧 PNG 哈希缓存与绕过内存的磁盘读回测试；同一新哈希再次使用不会重复下载。19 组测试覆盖原有功能、真实默认源和本次更新路径。
+- README 将“插件包更新”和“天气/日记/CG 内容更新”分开说明；后者通过每次读取每日入口与 ETag 清单完成，不要求用户重新安装插件。
+
+### 尚未验证与发布边界
+
+- v0.5.0 当前只是本地提交候选，未推送、未发布标签；用户执行 GitHub 更新命令能否取得它取决于后续公开提交。
+- 本轮验证的是 Linux 隔离 profile 的真实 DSH 安装器升级与配置保留，未重复操作 Windows Desktop 图形界面。
+- 手动 `runtime/` 文件仍不属于升级保障范围；自定义 PNG 推荐通过 Desktop 保存到 profile。
+
 ## 2026-12-04 · 独立公开内容仓与 CG 条件匹配
 
 ### 已实测

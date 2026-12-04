@@ -11,9 +11,9 @@ if ! node -e "const [major,minor]=process.versions.node.split('.').map(Number); 
 fi
 
 source="${WHALE_TRAVEL_SOURCE:-github:OldManWalk/dsh-whale-town-visitor}"
-printf '%s\n' '[Whale Travel] Installing Whale Travel...'
+printf '%s\n' '[Whale Travel] Installing or updating Whale Travel. Your existing DSH profile and saved settings are kept.'
 npm exec --yes --package=pnpm --package=@deepseek-ai/dsh -- dsh plugin --profile web add "$source"
-printf '%s\n' '[Whale Travel] Installation complete.'
+printf '%s\n' '[Whale Travel] Install/update complete. Restart DSH to load the new plugin version.'
 if [ "${WHALE_TRAVEL_NO_START:-0}" = '1' ]; then
   printf '%s\n' '[Whale Travel] Start DSH Web with: npx -y @deepseek-ai/dsh web'
 else

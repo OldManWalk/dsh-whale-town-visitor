@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 import {Resvg} from '@resvg/resvg-js'
 import {apply, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from '../src/index.js'
 import {validateDayPack, latestPointer, readDayPack} from '../src/day-pack.js'
-import {cacheRemoteAsset, mergePackWithManifest, validateCgManifest} from '../src/cg-library.js'
+import {cacheRemoteAsset, mergePackWithManifest, readCachedAsset, readCgManifest, validateCgManifest} from '../src/cg-library.js'
 import {createTour} from '../src/tour.js'
 import {createPostcard, selectPostcardScene} from '../src/postcard.js'
 
@@ -433,6 +433,53 @@ try {
   )
   globalThis.fetch = recordFetch
   checks.push('同编号新清单优先与错误 CG 哈希拒绝')
+
+  const etagUrl = 'https://cdn.example/cg-manifest.json'
+  const etagCache = path.join(temporary, 'etag-cache')
+  const etagHeaders = []
+  const refreshedManifest = {
+    ...publishedManifest,
+    generatedAt: '2026-12-04T07:00:00.000Z',
+    worldRevision: publishedManifest.worldRevision + 1,
+    scenes: [{...publishedScene, url: 'https://cdn.example/refreshed.png', sha256: 'b'.repeat(64)}],
+  }
+  let manifestRequest = 0
+  globalThis.fetch = async (_url, init) => {
+    etagHeaders.push(new Headers(init?.headers).get('if-none-match'))
+    manifestRequest += 1
+    if (manifestRequest === 1) return new Response(JSON.stringify(publishedManifest), {status: 200, headers: {etag: '"cg-one"'}})
+    if (manifestRequest === 2) return new Response(null, {status: 304})
+    return new Response(JSON.stringify(refreshedManifest), {status: 200, headers: {etag: '"cg-two"'}})
+  }
+  const firstManifest = await readCgManifest(etagUrl, {cacheDir: etagCache})
+  const unchangedManifest = await readCgManifest(etagUrl, {cacheDir: etagCache})
+  const nextManifest = await readCgManifest(etagUrl, {cacheDir: etagCache})
+  assert.equal(firstManifest.source, 'manifest-remote')
+  assert.equal(unchangedManifest.source, 'manifest-cache')
+  assert.equal(nextManifest.manifest.scenes[0].sha256, 'b'.repeat(64))
+  assert.equal(etagHeaders[1], '"cg-one"')
+  assert.equal(etagHeaders[2], '"cg-one"')
+
+  const assetDirectory = path.join(temporary, 'asset-update-cache')
+  const assetA = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#345678"/></svg>').render().asPng()
+  const assetB = new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#abcdef"/></svg>').render().asPng()
+  const hashA = createHash('sha256').update(assetA).digest('hex')
+  const hashB = createHash('sha256').update(assetB).digest('hex')
+  const assetRequests = []
+  globalThis.fetch = async url => {
+    assetRequests.push(String(url))
+    const bytes = String(url).endsWith('/a.png') ? assetA : assetB
+    return new Response(bytes, {status: 200, headers: {'content-type': 'image/png'}})
+  }
+  const dataA = await cacheRemoteAsset('https://cdn.example/a.png', hashA, {cacheDir: assetDirectory})
+  const dataB = await cacheRemoteAsset('https://cdn.example/b.png', hashB, {cacheDir: assetDirectory})
+  assert.notEqual(dataA, dataB)
+  assert.equal(await readCachedAsset(hashB, assetDirectory, {useMemory: false}), dataB)
+  const requestCount = assetRequests.length
+  await cacheRemoteAsset('https://cdn.example/b.png', hashB, {cacheDir: assetDirectory})
+  assert.equal(assetRequests.length, requestCount)
+  globalThis.fetch = recordFetch
+  checks.push('ETag 304、同编号清单更新、新旧哈希素材与独立磁盘读回')
 
   globalThis.fetch = async (url, init) => {
     if (String(url).startsWith('https://raw.githubusercontent.com/')) throw new Error('模拟静态源不可达')

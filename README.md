@@ -60,13 +60,21 @@ dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
 
 ### 更新插件
 
-已经安装过时，再次执行同一条 GitHub 安装命令即可获取公开 `main` 的最新版本，也可以重新运行 `install.cmd` / `install.sh`。不要删除 DSH profile。
+**0.5.0** 已实测从公开 **v0.4.0** 原 profile 升级。升级不是删除重装：
+
+1. 完全退出正在运行的 DSH；
+2. 再次执行同一条 GitHub 安装命令，或重新运行 `install.cmd` / `install.sh`；
+3. 安装完成后重新打开 DSH，在插件页确认版本。
 
 ```bash
 npm exec --yes --package=pnpm --package=@deepseek-ai/dsh -- dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
 ```
 
-更新后完全退出并重新打开 DSH。Desktop 中保存的小人、自定义 PNG、邀请与二维码设置留在 profile 配置中，不应随插件包升级丢失。手动放在插件 `runtime/` 下的文件不属于升级保障范围，建议使用 Desktop 设置保存。
+**不要删除 DSH profile。** 升级只替换插件包，Desktop 保存的小人、自定义 PNG、邀请概率、邀请开关、版式偏好与二维码设置留在 profile 配置中。隔离升级已核对 V108、40% 邀请、关闭邀请、二维码开启以及无关 UI 设置均原样保留，升级后旧字段继续生效。
+
+手动放在插件 `runtime/` 下的文件不属于升级保障范围，建议使用 Desktop 设置保存自定义 PNG。内容缓存可以重建，不是用户存档；升级后首次读取会重新检查每日包和 CG 清单。
+
+**小镇内容更新与插件更新是两条路径。** 天气、建设、公开故事、日记和同编号 CG 更新不需要重新安装插件：每次读取都会检查每日入口，清单通过 ETag 判断变化，新 PNG 以新 SHA-256 缓存。只有插件代码、设置页或本地渲染功能更新时才需要执行本节命令。
 
 ## 怎么玩
 

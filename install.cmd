@@ -15,14 +15,14 @@ if errorlevel 1 (
   exit /b 1
 )
 if not defined WHALE_TRAVEL_SOURCE set "WHALE_TRAVEL_SOURCE=github:OldManWalk/dsh-whale-town-visitor"
-echo [Whale Travel] Installing Whale Travel...
+echo [Whale Travel] Installing or updating Whale Travel. Your existing DSH profile and saved settings are kept.
 npm exec --yes --package=pnpm --package=@deepseek-ai/dsh -- dsh plugin --profile web add "%WHALE_TRAVEL_SOURCE%"
 if errorlevel 1 (
   echo [Whale Travel] Installation failed. Check your network and DSH version, then try again.
   pause
   exit /b 1
 )
-echo [Whale Travel] Installation complete.
+echo [Whale Travel] Install/update complete. Restart DSH to load the new plugin version.
 if "%WHALE_TRAVEL_NO_START%"=="1" (
   echo [Whale Travel] Start DSH Web with: npx -y @deepseek-ai/dsh web
 ) else (

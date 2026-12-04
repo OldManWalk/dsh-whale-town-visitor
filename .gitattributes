@@ -1,0 +1,2 @@
+*.cmd whitespace=cr-at-eol
+*.sh text eol=lf
