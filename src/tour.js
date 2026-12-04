@@ -81,6 +81,7 @@ export function createTourOptions(pack, {
   contentSource = 'custom',
   notices = [],
   diary = null,
+  recommendation = null,
   now = Date.now(),
 } = {}) {
   validateDayPack(pack)
@@ -89,7 +90,8 @@ export function createTourOptions(pack, {
   const routes = (pack.routes || []).map(route => ({id: route.id, title: route.title, summary: route.summary}))
   const stale = now >= Date.parse(pack.validUntil)
   const diaryText = diary ? `\n\n最新公开日记属于 **${diary.date}**（不是 ${pack.date} 的新故事）：《${diary.title}》\n${diary.summary}\n[核对公开来源](${diary.sourceUrl})` : ''
-  const markdown = `## 要不要去小镇看看？\n\n${environmentText(pack.environment)}。这些只是可忽略的参观理由，不是已经发生的旅行：\n\n${choices.map(choice => `- **${choice.title}**${choice.location ? `｜${choice.location}` : ''}：${choice.text}${choice.kind === 'story' ? `（决定关注时传入 storyId: ${choice.id}）` : ''}`).join('\n') || '- 今天没有额外公开故事，可以只看看天气或选择一条安静路线。'}\n\n可选路线：\n${routes.map(route => `- ${route.id}｜${route.title}：${route.summary}`).join('\n') || '- 当前没有预设路线，可以直接选择一个公开故事。'}\n\n由你自己决定去不去、看什么。决定参观后再次调用 whale_travel_tour，传入 storyId 或 routeId；也可以什么都不做。${diaryText}`
+  const recommendationText = recommendation ? `\n\n当前公开时刻推荐画面：**${recommendation.sceneId}**（权重 ${recommendation.weight}）\n${recommendation.description}\n这只是一张可忽略的推荐；决定制作明信片时，仍由你根据当次经历只选一张。` : ''
+  const markdown = `## 要不要去小镇看看？\n\n${environmentText(pack.environment)}。这些只是可忽略的参观理由，不是已经发生的旅行：\n\n${choices.map(choice => `- **${choice.title}**${choice.location ? `｜${choice.location}` : ''}：${choice.text}${choice.kind === 'story' ? `（决定关注时传入 storyId: ${choice.id}）` : ''}`).join('\n') || '- 今天没有额外公开故事，可以只看看天气或选择一条安静路线。'}\n\n可选路线：\n${routes.map(route => `- ${route.id}｜${route.title}：${route.summary}`).join('\n') || '- 当前没有预设路线，可以直接选择一个公开故事。'}\n\n由你自己决定去不去、看什么。决定参观后再次调用 whale_travel_tour，传入 storyId 或 routeId；也可以什么都不做。${diaryText}${recommendationText}`
   return {
     requiresChoice: true,
     options: choices,
@@ -107,6 +109,7 @@ export function createTourOptions(pack, {
       environment: pack.environment || {},
       environmentText: environmentText(pack.environment),
       ...(diary ? {publicDiary: diary} : {}),
+      ...(recommendation ? {sceneRecommendation: recommendation} : {}),
       fish: {name, personality: cleanText(personality, '温柔、好奇，不急着把一天过完', 60)},
       ...(character ? {character} : {}),
       choices,
@@ -138,6 +141,7 @@ export function createTour(pack, {
   location,
   sceneId,
   diary = null,
+  recommendation = null,
   now = Date.now(),
 } = {}) {
   validateDayPack(pack)
@@ -177,7 +181,9 @@ export function createTour(pack, {
     ...(stop.scene ? {scene: stop.scene} : {}),
     sceneCandidates: sceneChoices.filter(scene => publicStory
       ? publicStory.sceneIds.includes(scene.id)
-      : scene.location === stop.location),
+      : scene.location === stop.location)
+      .sort((a, b) => (b.weight ?? 1) - (a.weight ?? 1))
+      .slice(0, 6),
   }))
   const stale = now >= Date.parse(pack.validUntil)
   const experience = {
@@ -206,6 +212,7 @@ export function createTour(pack, {
     },
     ...(publicStory ? {publicStory} : {}),
     ...(diary ? {publicDiary: diary} : {}),
+    ...(recommendation ? {sceneRecommendation: recommendation} : {}),
     keepsake: keepsakeFor(route.id),
     townFacts: pack.facts,
     stops,
@@ -215,7 +222,7 @@ export function createTour(pack, {
       '不得声称完成正式工作、交仓、获得积分、改变主线或与直播 NPC 实时对话。',
       '天气和活动以采集时间为准，此刻实况以 Toy 和直播为准。',
     ],
-    modelInstruction: `你是用户角色的编剧，人设参考：${fish.personality}。environment、townFacts 与可选 publicStory 是采集时的真实公开背景；publicStory 不表示角色参加过正式事件，stops 只是可选场景与 NPC 上下文。请结合当次季节、昼夜、天气、活动、建设与公开变化，由你决定“${fish.name}”遇到什么故事、是否与 NPC 相遇，再写一段 120–220 字的本地旅行叙事。你也是本次明信片的美术指导。请从 stops.sceneCandidates 中选择匹配故事和公开环境的 sceneId，并根据实际构图主动决定 cardStyle、sceneFocus、characterFoot、characterScale、accentColor；若确有 NPC 相遇，再决定 npcFoot 与 npcScale。不要每次机械沿用默认 5 倍、中央裁切或同一画布，缺省值只是兜底。没有相符画面时使用 neutral 场景，不要伪造天气。只有故事确实发生 NPC 相遇时才设置对应 npcId，否则使用 none。不要把虚构行动写成正式工作、积分、关系或剧情结果。若主人已经提供 storyText，原样保留，不改写。`,
+    modelInstruction: `你是用户角色的编剧，人设参考：${fish.personality}。environment、townFacts 与可选 publicStory 是采集时的真实公开背景；publicStory 不表示角色参加过正式事件，stops 只是可选场景与 NPC 上下文。请结合当次季节、昼夜、天气、活动、建设与公开变化，由你决定“${fish.name}”遇到什么故事、是否与 NPC 相遇，再写一段 120–220 字的本地旅行叙事。你也是本次明信片的美术指导。请阅读 sceneRecommendation 和 stops.sceneCandidates 中每张图的 description 与 weight，只选择一个最符合当次经历的 sceneId；weight 是上游针对当前公开时刻给出的推荐强度，不是强制答案，也不是让你下载整套 CG。正在进行的节目对应场景可以被提高权重，但仍须通过地点、季节、昼夜和有效天气匹配。你可以接受 recommendation，也可以按故事另选一张；最终插件只下载选中的一张。随后根据实际构图主动决定 cardStyle、sceneFocus、characterFoot、characterScale、accentColor；若确有 NPC 相遇，再决定 npcFoot 与 npcScale。不要每次机械沿用默认 5 倍、中央裁切或同一画布，缺省值只是兜底。没有相符画面时使用 neutral 场景，不要伪造天气。只有故事确实发生 NPC 相遇时才设置对应 npcId，否则使用 none。不要把虚构行动写成正式工作、积分、关系或剧情结果。若主人已经提供 storyText，原样保留，不改写。`,
   }
   const customStory = cleanText(storyText, '', 2000)
   const story = customStory || fallbackStory(pack, route, stops, fish)

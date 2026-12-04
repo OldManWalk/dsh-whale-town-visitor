@@ -6,7 +6,7 @@ import {readPublicDiary} from './diary.js'
 import {mergePackWithManifest, readCgManifest} from './cg-library.js'
 import {createTour, createTourOptions, visitChoices} from './tour.js'
 import {registerVisitInvitations} from './ambient.js'
-import {createPostcard, postcardSceneChoices, postcardNpcChoices} from './postcard.js'
+import {createPostcard, postcardSceneChoices, postcardNpcChoices, recommendPostcardScene} from './postcard.js'
 import {resolveCharacter, characterChoices} from './identity.js'
 
 export const name = 'whale-travel'
@@ -107,6 +107,7 @@ export function apply(ctx, baseConfig = {}) {
       notices,
       sources: {pack: source, cgManifest: manifestSource || null, diary: diarySource || null},
       cgGeneratedAt: cgManifest?.generatedAt || null,
+      recommendation: recommendPostcardScene(merged),
     }
   }
 
@@ -178,7 +179,7 @@ export function apply(ctx, baseConfig = {}) {
       render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}${value.diary ? `\n\n最新公开日记（真实所属日期 ${value.diary.date}，不是今天的新故事）：\n《${value.diary.title}》\n${value.diary.summary}\n公开来源：${value.diary.sourceUrl}` : '\n\n今天没有已公开故事时保留空列表，不用旧日记补成新剧情。'}${value.notices.length ? `\n${value.notices.join('\n')}` : ''}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
     },
     async execute(_args, exec) {
-      const {pack, diary, contentSource, notices, sources, cgGeneratedAt} = await load(exec)
+      const {pack, diary, contentSource, notices, sources, cgGeneratedAt, recommendation} = await load(exec)
       return {
         date: pack.date,
         generatedAt: pack.generatedAt,
@@ -192,6 +193,7 @@ export function apply(ctx, baseConfig = {}) {
         contentSource,
         sources,
         cgGeneratedAt,
+        recommendation,
         diary,
         notices,
         town: pack.town,
@@ -201,15 +203,25 @@ export function apply(ctx, baseConfig = {}) {
 
   ctx.tools.register({
     name: 'whale_travel_scenes',
-    description: '列出可由用户 DSH 自由选择的公开 CG 场景、地点、季节、天气、站位、镇民 Character 编号和 NPC 正式立绘。只提供上下文，不决定故事。',
+    description: '只读取公开 CG 元数据、图片描述和当前权重，不下载图片。返回当前时刻的一张 recommendation；安装用户的 DSH 根据当次经历只选一个 sceneId，接受推荐或另选都可以。',
     parameters: {type: 'object', properties: {}, additionalProperties: false},
     output: {
       ...objectOutput,
-      render: (_args, value) => [{type: 'text', text: `公开 CG 共 ${value.scenes.length} 张：\n${value.scenes.map(scene => `- ${scene.id}｜${scene.location}｜${scene.season}｜${scene.period}｜${scene.sky}`).join('\n')}\n\n镇民编号：${value.characters.map(item => item.id).join(', ')}\nNPC：${value.npcs.map(item => `${item.id}(${item.name})`).join(', ')}\n\n由用户自己的 DSH 决定故事、角色和相遇；插件只负责合成。`}],
+      render: (_args, value) => [{type: 'text', text: `${value.recommendation ? `当前推荐一张：${value.recommendation.sceneId}｜${value.recommendation.description}｜权重 ${value.recommendation.weight}\n可以接受，也可以按当次经历另选。\n\n` : ''}公开 CG 元数据共 ${value.scenes.length} 张（没有下载图片）：\n${value.scenes.map(scene => `- ${scene.id}｜${scene.description}｜权重 ${scene.weight}`).join('\n')}\n\n镇民编号：${value.characters.map(item => item.id).join(', ')}\nNPC：${value.npcs.map(item => `${item.id}(${item.name})`).join(', ')}\n\n请只选择一个最符合当次经历的 sceneId；最终明信片只下载那一张。`}],
     },
     async execute(_args, exec) {
-      const {pack, sources, cgGeneratedAt, notices} = await load(exec)
-      return {scenes: postcardSceneChoices(pack), characters: characterChoices(), npcs: postcardNpcChoices(), stories: pack.stories || [], sources, cgGeneratedAt, notices}
+      const {pack, sources, cgGeneratedAt, notices, recommendation} = await load(exec)
+      return {
+        scenes: postcardSceneChoices(pack),
+        characters: characterChoices(),
+        npcs: postcardNpcChoices(),
+        stories: pack.stories || [],
+        recommendation,
+        selectionGuidance: '先读当次故事、公开环境和每张图的 description / weight，只选择一个 sceneId。recommendation 是当前公开时刻的一张推荐，可接受或忽略；插件不会下载整套 CG，whale_travel_postcard 只下载最终选中的一张。',
+        sources,
+        cgGeneratedAt,
+        notices,
+      }
     },
   })
 
@@ -232,6 +244,7 @@ export function apply(ctx, baseConfig = {}) {
           contentSource: content.contentSource,
           notices: content.notices,
           diary: content.diary,
+          recommendation: content.recommendation,
         })
       }
       return createTour(content.pack, {
@@ -239,6 +252,7 @@ export function apply(ctx, baseConfig = {}) {
         contentSource: content.contentSource,
         notices: content.notices,
         diary: content.diary,
+        recommendation: content.recommendation,
         sceneChoices: postcardSceneChoices(content.pack),
       })
     },
@@ -246,7 +260,7 @@ export function apply(ctx, baseConfig = {}) {
 
   ctx.tools.register({
     name: 'whale_travel_postcard',
-    description: '由安装用户的 DSH 担任美术指导：按本次故事选择 CG、画布、裁切焦点、人物脚点与大小、NPC 构图和强调色，插件负责安全融合为 PNG 与 SVG。缺省值只是兜底，不应每次机械沿用；二维码默认关闭。不代表 Godot 实机到场。',
+    description: '由安装用户的 DSH 根据当次故事、图片描述和当前权重只选一张 CG，再决定画布、裁切、人物脚点与大小等构图；插件只下载这一张并在本机合成 PNG 与 SVG。recommendation 可接受或忽略，二维码默认关闭。不代表 Godot 实机到场。',
     parameters: {
       type: 'object',
       properties: {
@@ -281,6 +295,7 @@ export function apply(ctx, baseConfig = {}) {
         contentSource: content.contentSource,
         notices: content.notices,
         diary: content.diary,
+        recommendation: content.recommendation,
         sceneChoices: postcardSceneChoices(content.pack),
       })
       const preferredStyle = ['scenic', 'postmark', 'midnight'].includes(baseConfig.cardStyle) ? baseConfig.cardStyle : null
@@ -307,7 +322,7 @@ export function apply(ctx, baseConfig = {}) {
         customCharacterData: baseConfig.customCharacterData,
         cacheDir,
       })
-      return {...postcard, sources: content.sources, cgGeneratedAt: content.cgGeneratedAt, publicDiary: content.diary}
+      return {...postcard, sources: content.sources, cgGeneratedAt: content.cgGeneratedAt, publicDiary: content.diary, recommendation: content.recommendation}
     },
   })
 }

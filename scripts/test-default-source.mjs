@@ -9,7 +9,7 @@ import {apply, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from '../src/index.js
 import {validateDayPack, latestPointer, readDayPack} from '../src/day-pack.js'
 import {cacheRemoteAsset, mergePackWithManifest, readCachedAsset, readCgManifest, validateCgManifest} from '../src/cg-library.js'
 import {createTour} from '../src/tour.js'
-import {createPostcard, selectPostcardScene} from '../src/postcard.js'
+import {createPostcard, postcardSceneChoices, recommendPostcardScene, selectPostcardScene} from '../src/postcard.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const temporary = await mkdtemp(path.join(os.tmpdir(), 'whale-travel-test-'))
@@ -74,6 +74,9 @@ try {
   assert.equal(scenes.characters.length, 20)
   assert.equal(scenes.npcs.length, 9)
   assert.ok(scenes.scenes.every(scene => scene.ownerFoot?.length === 2))
+  assert.ok(scenes.scenes.every(scene => scene.description && scene.weight === 1))
+  assert.ok(scenes.recommendation?.sceneId)
+  assert.ok(scenes.selectionGuidance.includes('只下载最终选中的一张'))
 
   const invitations = []
   const listeners = []
@@ -339,6 +342,7 @@ try {
   assert.equal(remotePostcard.sceneId, 'remote-winter-night')
   await assertPng(remotePostcard.pngPath)
   assert.ok(requests.some(request => request.url === 'https://cdn.example/remote-winter-night.png' && request.authorization === null))
+  assert.equal(requests.filter(request => request.url === 'https://cdn.example/remote-winter-night.png').length, 1)
   checks.push('新增 HTTPS CG 哈希校验、内存缓存与免插件升级')
   globalThis.fetch = recordFetch
 
@@ -382,6 +386,38 @@ try {
     assert.equal(selectPostcardScene(winterPack, stageTour, {sceneId: 'stage-west-winter-night'}).scene.id, 'stage-west-quiet')
   }
   checks.push('beach-clear 普通/显式/故事统一匹配与舞台天气回退')
+
+  const weightedPack = structuredClone(summerMorning)
+  weightedPack.scenes = [
+    {
+      id: 'beach-clear', url: 'https://cdn.example/beach.png', sha256: '1'.repeat(64), mime: 'image/png', width: 480, height: 270,
+      location: '沙滩', season: 'summer', period: 'morning', sky: 'clear', neutral: false,
+      ownerFoot: [0.25, 0.85], npcFoot: [0.42, 0.85], storyIds: [], weight: 4,
+      description: '清晨的沙滩，适合安静看海。',
+    },
+    {
+      id: 'pier-clear', url: 'https://cdn.example/pier.png', sha256: '2'.repeat(64), mime: 'image/png', width: 480, height: 270,
+      location: '钓鱼台', season: 'summer', period: 'morning', sky: 'clear', neutral: false,
+      ownerFoot: [0.32, 0.84], npcFoot: [0.49, 0.84], storyIds: [], weight: 12,
+      description: '节目当前推荐的钓鱼台，晨光落在浮漂旁。',
+    },
+  ]
+  const weightedTour = {experience: {}}
+  assert.equal(selectPostcardScene(weightedPack, weightedTour, {location: '海边'}).scene.id, 'pier-clear')
+  const weightedRecommendation = recommendPostcardScene(weightedPack)
+  assert.equal(weightedRecommendation.sceneId, 'pier-clear')
+  assert.equal(weightedRecommendation.weight, 12)
+  assert.ok(weightedRecommendation.description.includes('节目当前推荐'))
+  assert.equal(recommendPostcardScene(weightedPack, {location: '海边'}).sceneId, 'pier-clear')
+  const weightedStory = {experience: {publicStory: {location: '海边', sceneIds: ['beach-clear']}}}
+  assert.equal(selectPostcardScene(weightedPack, weightedStory, {}).scene.id, 'beach-clear')
+  weightedPack.environment.phase = 'night'
+  assert.equal(selectPostcardScene(weightedPack, weightedTour, {location: '海边'}).scene.id, 'shore-walk-quiet')
+  assert.ok(postcardSceneChoices(weightedPack).every(scene => scene.description && scene.weight > 0))
+  const invalidWeight = structuredClone(v2)
+  invalidWeight.scenes[0].weight = -1
+  assert.throws(() => validateDayPack(invalidWeight), /推荐权重无效/)
+  checks.push('单图描述、当前权重、可忽略推荐与天气安全优先级')
 
   const rawDirectory = path.join(temporary, 'raw-pack')
   await mkdir(rawDirectory, {recursive: true})
@@ -518,12 +554,17 @@ try {
     assert.equal(publicToday.sources.cgManifest, 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/cg-manifest.json')
     assert.ok(publicToday.diary?.date && publicToday.diary?.sourceUrl)
     assert.ok(publicToday.visitReasons.every(choice => choice.kind !== 'story' || choice.id !== publicToday.diary.id))
+    const assetRequestsBeforeMetadata = requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length
     const publicScenes = await publicTool('whale_travel_scenes').execute({}, {})
     assert.equal(publicScenes.scenes.length, 18)
-    assert.ok(publicScenes.scenes.every(scene => scene.url && scene.foregroundSafeRect))
+    assert.ok(publicScenes.scenes.every(scene => scene.url && scene.foregroundSafeRect && scene.description))
+    assert.ok(publicScenes.recommendation?.sceneId)
+    const assetRequestsAfterMetadata = requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length
+    assert.equal(assetRequestsAfterMetadata, assetRequestsBeforeMetadata)
     const publicCard = await publicTool('whale_travel_postcard').execute({
-      characterName: '小洄', location: '海边', storyText: '小洄沿着公开内容里的海边慢慢散步。',
+      characterName: '小洄', location: '林口', storyText: '小洄沿着公开内容里的林口慢慢散步。',
     }, {})
+    assert.equal(requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length, assetRequestsAfterMetadata + 1)
     await assertPng(publicCard.pngPath)
     globalThis.fetch = async () => { throw new Error('模拟内容仓断网') }
     const cachedToday = await publicTool('whale_travel_today').execute({}, {})

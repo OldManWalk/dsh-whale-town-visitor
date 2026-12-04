@@ -223,6 +223,10 @@ function validateV2(pack, npcIds) {
     if (!scene.location || !Array.isArray(scene.storyIds) || scene.storyIds.some(id => !stories.has(id))) {
       throw new Error(`CG 故事引用无效：${scene.id}`)
     }
+    if (scene.weight !== undefined && (typeof scene.weight !== 'number' || !Number.isFinite(scene.weight) || scene.weight < 0 || scene.weight > 1000)) throw new Error(`CG 推荐权重无效：${scene.id}`)
+    for (const key of ['description', 'alt']) {
+      if (scene[key] !== undefined && (typeof scene[key] !== 'string' || scene[key].length > 240)) throw new Error(`CG 图片描述无效：${scene.id}`)
+    }
     for (const foot of [scene.ownerFoot, scene.npcFoot]) {
       if (!Array.isArray(foot) || foot.length !== 2 || foot.some(value => typeof value !== 'number' || value < 0 || value > 1)) {
         throw new Error(`CG 站位无效：${scene.id}`)

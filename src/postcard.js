@@ -21,7 +21,9 @@ const phaseMap = {
   dusk: ['dusk', 'evening'],
   night: ['night'],
 }
-const weatherLabels = {clear: '晴朗', partly_cloudy: '晴间多云', overcast: '阴天', light_rain: '落雨', rain: '落雨', snow: '落雪', wind: '起风', fog: '有雾'}
+const weatherLabels = {clear: '晴朗', partly_cloudy: '晴间多云', cloudy: '阴天', overcast: '阴天', light_rain: '落雨', rain: '落雨', snow: '落雪', wind: '起风', fog: '有雾'}
+const seasonLabels = {any: '四季', spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季'}
+const periodLabels = {any: '任意时段', dawn: '清晨', morning: '上午', noon: '正午', day: '白天', afternoon: '午后', late_day: '午后', dusk: '暮色', evening: '傍晚', night: '夜晚'}
 const memoryLines = {
   '花圃': '叶子把今天的天气，悄悄留了下来。',
   '晚风舞台': '演出还没开始，晚风先到了。',
@@ -93,6 +95,23 @@ function sceneMatches(scene, place, environment) {
   return true
 }
 
+function sceneWeight(scene) {
+  return typeof scene.weight === 'number' && Number.isFinite(scene.weight) ? scene.weight : 1
+}
+
+function sceneDescription(scene) {
+  const published = typeof scene.description === 'string' && scene.description.trim()
+    ? scene.description
+    : typeof scene.alt === 'string' ? scene.alt : ''
+  if (published.trim()) return published.trim().slice(0, 240)
+  const conditions = [seasonLabels[scene.season], periodLabels[scene.period], weatherLabels[scene.sky]].filter(Boolean)
+  return `${scene.location}的公开 L1 情境画${conditions.length ? `，${conditions.join('、')}` : ''}。`
+}
+
+function byCurrentWeight(a, b) {
+  return sceneWeight(b) - sceneWeight(a)
+}
+
 function scenesFor(pack) {
   const scenes = new Map(sceneCatalogue.map(scene => [scene.id, {
     ...scene,
@@ -114,7 +133,8 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
   const place = canonicalLocation(requestedPlace)
   const candidates = catalogue.filter(scene => canonicalLocation(scene.location) === place)
   const contextual = candidates.filter(scene => sceneMatches(scene, place, environment))
-  const neutral = candidates.find(item => item.neutral && !item.fact) || candidates.find(item => item.neutral)
+  const neutral = candidates.filter(item => item.neutral && !item.fact).sort(byCurrentWeight)[0]
+    || candidates.filter(item => item.neutral).sort(byCurrentWeight)[0]
   const notices = []
   let scene
   let selectionReason
@@ -123,14 +143,14 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
     scene = requested
     selectionReason = 'explicit'
   } else if (!sceneId && publicStory) {
-    const related = contextual.filter(item => publicStory.sceneIds.includes(item.id))
+    const related = contextual.filter(item => publicStory.sceneIds.includes(item.id)).sort(byCurrentWeight)
     scene = related.find(item => !item.neutral && !item.fact) || related[0]
     selectionReason = scene ? 'story' : undefined
     if (publicStory.sceneIds.length && !scene) notices.push('故事关联 CG 与本次地点、季节、昼夜或天气不符，未强行使用。')
   }
 
   if (!scene && !sceneId && !(publicStory && publicStory.sceneIds.length)) {
-    scene = contextual.find(item => !item.fact && !item.neutral)
+    scene = contextual.filter(item => !item.fact && !item.neutral).sort(byCurrentWeight)[0]
     selectionReason = scene ? 'contextual' : selectionReason
   }
   if (!scene && neutral) {
@@ -153,6 +173,37 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
   }
 }
 
+export function recommendPostcardScene(pack, {location, storyId} = {}) {
+  const stories = [...(pack.stories || [])].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+  const publicStory = storyId ? stories.find(story => story.id === storyId) : stories[0]
+  if (publicStory || location) {
+    const selection = selectPostcardScene(pack, {experience: {...(publicStory ? {publicStory} : {})}}, {location})
+    return {
+      sceneId: selection.scene.id,
+      description: sceneDescription(selection.scene),
+      weight: sceneWeight(selection.scene),
+      location: selection.stop.location,
+      reason: selection.selectionReason,
+      storyId: publicStory?.id || null,
+      notices: selection.notices,
+    }
+  }
+  const environment = pack.environment || {}
+  const eligible = scenesFor(pack).filter(scene => sceneMatches(scene, canonicalLocation(scene.location), environment))
+  const scene = eligible.filter(item => !item.neutral && !item.fact).sort(byCurrentWeight)[0]
+    || eligible.filter(item => item.neutral).sort(byCurrentWeight)[0]
+  if (!scene) return null
+  return {
+    sceneId: scene.id,
+    description: sceneDescription(scene),
+    weight: sceneWeight(scene),
+    location: scene.location,
+    reason: 'current-public-weight',
+    storyId: null,
+    notices: [],
+  }
+}
+
 export function postcardSceneChoices(pack = {}) {
   return scenesFor(pack).map(scene => ({
     id: scene.id,
@@ -165,6 +216,8 @@ export function postcardSceneChoices(pack = {}) {
     ownerFoot: scene.ownerFoot,
     npcFoot: scene.npcFoot || scene.petFoot,
     location: scene.location,
+    description: sceneDescription(scene),
+    weight: sceneWeight(scene),
     storyIds: scene.storyIds || [],
     file: scene.file,
     url: scene.url,

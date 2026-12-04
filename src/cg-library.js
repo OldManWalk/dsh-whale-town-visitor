@@ -15,6 +15,10 @@ function validateScene(scene) {
   if (!/^[a-f0-9]{64}$/.test(scene.sha256 || '') || scene.mime !== 'image/png') throw new Error(`CG ${scene.id} 必须提供 PNG 与 SHA-256。`)
   if (!Number.isInteger(scene.width) || !Number.isInteger(scene.height) || scene.width <= 0 || scene.height <= 0) throw new Error(`CG ${scene.id} 尺寸无效。`)
   if (!scene.location || !Array.isArray(scene.storyIds) || typeof scene.neutral !== 'boolean') throw new Error(`CG ${scene.id} 元数据不完整。`)
+  if (scene.weight !== undefined && (typeof scene.weight !== 'number' || !Number.isFinite(scene.weight) || scene.weight < 0 || scene.weight > 1000)) throw new Error(`CG ${scene.id} 推荐权重无效。`)
+  for (const key of ['description', 'alt']) {
+    if (scene[key] !== undefined && (typeof scene[key] !== 'string' || scene[key].length > 240)) throw new Error(`CG ${scene.id} 图片描述无效。`)
+  }
   if (scene.season !== 'any' && !['spring', 'summer', 'autumn', 'winter'].includes(scene.season)) throw new Error(`CG ${scene.id} 季节无效。`)
   if (scene.period !== 'any' && !['dawn', 'morning', 'noon', 'day', 'afternoon', 'late_day', 'dusk', 'night'].includes(scene.period)) throw new Error(`CG ${scene.id} 时段无效。`)
   if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(scene.sky)) throw new Error(`CG ${scene.id} 天气无效。`)

@@ -431,6 +431,19 @@
             "maxItems": 2,
             "minItems": 2
           },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
           "foregroundSafeRect": {
             "type": "array",
             "items": {
