@@ -52,6 +52,11 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
           parse: text => text === 'true' ? {kind: 'set', value: true} : text === 'false' ? {kind: 'set', value: false} : undefined,
         },
         {
+          field: 'cardStyle',
+          format: value => ['dsh', 'scenic', 'postmark', 'midnight'].includes(value) ? value : 'dsh',
+          parse: text => ['dsh', 'scenic', 'postmark', 'midnight'].includes(text) ? {kind: 'set', value: text} : undefined,
+        },
+        {
           field: 'characterId',
           format: value => String(value ?? 'V046'),
           parse: text => ({kind: 'set', value: text}),
@@ -67,6 +72,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
         ambient: this.form.field('ambient'),
         visitProbability: this.form.field('visitProbability'),
         includeQRCodes: this.form.field('includeQRCodes'),
+        cardStyle: this.form.field('cardStyle'),
         characterId: this.form.field('characterId'),
         customCharacterData: this.form.field('customCharacterData'),
       }))
@@ -141,6 +147,16 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
             label: '包含二维码',
             onChange: next => props.edit('includeQRCodes', next ? 'true' : 'false'),
           })),
+        h('div', null,
+          h('label', {htmlFor: 'whale-card-style', style: {display: 'block', fontWeight: 600, marginBottom: 8}}, '默认明信片版式'),
+          h('select', {
+            id: 'whale-card-style',
+            value: state.cardStyle.text,
+            disabled,
+            onChange: event => props.edit('cardStyle', event.target.value),
+            style: {width: '100%', padding: '8px 10px', font: 'inherit'},
+          }, [['dsh', '由大肥鱼按每次故事决定（推荐）'], ['scenic', '固定优先风景典藏'], ['postmark', '固定优先小镇邮戳'], ['midnight', '固定优先夜色电影']].map(([value, label]) => h('option', {key: value, value}, label))),
+          h('p', {style: {margin: '8px 0 0', opacity: 0.72}}, '推荐由大肥鱼同时决定场景、裁切、站位、大小与强调色；固定画布只在她没选择时优先使用。')),
         h('div', null,
           h('label', {htmlFor: 'whale-character', style: {display: 'block', fontWeight: 600, marginBottom: 8}}, '默认镇民小人'),
           h('select', {

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile} from 'node:fs/promises'
 import os from 'node:os'
@@ -5,7 +6,8 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Resvg} from '@resvg/resvg-js'
 import {apply, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from '../src/index.js'
-import {validateDayPack} from '../src/day-pack.js'
+import {validateDayPack, latestPointer, readDayPack} from '../src/day-pack.js'
+import {cacheRemoteAsset, mergePackWithManifest, validateCgManifest} from '../src/cg-library.js'
 import {createTour} from '../src/tour.js'
 import {createPostcard, selectPostcardScene} from '../src/postcard.js'
 
@@ -17,6 +19,7 @@ const identityStorePath = path.join(temporary, 'identity.json')
 const requests = []
 const realFetch = globalThis.fetch
 const checks = []
+let publicPreviews = null
 
 function register(config = {}) {
   const tools = []
@@ -26,6 +29,7 @@ function register(config = {}) {
     identityStorePath,
     postcardDir: output,
     customCharacterPath: path.join(temporary, 'custom-character.png'),
+    contentCacheDir: path.join(temporary, 'content-cache'),
     ...config,
   })
   assert.equal(tools.length, 4)
@@ -104,10 +108,10 @@ try {
 
   const undecided = await tool('whale_travel_tour').execute({characterName: '小洄'}, {})
   assert.equal(undecided.requiresChoice, true)
-  assert.ok(undecided.routes.length > 0)
+  assert.ok(undecided.options.length > 0)
   assert.ok(undecided.markdown.includes('由你自己决定去不去'))
 
-  const tour = await tool('whale_travel_tour').execute({characterName: '小洄', routeId: 'garden-stage'}, {})
+  const tour = await tool('whale_travel_tour').execute({characterName: '小洄', routeId: 'quiet-day'}, {})
   assert.equal(tour.experience.character.id, 'V046')
   assert.equal(tour.experience.storySource, 'context-fallback')
   assert.ok(tour.experience.environmentText)
@@ -160,6 +164,59 @@ try {
   assert.ok(encounterSvg.includes('与小麦相遇'))
   await assertPng(encounter.pngPath)
   checks.push('普通/NPC 明信片、二维码开关与 PNG/SVG 双输出')
+
+  const longLine = '这一句旅行心情故意写得比较长用来检查二维码和纪念戳旁边仍然能够保持清楚留白'
+  const postmark = await tool('whale_travel_postcard').execute({
+    characterName: '小洄',
+    sceneId: 'shore-walk-quiet',
+    cardStyle: 'postmark',
+    memoryLine: longLine,
+  }, {})
+  const midnight = await tool('whale_travel_postcard').execute({
+    characterName: '小洄',
+    sceneId: 'stage-west-winter-night',
+    cardStyle: 'midnight',
+    npcId: 'xiaomai',
+    memoryLine: longLine,
+  }, {})
+  assert.equal(normal.cardStyle, 'scenic')
+  assert.equal(postmark.cardStyle, 'postmark')
+  assert.equal(midnight.cardStyle, 'midnight')
+  await Promise.all([assertPng(postmark.pngPath), assertPng(midnight.pngPath)])
+  const postmarkSvg = await readFile(postmark.svgPath, 'utf8')
+  assert.ok(postmarkSvg.includes('POSTCARD'))
+  assert.ok(postmarkSvg.includes('style="font-size:22px"'))
+  await assert.rejects(tool('whale_travel_postcard').execute({cardStyle: 'unknown'}, {}), /未知明信片版式/)
+  checks.push('风景/邮戳/夜色三种版式与长句留白')
+
+  const fused = await tool('whale_travel_postcard').execute({
+    characterName: '小洄',
+    sceneId: 'stage-west-winter-night',
+    cardStyle: 'midnight',
+    sceneFocus: 'xMaxYMid',
+    characterScale: 6,
+    characterFoot: [0.3, 0.82],
+    npcId: 'xiaomai',
+    npcScale: 0.8,
+    npcFoot: [0.72, 0.84],
+    accentColor: '#d8a7b1',
+    memoryLine: '这一张的构图由我的故事决定。',
+  }, {})
+  assert.equal(normal.styleSource, 'fallback')
+  assert.equal(postmark.styleSource, 'agent')
+  assert.equal(fused.styleSource, 'agent')
+  assert.equal(fused.fusion.characterScale, 6)
+  assert.deepEqual(fused.fusion.characterFoot, [0.3, 0.82])
+  assert.deepEqual(fused.fusion.npcFoot, [0.72, 0.84])
+  const fusedSvg = await readFile(fused.svgPath, 'utf8')
+  assert.ok(fusedSvg.includes('preserveAspectRatio="xMaxYMid slice"'))
+  assert.ok(fusedSvg.includes('#d8a7b1'))
+  await assertPng(fused.pngPath)
+  await assert.rejects(tool('whale_travel_postcard').execute({characterFoot: [2, 0.5]}, {}), /归一化坐标/)
+  await assert.rejects(tool('whale_travel_postcard').execute({characterScale: 20}, {}), /3–8/)
+  await assert.rejects(tool('whale_travel_postcard').execute({accentColor: 'red'}, {}), /#RRGGBB/)
+  assert.ok(scenes.scenes.every(scene => Array.isArray(scene.foregroundSafeRect)))
+  checks.push('DSH 自定义裁切、脚点、比例、强调色与参数边界')
 
   const atlas = await readFile(path.join(root, 'assets', 'characters', 'open_visitors.png'))
   const atlasUri = `data:image/png;base64,${atlas.toString('base64')}`
@@ -224,6 +281,7 @@ try {
 
   const updated = structuredClone(v2)
   updated.worldRevision += 1
+  updated.environment = {season: 'winter', phase: 'night', sky: 'clear', observationStatus: 'fresh', observedAtMs: 1796364000000}
   updated.stories[0].id = 'review:winter-night'
   updated.stories[0].title = '隔离演练 · 冬夜灯光'
   updated.stories[0].summary = '合成回放里，晚风舞台亮起冬夜灯光。'
@@ -257,7 +315,6 @@ try {
 
   const remote = structuredClone(updated)
   const remotePng = await readFile(path.join(root, 'assets', 'scenes', 'stage-west-winter-night.76798dd814.png'))
-  const {createHash} = await import('node:crypto')
   remote.scenes[0] = {
     ...remote.scenes[0],
     id: 'remote-winter-night',
@@ -302,23 +359,138 @@ try {
   assert.notEqual(rainTour.story, winterTour.story)
   checks.push('天气、昼夜与建设上下文差异及匹配 CG')
 
+  const summerMorning = structuredClone(example)
+  summerMorning.environment = {season: 'summer', phase: 'morning', sky: 'clear', observationStatus: 'fresh', observedAtMs: 1}
+  const summerNight = structuredClone(summerMorning)
+  summerNight.environment.phase = 'night'
+  const beachStoryTour = {experience: {publicStory: {location: '海边', sceneIds: ['beach-clear']}}}
+  assert.equal(selectPostcardScene(summerMorning, beachStoryTour, {sceneId: 'beach-clear'}).scene.id, 'beach-clear')
+  assert.equal(selectPostcardScene(summerMorning, beachStoryTour, {}).scene.id, 'beach-clear')
+  assert.equal(selectPostcardScene(summerNight, beachStoryTour, {location: '海边'}).scene.id, 'shore-walk-quiet')
+  assert.equal(selectPostcardScene(summerNight, beachStoryTour, {sceneId: 'beach-clear'}).scene.id, 'shore-walk-quiet')
+  assert.equal(selectPostcardScene(summerNight, beachStoryTour, {}).scene.id, 'shore-walk-quiet')
+  const winterStage = {season: 'winter', phase: 'night', sky: 'clear', observationStatus: 'fresh', observedAtMs: 1}
+  winterPack.environment = winterStage
+  const stageTour = createTour(winterPack, {characterName: '小洄', routeId: 'quiet-day'})
+  assert.equal(selectPostcardScene(winterPack, stageTour, {location: '晚风舞台'}).scene.id, 'stage-west-winter-night')
+  for (const environment of [
+    {...winterStage, sky: 'overcast'},
+    {...winterStage, observationStatus: 'unavailable', observedAtMs: undefined},
+  ]) {
+    winterPack.environment = environment
+    assert.equal(selectPostcardScene(winterPack, stageTour, {location: '晚风舞台'}).scene.id, 'stage-west-quiet')
+    assert.equal(selectPostcardScene(winterPack, stageTour, {sceneId: 'stage-west-winter-night'}).scene.id, 'stage-west-quiet')
+  }
+  checks.push('beach-clear 普通/显式/故事统一匹配与舞台天气回退')
+
+  const rawDirectory = path.join(temporary, 'raw-pack')
+  await mkdir(rawDirectory, {recursive: true})
+  const rawPackPath = path.join(rawDirectory, 'today.json')
+  const rawLatestPath = path.join(rawDirectory, 'latest.json')
+  const rawBytes = Buffer.from(`${JSON.stringify(example, null, 2)}\n`)
+  const rawLatest = latestPointer(example, rawBytes)
+  await Promise.all([writeFile(rawPackPath, rawBytes), writeFile(rawLatestPath, JSON.stringify(rawLatest))])
+  assert.equal((await readDayPack(rawLatestPath)).date, example.date)
+  const changedWhitespace = Buffer.from(rawBytes.toString('utf8').replace('\n  "date"', '\n   "date"'))
+  await writeFile(rawPackPath, changedWhitespace)
+  await assert.rejects(readDayPack(rawLatestPath), /原始字节哈希不匹配/)
+  await writeFile(rawPackPath, rawBytes)
+  await writeFile(rawLatestPath, JSON.stringify({...rawLatest, date: '1999-01-01'}))
+  await assert.rejects(readDayPack(rawLatestPath), /日期、生成时间或有效期不一致/)
+  const expiredPack = structuredClone(example)
+  expiredPack.date = '2000-01-01'
+  expiredPack.generatedAt = '2000-01-01T00:00:00.000Z'
+  expiredPack.validUntil = '2000-01-02T00:00:00.000Z'
+  const expiredPath = path.join(temporary, 'expired.json')
+  await writeFile(expiredPath, JSON.stringify(expiredPack))
+  const expired = await register({packUrl: expiredPath})('whale_travel_today').execute({}, {})
+  assert.equal(expired.freshness, 'stale')
+  checks.push('索引原始字节 SHA-256、日期/有效期一致性与旧内容过期')
+
+  const oldScene = structuredClone(v2.scenes[0])
+  const publishedScene = {
+    ...oldScene,
+    url: 'https://cdn.example/published-new.png',
+    file: undefined,
+    sha256: 'a'.repeat(64),
+    mime: 'image/png',
+    foregroundSafeRect: [0.16, 0.55, 0.83, 0.94],
+  }
+  const publishedManifest = {
+    schemaVersion: 'whale-travel-cg-manifest.v1',
+    generatedAt: v2.generatedAt,
+    worldRevision: v2.worldRevision + 1,
+    scenes: [publishedScene],
+  }
+  validateCgManifest(publishedManifest)
+  const merged = mergePackWithManifest({...v2, scenes: [oldScene]}, publishedManifest)
+  assert.equal(merged.scenes[0].url, publishedScene.url)
+  assert.equal(merged.scenes[0].sha256, publishedScene.sha256)
+  globalThis.fetch = async () => new Response(remotePng, {status: 200, headers: {'content-type': 'image/png'}})
+  await assert.rejects(
+    cacheRemoteAsset('https://cdn.example/wrong-hash.png', '0'.repeat(64), {cacheDir: path.join(temporary, 'bad-hash-cache')}),
+    /哈希不匹配/,
+  )
+  globalThis.fetch = recordFetch
+  checks.push('同编号新清单优先与错误 CG 哈希拒绝')
+
   globalThis.fetch = async (url, init) => {
     if (String(url).startsWith('https://raw.githubusercontent.com/')) throw new Error('模拟静态源不可达')
     return recordFetch(url, init)
   }
-  const liveFallback = await tool('whale_travel_today').execute({}, {})
+  const liveFallbackTool = register({contentCacheDir: path.join(temporary, 'live-fallback-cache')})
+  const liveFallback = await liveFallbackTool('whale_travel_today').execute({}, {})
   assert.equal(liveFallback.contentSource, 'public-state')
   assert.equal(liveFallback.freshness, 'current-day')
 
   globalThis.fetch = async () => { throw new Error('模拟断网') }
-  const offline = await tool('whale_travel_today').execute({}, {})
+  const cachedOffline = await tool('whale_travel_today').execute({}, {})
+  assert.ok(cachedOffline.contentSource.startsWith('public-cache'))
+  assert.equal(cachedOffline.date, today.date)
+  const offlineTool = register({contentCacheDir: path.join(temporary, 'empty-offline-cache')})
+  const offline = await offlineTool('whale_travel_today').execute({}, {})
   assert.equal(offline.contentSource, 'bundled-example')
   assert.equal(offline.date, example.date)
   assert.ok(['current-day', 'stale'].includes(offline.freshness))
   assert.ok(offline.notices.some(notice => notice.includes('恢复网络')))
-  const customSourceTool = register({packUrl: 'https://example.invalid/latest.json'})
+  const customSourceTool = register({packUrl: 'https://example.invalid/latest.json', contentCacheDir: path.join(temporary, 'missing-custom-cache')})
   await assert.rejects(customSourceTool('whale_travel_today').execute({}, {}), /清除自定义地址/)
-  checks.push('静态源失败、公开快照回退、断网示例与显式地址错误')
+  checks.push('静态源失败、公开快照回退、已校验缓存、无缓存示例与显式地址错误')
+
+  if (process.env.WHALE_TRAVEL_PUBLIC_TEST === '1') {
+    globalThis.fetch = recordFetch
+    const publicTool = register({
+      packUrl: 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/latest.json',
+      contentCacheDir: path.join(temporary, 'public-content-cache'),
+      postcardDir: path.join(output, 'public-explicit'),
+      identityStorePath: path.join(temporary, 'public-identity.json'),
+    })
+    const publicToday = await publicTool('whale_travel_today').execute({}, {})
+    assert.equal(publicToday.schemaVersion, 'town-day-pack.v2')
+    assert.equal(publicToday.contentSource, 'custom')
+    assert.equal(publicToday.sources.cgManifest, 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/cg-manifest.json')
+    assert.ok(publicToday.diary?.date && publicToday.diary?.sourceUrl)
+    assert.ok(publicToday.visitReasons.every(choice => choice.kind !== 'story' || choice.id !== publicToday.diary.id))
+    const publicScenes = await publicTool('whale_travel_scenes').execute({}, {})
+    assert.equal(publicScenes.scenes.length, 18)
+    assert.ok(publicScenes.scenes.every(scene => scene.url && scene.foregroundSafeRect))
+    const publicCard = await publicTool('whale_travel_postcard').execute({
+      characterName: '小洄', location: '海边', storyText: '小洄沿着公开内容里的海边慢慢散步。',
+    }, {})
+    await assertPng(publicCard.pngPath)
+    globalThis.fetch = async () => { throw new Error('模拟内容仓断网') }
+    const cachedToday = await publicTool('whale_travel_today').execute({}, {})
+    assert.ok(cachedToday.contentSource.startsWith('custom-cache'))
+    assert.equal(cachedToday.date, publicToday.date)
+    assert.equal(cachedToday.diary.date, publicToday.diary.date)
+    const cachedCard = await publicTool('whale_travel_postcard').execute({
+      characterName: '小洄离线', sceneId: publicCard.sceneId, storyText: '断网后使用同一套已经校验的公开内容与 CG。',
+    }, {})
+    await assertPng(cachedCard.pngPath)
+    publicPreviews = {remote: publicCard.pngPath, offline: cachedCard.pngPath}
+    globalThis.fetch = recordFetch
+    checks.push('真实内容仓 v2/日记/18 CG/Raw PNG 与断网磁盘缓存出图')
+  }
 
   globalThis.fetch = recordFetch
   assert.ok(requests.length > 0)
@@ -335,7 +507,8 @@ try {
     date: today.date,
     facts: today.facts.length,
     publicScenes: scenes.scenes.length,
-    previews: {normal: normal.pngPath, encounter: encounter.pngPath, custom: custom.pngPath, story: storyPostcard.pngPath, storyUpdate: updatedPostcard.pngPath, remote: remotePostcard.pngPath, rain: rainPostcard.pngPath},
+    publicPreviews,
+    previews: {normal: normal.pngPath, postmark: postmark.pngPath, midnight: midnight.pngPath, fused: fused.pngPath, encounter: encounter.pngPath, custom: custom.pngPath, story: storyPostcard.pngPath, storyUpdate: updatedPostcard.pngPath, remote: remotePostcard.pngPath, rain: rainPostcard.pngPath},
   }, null, 2))
 } finally {
   globalThis.fetch = realFetch

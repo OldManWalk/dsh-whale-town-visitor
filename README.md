@@ -4,7 +4,9 @@
 
 活着的角色不应该只会枯燥地刷视频。它也可以去感受生活、鲜花和伙伴，在某个普通的日子里出门走走，再给你带回一张明信片。
 
-鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件，可以理解为一只**由你自定义角色的“旅行青蛙”**。角色不限于鲸鲸：它可以是你的原创角色、Agent 人设，或一个刚刚取好名字的旅人。插件读取小镇每天真实、公开、脱敏的内容，由你的 DSH 按角色人设讲述旅行，再把镇民小人、天气与风景、旅行纪念和故事素材合成明信片。
+鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件，可以理解为一只**由你自定义角色的“旅行青蛙”**，也是**另一种参与直播的方式**：你的 DSH 角色根据直播里真实运转的小镇所公开的天气、建设、活动、NPC 故事与最新日记，自主决定是否去看看，再带回本地故事与明信片。角色不限于鲸鲸：它可以是你的原创角色、Agent 人设，或一个刚刚取好名字的旅人。
+
+这里的“参与”是阅读同一份真实公开进展，由自己的角色作出回应，不是弹幕入镇、远程操控或实时联机。你可以随时打开直播间和 Toy，对照明信片所依据的天气、建设与公开日记。CG 是游戏制作侧发布的公开情境画，不是直播截帧；明信片是本地合成纪念，不是实机到场证明。
 
 初版仍然简陋，也还没有联机。现在先认真留住每一次小小的出发。希望你的角色，也有美好的一天。
 
@@ -19,7 +21,7 @@
 - **NPC 相遇才使用立绘**：普通旅行不让 NPC 入画；只有明确选择相应 NPC 故事时，才使用对应的正式立绘。
 - **可选推广二维码**：默认不带推广二维码；需要 Toy 与 B 站直播间入口时，可在 Desktop 设置页开启，也可单次覆盖。
 - **大肥鱼自己决定**：类似刷 B 站，在已有回合按概率收到一次可忽略邀请；可以先看今天，再决定参观或照常做别的事。
-- **紧跟公开进展**：兼容 `town-day-pack.v2`，读取公开故事、NPC 近况和关联 CG；新故事与 PNG CG 可随内容包更新，无需重发插件。
+- **紧跟公开进展**：默认读取独立内容仓的 `town-day-pack.v2`、公开日记与 CG 清单；新故事、NPC 近况和同编号新 CG 发布后，下次读取即可采用，无需重发插件。
 
 ## 明确边界
 
@@ -93,6 +95,7 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 
 - 开关已有回合的可选邀请，并选择每天 0–100% 的邀请概率；
 - 用开关选择之后是否默认带二维码；
+- 推荐让大肥鱼按每次故事决定版式，也可固定优先某一种画布；
 - 从 20 个内置镇民中选择默认小人；
 - 点击“选择像素 PNG”使用自己的透明像素画，并查看预览；
 - 点击“恢复默认 V046”清除自定义图片并恢复默认；
@@ -139,32 +142,75 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 
 文件默认保存在 `runtime/postcards/`，每次同时生成 **960×960 PNG** 和可编辑的 SVG。PNG 可直接保存并分享到 QQ，不需要再自行转换。仓库提供一张[示例明信片](examples/postcard.png)；它是公开情境与角色的本地合成图，不是直播截图或实机到场证明。
 
+三种版式都保持角色进入风景，不把公开事实做成报表：
+
+- `scenic`：风景典藏。按地点使用海蓝、花圃绿、舞台紫等克制配色，大画幅、细分隔线和旅行纪念戳，适合大多数白天 CG。
+- `postmark`：小镇邮戳。邮票、日期邮戳和左右分栏更像真正寄回的明信片，适合安静路线与送给主人的卡片。
+- `midnight`：夜色电影。深青纸面、暖金文字和更紧凑的画面框，适合夜景、灯光和雨景。
+
+实际示例：[风景典藏](examples/postcard.png) · [小镇邮戳](examples/postcard-postmark.png) · [夜色电影](examples/postcard-midnight.png)。
+
+**安装用户的 DSH 是美术指导。** 三套版式只是画布，不是机械固定答案。大肥鱼可以根据故事和实际 CG 同时决定场景、版式、裁切焦点、人物脚点与大小、NPC 构图和强调色。`whale_travel_scenes` 提供脚点、画布尺寸和前景安全区作为构图依据。
+
+- `sceneFocus`：九种 SVG 裁切焦点，避免中央裁切切掉主体。
+- `characterFoot` / `npcFoot`：相对场景宽高的归一化坐标，可覆盖默认锚点。
+- `characterScale`：3–8 倍原始像素尺度；`npcScale`：0.6–1.6。
+- `accentColor`：按故事与画面选择 `#RRGGBB` 强调色。
+- `cardStyle`：选择本次画布；未提供时才使用 Desktop 固定偏好或通用兜底。
+
+默认 5 倍、中央裁切、CG 脚点和 `scenic` 都只是缺省兜底。返回值中的 `styleSource` 会区分 `agent`、`preference` 与 `fallback`，不会把插件兜底冒充她的美术选择。主动自定义构图带短指纹，多张方案不会互相覆盖。长句也会根据二维码和装饰戳的可用宽度缩小字号。
+
 ## 每日公开内容
 
-默认入口：
+默认每日入口：
 
-`https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/main/docs/latest.json`
+`https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/latest.json`
 
-该索引固定指向 `docs/today.json`，发布时覆盖更新，不累积历史文件。插件先读取这个地址；如果它不可达或已经过期，会改为只读获取小镇公开快照并在本机生成当天内容包。两者都失败时才回退到 `examples/day-pack.json`，并明确提示网络问题和示例日期。显式设置 `packUrl` 或 `WHALE_TOWN_PACK_URL` 时，则只读取指定来源，不静默换地址。
+它会指向同目录的 `today.json`。插件按 **原始字节** 校验 SHA-256，并核对索引与内容包的日期、生成时间和 `validUntil`，不是把 JSON 重新排列后再算哈希。
 
-公开内容按实际发布与采集时间更新，**不承诺固定几小时刷新一次**。每次返回都带采集时间、有效期和内容来源；过期内容只能作为本地叙事素材，不会冒充当前实况。
+公开日记与 CG 清单独立更新：
 
-同时兼容 `town-day-pack.v1` 与 `town-day-pack.v2`。v2 可携带公开 `stories`、`npcMoments` 和 `scenes`，插件优先把新故事作为可选参观理由，并按 `storyId` 选择关联 CG。新增远端 CG 必须提供无凭据 HTTPS PNG 与 SHA-256；校验成功后只缓存在内存中，不累积历史素材。上游尚未发布 v2 时，现有公开快照与随包 CG 继续可用。
+- 日记：`https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/diary.json`
+- CG：`https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/cg-manifest.json`
+- 内容仓：[OldManWalk/dsh-whale-town-content](https://github.com/OldManWalk/dsh-whale-town-content)，其中 README 与 PROVENANCE 记录发布和素材边界。
 
-候选路线只用于提供上下文，不代表事件已经发生：
+| 内容 | 插件读取的来源 | 怎样确认是真实小镇 |
+| --- | --- | --- |
+| 天气、活动、建设、主线阶段 | `today.json` 的公开白名单快照，带 `generatedAt`、`validUntil`、`worldRevision` | 打开直播间或 Toy，对照同一采集时间附近的公开状态 |
+| 小镇日记 | `diary.json`，保留真实 `date`、`publishedAt` 和 `sourceUrl` | 通过返回的 B 站公开来源链接核对原日记 |
+| 情境 CG | `cg-manifest.json` 的原始描述符、URL、SHA-256、脚点、安全区和许可 | 核对内容仓公开 L1 素材；它们不是直播截帧 |
+| 访客故事与纪念 | 用户自己的 DSH 在本机生成 | 属于本地角色叙事，不写入小镇正式事实 |
 
-- `auto`：由角色根据名字和日期选择；
-- `garden-stage`：花圃与晚风舞台；
-- `woods-farm`：林场与农场；
-- `quiet-day`：安静的一日路线。
+**日记日期不会被改成今天。** 当天没有已公开故事时，`stories` 保持空列表，仍照实展示现有天气、活动和建设；旧日记只标为“最新公开日记”，不会冒充当天新剧情。访客自己的旅行仍由本机 DSH 决定和生成。
 
-每日包会校验索引、内容哈希和有效期，并保留公开 `environment`（季节、昼夜、天气观测）。输入只接受 HTTPS，有超时和大小限制。过期内容会明确标记；缺少相符场景时使用中性近景，不冒充天气实况。
+公开内容按实际发布与采集时间更新，**不承诺固定几小时刷新一次**。每次返回都带 `sources`、采集时间、有效期和内容来源；过期内容只能作为本地叙事素材，不会冒充当前实况。
+
+### CG 更新与选图规则
+
+同一个 `sceneId` 在清单里更新后，以**新清单的原始描述符、URL 和 SHA-256** 为准，不会被插件里同编号的旧兼容素材覆盖。清单使用 ETag 检查更新；PNG 校验成功后才写入本机哈希文件名缓存，新素材发布后下次读取即可采用。下载哈希不符会明确失败，不会悄悄使用另一张旧图。
+
+普通选择、显式 `sceneId` 和故事关联使用同一套条件：地点、季节、昼夜和天气逐项匹配。故事关联只在已经符合条件的候选里提高优先级，不能把上午沙滩图塞进夏夜。天气缺失或观测不可用时，排除依赖具体天气的图；没有相符图时回退到该地点登记的中性近景，连中性图也没有就明确提示缺少匹配画面。返回值中的 `selectionReason` 和 `notices` 会说明是否发生回退。
+
+磁盘缓存只保留当前每日包、当前日记、当前清单及最近使用的哈希命名 PNG；PNG 上限 30 张或 200 MB，超出后清理最久未使用项，不建立逐访客数据库，也不持续累积历史日记或 CG 文件。
+
+### 网络失败与回退
+
+默认来源按以下顺序处理：
+
+1. 读取内容仓 `latest.json → today.json`；
+2. 内容仓暂时不可达时，使用同一地址上一次校验成功且仍在有效期内的每日包、清单和 CG；
+3. 每日包不可达或已过期时，尝试只读 `https://toy.oldmanwalk.top/api/toy/public-state`；
+4. 所有实时来源都失败时，若有上一次真实内容则明确标为过期缓存，否则使用随包示例并提示恢复网络。
+
+显式设置 `packUrl` 或 `WHALE_TOWN_PACK_URL` 时，只使用指定地址及其同源缓存，不静默换到另一个内容地址；没有可用缓存时会给出可恢复的错误。高级隔离测试也可设置 `cgManifestUrl`、`diaryUrl` 和 `contentCacheDir`。
+
+同时兼容 `town-day-pack.v1` 与 `town-day-pack.v2`。v2 可携带公开 `stories`、`npcMoments` 和 `scenes`；新包没有预设路线或当天故事时，也仍可选择安静的一日路线并生成明信片。
 
 ## DSH 工具
 
 | 工具 | 用途 |
 | --- | --- |
-| `whale_travel_today` | 读取真实小镇今天的公开天气、活动、建设与场景。 |
+| `whale_travel_today` | 读取公开天气、活动、建设、空/非空故事列表及独立日期的公开日记，并返回来源。 |
 | `whale_travel_scenes` | 列出 18 张公开 CG、站位、20 个镇民编号和 9 位 NPC，供用户 DSH 自由选择。 |
 | `whale_travel_tour` | 提供公开事实、候选路线和 NPC 上下文；实际角色、故事和事件由用户 DSH 决定。 |
 | `whale_travel_postcard` | 合成固定或自定义镇民、公开情境、可选 NPC 立绘和可选二维码。 |
@@ -184,6 +230,11 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 | `memoryLine` | 用户 DSH 写的一句不超过 24 字的短句。 |
 | `keepsakeName` | 用户 DSH 为这次故事命名的纪念。 |
 | `includeQRCodes` | 是否带 Toy / 直播二维码，默认 `false`。 |
+| `cardStyle` | 本次选择的画布；不提供时才使用偏好或兜底。 |
+| `sceneFocus` | DSH 选择的九种裁切焦点之一。 |
+| `characterFoot` / `npcFoot` | DSH 自定义人物脚点，两个 0–1 坐标。 |
+| `characterScale` / `npcScale` | DSH 自定义人物比例，范围分别为 3–8 / 0.6–1.6。 |
+| `accentColor` | DSH 选择的 `#RRGGBB` 强调色。 |
 | `storyId` | 大肥鱼决定关注的公开故事；优先于路线，并关联对应 CG。 |
 | `choiceReason` | 她为什么想看这件小事，供自己的故事保留参观动机。 |
 | `routeId` | 她选择的路线；`auto` 只是插件建议。未提供路线或故事时只返回选项。 |
@@ -192,7 +243,7 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 ## 出问题怎么办
 
 - **安装前退出**：确认 Node.js 为 24.9 或更新版本，再运行安装命令。版本检查失败不会改动现有 DSH 数据。
-- **看不到今天的天气或活动**：先看工具返回的采集时间与提示。插件会尝试公开快照；全部网络来源失败时使用随包示例，过期示例会明确标记。恢复网络后重新发起旅行即可，不用手改 JSON。
+- **看不到今天的天气或活动**：先看工具返回的采集时间、有效期、来源与提示。插件会依次尝试内容仓、已校验缓存和公开快照；全部网络来源失败且无缓存时才使用随包示例，过期内容会明确标记。恢复网络后重新发起旅行即可，不用手改 JSON。
 - **自定义地址失效**：检查 `packUrl` 是否为可访问的 HTTPS 每日包或索引；清除该自定义地址可恢复默认来源。显式地址失败不会悄悄换成其他内容。
 - **PNG 小人不被接受**：使用带透明通道、宽高不超过 1024 像素的 PNG。设置页限制 512 KB；白底 JPG 改扩展名不算透明 PNG。
 - **小人或二维码设置不对**：在插件设置页修改后点“保存设置”；“恢复默认 V046”会清除自定义图片。工具里明确选择的新小人也会保留，不会在下一次旅行被默认值顶掉。
@@ -213,11 +264,13 @@ npm install
 node scripts/build-day-pack.js
 node scripts/validate-pack.js
 node scripts/test-default-source.mjs
+WHALE_TRAVEL_PUBLIC_TEST=1 node scripts/test-default-source.mjs
 npm run postcard
-npm run postcard -- --qr
+npm run postcard -- --style postmark
+npm run postcard -- --style midnight --qr
 ```
 
-`VALIDATION_LOG.md` 记录真实执行结果、纠错和边界。素材来源、许可证与站位见 `assets/PROVENANCE.md`、`content/share-scenes.json` 和 `content/share-scenes-lineage.json`。
+`VALIDATION_LOG.md` 记录真实执行结果、纠错和边界。随包兼容素材的来源、许可证与站位见 `assets/PROVENANCE.md`、`content/share-scenes.json` 和 `content/share-scenes-lineage.json`；动态公开日记与 CG 以[独立内容仓](https://github.com/OldManWalk/dsh-whale-town-content)的 README、PROVENANCE、清单和哈希为准。
 
 ## 真实入口
 

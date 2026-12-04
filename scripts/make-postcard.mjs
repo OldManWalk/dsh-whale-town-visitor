@@ -8,6 +8,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pack = JSON.parse(await readFile(path.join(root, 'examples', 'day-pack.json'), 'utf8'))
 const characters = JSON.parse(await readFile(path.join(root, 'content', 'characters.json'), 'utf8'))
 const character = characters.find(item => item.id === 'V046')
+const styleIndex = process.argv.indexOf('--style')
+const cardStyle = styleIndex >= 0 ? process.argv[styleIndex + 1] : 'scenic'
+const sceneIndex = process.argv.indexOf('--scene')
+const sceneId = sceneIndex >= 0 ? process.argv[sceneIndex + 1] : undefined
 const tour = createTour(pack, {
   characterName: '小洄',
   personality: '温柔、好奇，喜欢观察植物和记录旅途',
@@ -16,6 +20,8 @@ const tour = createTour(pack, {
 })
 const postcard = await createPostcard(pack, tour, {
   outDir: path.join(root, 'examples'),
+  cardStyle,
+  sceneId,
   includeQRCodes: process.argv.includes('--qr'),
 })
 const output = path.join(root, 'examples', 'postcard.svg')

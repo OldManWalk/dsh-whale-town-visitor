@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFile, stat } from 'node:fs/promises'
+import {mkdir, readFile, rename, stat, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -229,8 +229,8 @@ function validateV2(pack, npcIds) {
       }
     }
     if (scene.season !== 'any' && !['spring', 'summer', 'autumn', 'winter'].includes(scene.season)) throw new Error(`CG 季节无效：${scene.id}`)
-    if (scene.period !== 'any' && !['dawn', 'morning', 'day', 'late_day', 'dusk', 'night'].includes(scene.period)) throw new Error(`CG 时段无效：${scene.id}`)
-    if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(scene.sky)) {
+    if (scene.period !== 'any' && !['dawn', 'morning', 'noon', 'day', 'afternoon', 'late_day', 'dusk', 'evening', 'night'].includes(scene.period)) throw new Error(`CG 时段无效：${scene.id}`)
+    if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(scene.sky)) {
       throw new Error(`CG 天气无效：${scene.id}`)
     }
   }
@@ -292,12 +292,12 @@ export function packDigest(pack) {
   return createHash('sha256').update(JSON.stringify(pack)).digest('hex')
 }
 
-export function latestPointer(pack) {
+export function latestPointer(pack, serialized = JSON.stringify(pack)) {
   return {
     schemaVersion: 'town-day-latest.v1',
     date: pack.date,
     path: 'today.json',
-    sha256: packDigest(pack),
+    sha256: createHash('sha256').update(serialized).digest('hex'),
     generatedAt: pack.generatedAt,
     validUntil: pack.validUntil,
   }
@@ -309,7 +309,7 @@ function resolveReference(source, reference) {
   return path.resolve(path.dirname(source), reference)
 }
 
-async function readHttpJson(url, timeoutMs, maxBytes, signal) {
+async function readHttpBytes(url, timeoutMs, maxBytes, signal) {
   const controller = new AbortController()
   const abort = () => controller.abort(signal?.reason)
   if (signal?.aborted) abort()
@@ -332,33 +332,68 @@ async function readHttpJson(url, timeoutMs, maxBytes, signal) {
       }
       chunks.push(value)
     }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    return Buffer.concat(chunks)
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', abort)
   }
 }
 
-export async function readJson(source, {timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, signal} = {}) {
+async function readJsonDocument(source, {timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, signal} = {}) {
   if (typeof source !== 'string' || !source) throw new Error('需要内容包路径或 HTTPS 地址。')
-  if (/^https:\/\//.test(source)) return readHttpJson(source, timeoutMs, maxBytes, signal)
-  if (/^http:\/\//.test(source)) throw new Error('只允许 HTTPS 内容源。')
-  const filename = source.startsWith('file:') ? fileURLToPath(source) : source
-  if ((await stat(filename)).size > maxBytes) throw new Error('内容包超过大小限制。')
-  return JSON.parse(await readFile(filename, 'utf8'))
+  let bytes
+  if (/^https:\/\//.test(source)) bytes = await readHttpBytes(source, timeoutMs, maxBytes, signal)
+  else {
+    if (/^http:\/\//.test(source)) throw new Error('只允许 HTTPS 内容源。')
+    const filename = source.startsWith('file:') ? fileURLToPath(source) : source
+    if ((await stat(filename)).size > maxBytes) throw new Error('内容包超过大小限制。')
+    bytes = await readFile(filename)
+  }
+  return {value: JSON.parse(bytes.toString('utf8')), bytes}
+}
+
+export async function readJson(source, options = {}) {
+  return (await readJsonDocument(source, options)).value
 }
 
 export async function readDayPack(source, options = {}) {
-  const value = await readJson(source, options)
+  const document = await readJsonDocument(source, options)
+  const value = document.value
   if (value.schemaVersion === 'town-day-latest.v1') {
     if (!/^[a-f0-9]{64}$/.test(value.sha256 || '') || !value.path) throw new Error('每日索引无效。')
-    const pack = await readJson(resolveReference(source, value.path), options)
-    if (packDigest(pack) !== value.sha256) throw new Error('每日内容包哈希不匹配。')
+    const packDocument = await readJsonDocument(resolveReference(source, value.path), options)
+    const pack = packDocument.value
+    const actualHash = createHash('sha256').update(packDocument.bytes).digest('hex')
+    if (actualHash !== value.sha256) throw new Error('每日内容包原始字节哈希不匹配。')
+    if (value.date !== pack.date || value.validUntil !== pack.validUntil || value.generatedAt !== pack.generatedAt) {
+      throw new Error('每日索引与内容包的日期、生成时间或有效期不一致。')
+    }
     validateDayPack(pack)
     return pack
   }
   validateDayPack(value)
   return value
+}
+
+export async function readDayPackWithCache(source, {cacheDir, ...options} = {}) {
+  if (!/^https:\/\//.test(source) || !cacheDir) return {pack: await readDayPack(source, options), cacheUsed: false}
+  try {
+    const pack = await readDayPack(source, options)
+    await mkdir(cacheDir, {recursive: true})
+    const temporary = path.join(cacheDir, `day-pack.${process.pid}.tmp`)
+    await writeFile(temporary, JSON.stringify({source, pack}))
+    await rename(temporary, path.join(cacheDir, 'day-pack.json'))
+    return {pack, cacheUsed: false}
+  } catch (error) {
+    try {
+      const cached = JSON.parse(await readFile(path.join(cacheDir, 'day-pack.json'), 'utf8'))
+      if (cached.source !== source) throw new Error('缓存来源不一致。')
+      validateDayPack(cached.pack)
+      return {pack: cached.pack, cacheUsed: true, cacheError: error}
+    } catch {
+      throw error
+    }
+  }
 }
 
 export function dayPackFreshness(pack, now = Date.now()) {

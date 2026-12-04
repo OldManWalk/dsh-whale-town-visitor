@@ -1,7 +1,9 @@
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import z from '@deepseek-ai/schemastery'
-import {dayPackFreshness, readDayPack, readPublicDayPack} from './day-pack.js'
+import {dayPackFreshness, readDayPackWithCache, readPublicDayPack, validateDayPack} from './day-pack.js'
+import {readPublicDiary} from './diary.js'
+import {mergePackWithManifest, readCgManifest} from './cg-library.js'
 import {createTour, createTourOptions, visitChoices} from './tour.js'
 import {registerVisitInvitations} from './ambient.js'
 import {createPostcard, postcardSceneChoices, postcardNpcChoices} from './postcard.js'
@@ -13,6 +15,7 @@ export const Config = z.object({
   ambient: z.boolean().default(true).volatile(),
   visitProbability: z.number().min(0).max(1).default(0.2).volatile(),
   includeQRCodes: z.boolean().default(false).volatile(),
+  cardStyle: z.string().pattern(/^(dsh|scenic|postmark|midnight)$/).default('dsh').volatile(),
   characterId: z.string().pattern(/^V(003|008|013|018|027|033|039|046|051|056|064|072|078|083|094|098|103|108|112|121)$/).default('V046').volatile(),
   customCharacterData: z.string().max(700000).default('').volatile(),
 })
@@ -43,58 +46,119 @@ function tourOptions(args, character) {
     choiceReason: args.choiceReason,
     personality: args.personality,
     storyText: args.storyText,
+    sceneId: args.sceneId,
+    location: args.location,
   }
 }
 
-export const DEFAULT_PACK_URL = 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/main/docs/latest.json'
+export const DEFAULT_PACK_URL = 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/latest.json'
+export const DEFAULT_DIARY_URL = new URL('diary.json', DEFAULT_PACK_URL).href
+export const DEFAULT_CG_MANIFEST_URL = new URL('cg-manifest.json', DEFAULT_PACK_URL).href
 export const DEFAULT_PUBLIC_STATE_URL = 'https://toy.oldmanwalk.top/api/toy/public-state'
 
+function companionSource(source, name, override) {
+  if (override) return override
+  return /^https:\/\//.test(source || '') ? new URL(name, source).href : ''
+}
+
 export function apply(ctx, baseConfig = {}) {
-  const fallbackPack = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'day-pack.json')
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const fallbackPack = path.join(root, 'examples', 'day-pack.json')
+  const cacheDir = baseConfig.contentCacheDir || path.join(root, 'runtime', 'content-cache')
   const configuredSource = baseConfig.packUrl || process.env.WHALE_TOWN_PACK_URL
+
+  async function enrich(pack, source, contentSource, notices, exec) {
+    const options = {signal: exec?.signal, cacheDir}
+    const manifestSource = pack.schemaVersion === 'town-day-pack.v2'
+      ? companionSource(source, 'cg-manifest.json', baseConfig.cgManifestUrl || (source === DEFAULT_PACK_URL ? DEFAULT_CG_MANIFEST_URL : ''))
+      : ''
+    const diarySource = pack.schemaVersion === 'town-day-pack.v2'
+      ? companionSource(source, 'diary.json', baseConfig.diaryUrl || (source === DEFAULT_PACK_URL ? DEFAULT_DIARY_URL : ''))
+      : ''
+    let merged = pack
+    let diary = null
+    let cgManifest = null
+    if (manifestSource) {
+      try {
+        const result = await readCgManifest(manifestSource, options)
+        const candidate = mergePackWithManifest(pack, result.manifest)
+        validateDayPack(candidate)
+        merged = candidate
+        cgManifest = result.manifest
+        contentSource = result.source === 'manifest-cache' ? `${contentSource}+cg-cache` : contentSource
+        notices.push(...result.notices)
+      } catch (error) {
+        notices.push(`CG 清单暂时不可用：${error.message}。本次仅使用每日包中已校验的场景；没有匹配画面时会明确提示。`)
+      }
+    }
+    if (diarySource) {
+      try {
+        const result = await readPublicDiary(diarySource, options)
+        diary = result.diary
+        if (result.cacheUsed) notices.push(`公开日记暂时不可更新：${result.cacheError.message}。正在展示上一次校验成功的日记，所属日期仍为 ${diary.date}。`)
+      } catch (error) {
+        notices.push(`公开日记暂时不可读：${error.message}。天气、活动与建设仍可查看，不会用旧日记冒充今天的故事。`)
+      }
+    }
+    return {
+      pack: merged,
+      diary,
+      contentSource,
+      notices,
+      sources: {pack: source, cgManifest: manifestSource || null, diary: diarySource || null},
+      cgGeneratedAt: cgManifest?.generatedAt || null,
+    }
+  }
+
   const load = async exec => {
-    const options = {signal: exec?.signal}
+    const options = {signal: exec?.signal, cacheDir}
     if (configuredSource) {
       try {
-        const pack = await readDayPack(configuredSource, options)
-        return {pack, contentSource: 'custom', notices: []}
+        const result = await readDayPackWithCache(configuredSource, options)
+        const notices = result.cacheUsed
+          ? [`指定内容源暂时不可读：${result.cacheError.message}。正在使用同一地址上一次校验成功的内容，并保留原有效期。`]
+          : []
+        return enrich(result.pack, configuredSource, result.cacheUsed ? 'custom-cache' : 'custom', notices, exec)
       } catch (error) {
         throw new Error(`无法读取指定的小镇内容：${error.message} 请检查 packUrl 与网络，或清除自定义地址恢复默认来源。`)
       }
     }
 
     let indexError
+    let lastKnown = null
     try {
-      const pack = await readDayPack(DEFAULT_PACK_URL, options)
-      if (dayPackFreshness(pack) === 'current-day') {
-        return {pack, contentSource: 'public-index', notices: []}
+      const result = await readDayPackWithCache(DEFAULT_PACK_URL, options)
+      if (dayPackFreshness(result.pack) === 'current-day') {
+        const notices = result.cacheUsed
+          ? [`公开内容仓暂时不可更新：${result.cacheError.message}。正在使用上一次校验成功且仍在有效期内的每日包。`]
+          : []
+        return enrich(result.pack, DEFAULT_PACK_URL, result.cacheUsed ? 'public-cache' : 'public-index', notices, exec)
       }
-      indexError = new Error(`每日包日期为 ${pack.date}，已过有效期`)
+      lastKnown = result
+      indexError = new Error(`每日包日期为 ${result.pack.date}，已过有效期 ${result.pack.validUntil}`)
     } catch (error) {
       indexError = error
     }
 
     try {
       const pack = await readPublicDayPack(DEFAULT_PUBLIC_STATE_URL, options)
-      return {
-        pack,
-        contentSource: 'public-state',
-        notices: dayPackFreshness(pack) === 'stale'
-          ? ['公开快照也已过有效期；可以查看本地故事素材，但不要把它当作今天的实况。']
-          : [],
-      }
+      return enrich(pack, DEFAULT_PUBLIC_STATE_URL, 'public-state', dayPackFreshness(pack) === 'stale'
+        ? ['公开快照也已过有效期；可以查看本地故事素材，但不要把它当作今天的实况。']
+        : [], exec)
     } catch (liveError) {
+      if (lastKnown) {
+        return enrich(lastKnown.pack, DEFAULT_PACK_URL, 'public-cache', [
+          `公开快照也不可用：${liveError.message}`,
+          '正在使用上一次校验成功的真实每日包；它已经过期，只能作为本地叙事素材，不能当作今天的实况。',
+        ], exec)
+      }
       try {
-        const pack = await readDayPack(fallbackPack, options)
-        return {
-          pack,
-          contentSource: 'bundled-example',
-          notices: [
-            `暂时无法更新小镇内容：${liveError.message}`,
-            `静态每日包也不可用：${indexError.message}`,
-            '正在使用随包示例。恢复网络后重试；示例过期时不会冒充今天的小镇实况。',
-          ],
-        }
+        const pack = await readDayPackWithCache(fallbackPack, options)
+        return enrich(pack.pack, fallbackPack, 'bundled-example', [
+          `暂时无法更新小镇内容：${liveError.message}`,
+          `静态每日包也不可用：${indexError.message}`,
+          '正在使用随包示例。恢复网络后重试；示例过期时不会冒充今天的小镇实况。',
+        ], exec)
       } catch (fallbackError) {
         throw new Error(`公开内容与随包示例都无法读取：${fallbackError.message} 请重新安装插件，或设置可用的 packUrl。`)
       }
@@ -111,10 +175,10 @@ export function apply(ctx, baseConfig = {}) {
     parameters: {type: 'object', properties: {}, additionalProperties: false},
     output: {
       ...objectOutput,
-      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}${value.notices.length ? `\n${value.notices.join('\n')}` : ''}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
+      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}${value.diary ? `\n\n最新公开日记（真实所属日期 ${value.diary.date}，不是今天的新故事）：\n《${value.diary.title}》\n${value.diary.summary}\n公开来源：${value.diary.sourceUrl}` : '\n\n今天没有已公开故事时保留空列表，不用旧日记补成新剧情。'}${value.notices.length ? `\n${value.notices.join('\n')}` : ''}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
     },
     async execute(_args, exec) {
-      const {pack, contentSource, notices} = await load(exec)
+      const {pack, diary, contentSource, notices, sources, cgGeneratedAt} = await load(exec)
       return {
         date: pack.date,
         generatedAt: pack.generatedAt,
@@ -126,6 +190,9 @@ export function apply(ctx, baseConfig = {}) {
         visitReasons: visitChoices(pack),
         environment: pack.environment || {},
         contentSource,
+        sources,
+        cgGeneratedAt,
+        diary,
         notices,
         town: pack.town,
       }
@@ -141,8 +208,8 @@ export function apply(ctx, baseConfig = {}) {
       render: (_args, value) => [{type: 'text', text: `公开 CG 共 ${value.scenes.length} 张：\n${value.scenes.map(scene => `- ${scene.id}｜${scene.location}｜${scene.season}｜${scene.period}｜${scene.sky}`).join('\n')}\n\n镇民编号：${value.characters.map(item => item.id).join(', ')}\nNPC：${value.npcs.map(item => `${item.id}(${item.name})`).join(', ')}\n\n由用户自己的 DSH 决定故事、角色和相遇；插件只负责合成。`}],
     },
     async execute(_args, exec) {
-      const {pack} = await load(exec)
-      return {scenes: postcardSceneChoices(pack), characters: characterChoices(), npcs: postcardNpcChoices(), stories: pack.stories || []}
+      const {pack, sources, cgGeneratedAt, notices} = await load(exec)
+      return {scenes: postcardSceneChoices(pack), characters: characterChoices(), npcs: postcardNpcChoices(), stories: pack.stories || [], sources, cgGeneratedAt, notices}
     },
   })
 
@@ -164,12 +231,14 @@ export function apply(ctx, baseConfig = {}) {
           ...tourOptions(args, character),
           contentSource: content.contentSource,
           notices: content.notices,
+          diary: content.diary,
         })
       }
       return createTour(content.pack, {
         ...tourOptions(args, character),
         contentSource: content.contentSource,
         notices: content.notices,
+        diary: content.diary,
         sceneChoices: postcardSceneChoices(content.pack),
       })
     },
@@ -177,17 +246,24 @@ export function apply(ctx, baseConfig = {}) {
 
   ctx.tools.register({
     name: 'whale_travel_postcard',
-    description: '把用户自定义角色的小人、公开 L1 CG、当日真实事实和旅行纪念合成为 PNG 与 SVG 明信片，可直接保存分享；二维码默认关闭，可在设置中开启。不代表 Godot 实机到场。',
+    description: '由安装用户的 DSH 担任美术指导：按本次故事选择 CG、画布、裁切焦点、人物脚点与大小、NPC 构图和强调色，插件负责安全融合为 PNG 与 SVG。缺省值只是兜底，不应每次机械沿用；二维码默认关闭。不代表 Godot 实机到场。',
     parameters: {
       type: 'object',
       properties: {
         ...travelProperties,
         sceneId: {type: 'string', description: '由用户 DSH 按自己的故事直接选择公开 CG 场景 ID；留空则按 location 与公开天气匹配'},
-        location: {type: 'string', enum: ['花圃', '晚风舞台', '林口', '田地', '海边'], description: '没有指定 sceneId 时使用的地点'},
+        location: {type: 'string', enum: ['花圃', '晚风舞台', '林口', '田地', '米妮农场', '海边', '沙滩', '钓鱼台', '工地', '工地小路'], description: '没有指定 sceneId 时使用的地点'},
         npcId: {type: 'string', enum: ['none', 'whale', 'claude', 'xiaomai', 'gpt', 'kimi', 'doubao', 'dounai', 'xiaoke', 'xiaoqian'], description: '由用户 DSH 决定这段故事是否与 NPC 相遇；普通旅行用 none'},
         memoryLine: {type: 'string', description: '用户 DSH 按角色和故事写的一句短句，不超过 24 字；留空使用地点句子'},
         keepsakeName: {type: 'string', description: '用户 DSH 为这次故事命名的旅行纪念；留空使用地点默认纪念'},
         includeQRCodes: {type: 'boolean', description: '是否带 Toy 与直播间二维码，默认 false；用户明确需要推广入口时设为 true'},
+        cardStyle: {type: 'string', enum: ['scenic', 'postmark', 'midnight'], description: '由大肥鱼按本次故事选择画布；不提供时才使用 Desktop 偏好或通用兜底'},
+        sceneFocus: {type: 'string', enum: ['xMinYMin', 'xMidYMin', 'xMaxYMin', 'xMinYMid', 'xMidYMid', 'xMaxYMid', 'xMinYMax', 'xMidYMax', 'xMaxYMax'], description: 'DSH 按 CG 主体构图选择的裁切焦点'},
+        characterScale: {type: 'number', minimum: 3, maximum: 8, description: 'DSH 决定的镇民像素倍数，默认兜底 5'},
+        characterFoot: {type: 'array', items: {type: 'number', minimum: 0, maximum: 1}, minItems: 2, maxItems: 2, description: 'DSH 自定义镇民脚点，相对场景宽高的归一化坐标'},
+        npcScale: {type: 'number', minimum: 0.6, maximum: 1.6, description: '相遇叙事中 DSH 决定的 NPC 立绘比例，默认 1'},
+        npcFoot: {type: 'array', items: {type: 'number', minimum: 0, maximum: 1}, minItems: 2, maxItems: 2, description: 'DSH 自定义 NPC 脚点，相对场景宽高的归一化坐标'},
+        accentColor: {type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'DSH 按故事与画面选择的强调色，#RRGGBB'},
       },
       additionalProperties: false,
     },
@@ -204,12 +280,23 @@ export function apply(ctx, baseConfig = {}) {
         ...tourOptions(args, character),
         contentSource: content.contentSource,
         notices: content.notices,
+        diary: content.diary,
         sceneChoices: postcardSceneChoices(content.pack),
       })
-      return createPostcard(content.pack, tour, {
+      const preferredStyle = ['scenic', 'postmark', 'midnight'].includes(baseConfig.cardStyle) ? baseConfig.cardStyle : null
+      const cardStyle = args.cardStyle ?? preferredStyle ?? 'scenic'
+      const postcard = await createPostcard(content.pack, tour, {
         signal: exec?.signal,
         outDir: baseConfig.postcardDir,
         includeQRCodes: args.includeQRCodes ?? baseConfig.includeQRCodes ?? false,
+        cardStyle,
+        styleSource: args.cardStyle ? 'agent' : preferredStyle ? 'preference' : 'fallback',
+        sceneFocus: args.sceneFocus,
+        characterScale: args.characterScale,
+        characterFoot: args.characterFoot,
+        npcScale: args.npcScale,
+        npcFoot: args.npcFoot,
+        accentColor: args.accentColor,
         sceneId: args.sceneId,
         location: args.location,
         npcId: args.npcId,
@@ -218,7 +305,9 @@ export function apply(ctx, baseConfig = {}) {
         keepsakeName: args.keepsakeName,
         customCharacterPath: baseConfig.customCharacterPath,
         customCharacterData: baseConfig.customCharacterData,
+        cacheDir,
       })
+      return {...postcard, sources: content.sources, cgGeneratedAt: content.cgGeneratedAt, publicDiary: content.diary}
     },
   })
 }

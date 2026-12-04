@@ -1,5 +1,59 @@
 # 验证记录
 
+## 2026-12-04 · 独立公开内容仓与 CG 条件匹配
+
+### 已实测
+
+- 开始基线为公开 `main` / `aa5c9b7`；没有使用 Windows 旧 v0.1 副本覆盖。独立内容仓实际读取到 `ee10a588dbb6dc66d9996f626df88b07858ed9d8`。
+- 切换默认地址前，先用现有工具显式读取 `https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/latest.json`。实际内容为 `town-day-pack.v2`、日期 `2026-12-04`、`worldRevision=29763`、有效期至 `2026-12-05T00:00:00+08:00`、6 条公开事实、空 `stories` / `npcMoments`、18 张 CG。
+- `latest.json` 指向的 `today.json` 原始字节 SHA-256 为 `339af4ea34ef6c06e4dd38e550226819a0bf54d2b9b9b56538792eaf9aef01ec`，与索引一致。插件已改为直接哈希原始响应字节，并核对索引与包的日期、生成时间和有效期；回归用例证明只改变空白也会触发哈希错误。
+- 公开日记独立读取为 `2026-12-03`《【小镇日记26.12.03】散步图少了一个小圈》，来源为 `https://www.bilibili.com/video/BV1A1k1ztExD/`。没有改写为 12 月 4 日故事，也没有把旧日记塞进空 `stories`。
+- 从内容仓实际取得 18 张 PNG，逐张计算 SHA-256，全部符合 `cg-manifest.json`。清单保留原始 `cloudy` 等描述符，插件在匹配时与 `overcast` 做等价归一；脚点和前景安全区进入 DSH 选图上下文。
+- 首次显式出图暴露“v2 无 routes、无 stories 时明信片崩溃”及清单 `cloudy` 被拒绝两个问题，均已修复并重跑。不是只保留最后一次成功。
+- `beach-clear` 定向回归：晴朗夏晨显式与故事关联均可选中；晴朗夏夜的普通选择、显式 `sceneId`、故事 `sceneIds` 三条路径全部回退 `shore-walk-quiet`。晴朗冬夜晚风舞台选择 `stage-west-winter-night`；阴天和天气观测不可用时，普通与显式路径都回退 `stage-west-quiet`。
+- 同编号清单覆盖测试确认新 URL、原始描述符和 SHA-256 优先于旧包；错误 CG 哈希明确拒绝。没有匹配图时优先同地点中性近景，连中性图也没有会明确报错。
+- `WHALE_TRAVEL_PUBLIC_TEST=1 WHALE_TRAVEL_VALIDATION_DIR=$PWD/runtime/final-validation npm test` 共 18 组通过，覆盖默认公网 v2、日记、18 CG、Raw PNG、三种选图路径、原始字节哈希、旧内容过期、断网缓存、错误哈希、角色持久化、自定义 PNG、二维码、三种版式、隐私和回退。
+- 真实公网生成 PNG 后模拟断网，使用同一地址的已校验每日包、日记、ETag 清单和磁盘 PNG 再次生成成功。PNG 磁盘缓存按哈希命名，最多 30 张或 200 MB，清理最久未使用项；每日包与日记只保留当前缓存文件。
+- 默认地址验收通过后才切换为独立内容仓。随后重新 `npm pack`，在全新的 `runtime/dsh-final-home/profiles/web` 安装 tarball；未设置 `packUrl`，从已安装源码执行 4 个工具，实际返回 `contentSource=public-index`、v2、`worldRevision=29763`、6 条事实、18 CG、日记 `2026-12-03`，提示列表为空并成功生成 PNG。
+- 切换前也已在另一个全新 `runtime/dsh-explicit-home/profiles/web` 安装候选 tarball，从已安装插件显式读取新入口并出图，排除只在源码目录运行。
+- `npm run build:day` 与 `npm run validate:pack` 通过。旧 visitor 每日包构建也改用实际写入的格式化字节生成索引哈希，避免新校验让旧构建自洽性失效。
+
+### 明信片视觉验收
+
+以下均为实际生成后逐张打开检查，不是只检查文件存在：
+
+- 默认全新 profile 公网阴天林口：`runtime/dsh-final-validation/2026-12-04-forest-winter-overcast-小洄-V046-scenic.png`。
+- 显式公网海边：`runtime/final-validation/public-explicit/2026-12-04-shore-walk-quiet-小洄-V046-scenic.png`。
+- 断网缓存海边：`runtime/final-validation/public-explicit/2026-12-04-shore-walk-quiet-小洄离线-V046-scenic.png`。
+- 晴朗冬夜舞台：`runtime/final-validation/2026-12-04-stage-west-winter-night-小洄-V046-scenic.png`。
+- 雨天暮色：`runtime/final-validation/2026-12-04-stage-west-dusk-rain-小洄-V108-scenic.png`。
+- 自定义夜色相遇：`runtime/final-validation/2026-12-04-stage-west-quiet-小洄-V046-midnight-xiaomai-0793a539.png`。
+
+人物脚点、主体、NPC 立绘、文字、纪念戳和边界未见相互遮挡；公网与离线缓存使用同一哈希 CG。雨天和冬夜天气文字与画面一致，中性近景没有冒充具体天气。
+
+### 隔离候选与尚未验证
+
+- 本轮 N100 的 DNS 对 `raw.githubusercontent.com` 只返回不可达 IPv6。公网验收通过运行目录内的 IPv4 测试适配器执行真实 HTTPS 请求，另有 `curl --resolve` HTTP 200 与 Git 克隆哈希核对；没有改系统 DNS、ECS 或 CDN。普通 IPv4/双栈用户环境不需要此适配器，但 Windows Desktop 网络仍待原生复核。
+- 当前提交候选包含此前三套明信片版式；公开 v0.4.0 之后的变化尚未另发标签。真实模型会话里的邀请到达和大肥鱼自主选择仍未端到端验收。
+- 旧 v1 随包 CG 只保留兼容回退；新默认 v2 已由远端清单优先。完整移除随包旧 CG 不在本轮切换默认源的必要范围内。
+- 内容仓的后续发布频率由游戏制作 DSH 与实际公开进展决定，不承诺固定三小时更新；本插件只保证下次读取时检查更新。
+
+### 本期明确不做
+
+- 不做弹幕入镇、实时联机、多鱼同场、直播投影、Godot 实机到场或真实 NPC 即时对话。
+- 不把用户本地旅行故事写入公开日记、小镇主线、积分、榜单、NPC 友爱度或正式存档。
+- 不上传模型 Key、自定义小人或聊天内容；不修改游戏基座、正式 DSH、Toy、ECS、OBS、官网、DNS、视频或正式直播。
+
+## 2026-12-04 · CG 名片三套版式本地候选
+
+- 新增 `scenic` 风景典藏、`postmark` 小镇邮戳、`midnight` 夜色电影三套 960×960 版式，均可通过 Desktop 默认设置或单次 `cardStyle` 选择。
+- 三套版式都保持角色进入公开 CG，不堆事实清单。5 倍像素尺度、中央裁切和 `ownerFoot` 仅为兜底；安装用户的 DSH 可自定义裁切、人物脚点、3–8 倍镇民比例、NPC 比例与强调色。NPC 仍只在相遇叙事中使用正式立绘。
+- 风景版按海边、花圃、舞台、林口和田地换用克制配色；邮戳版加入邮票、日期邮戳和左右分栏；夜色版使用深青与暖金，适合夜景和雨景。
+- 实际渲染并逐张查看海边普通、花圃普通、雨景、冬夜、NPC 相遇、自定义角色、二维码开关及最长短句。长句按可用宽度缩小字号，二维码分隔线收短，没有遮挡人物或右侧装饰。
+- 自定义融合样张实际改变为右侧裁切、镇民左侧 6 倍脚点、NPC 右侧 0.8 倍脚点与粉金强调色，和默认构图同时保留；短指纹避免不同美术方案互相覆盖。对照位于 `runtime/fusion-final/`。
+- 三种风格的 PNG/SVG 示例均保留在 `examples/`。`npm test` 增加三套版式、长句和非法版式检查；完整结果以本次最终命令输出为准。
+- 本项是 v0.4.0 之后的本地视觉候选，未推送、未改公开版本号，也未修改游戏基座、ECS、Toy 或正式直播。
+
 ## 2026-12-04 · v0.4.0 自主参观与公开内容更新
 
 ### 已实测
