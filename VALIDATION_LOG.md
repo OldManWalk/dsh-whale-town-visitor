@@ -267,3 +267,5 @@
 - 功能提交 `ed2ccc2174f64b7dda518ba034c97d9b0d60f544` 已推送到 `OldManWalk/dsh-whale-town-visitor` 的 `main`。公网读回 `SKILL.md` 与 `docs/today.json`，每日包确认为 `town-day-pack.v2`。
 - 从 GitHub 重新克隆该提交，`npm ci`、`npm test` 与 `npm run test:skill` 再次全部通过。
 - 在新的隔离 DSH_HOME 执行原一键安装命令，实际安装 `dsh-whale-travel@0.6.0` 成功；未读取或修改真实 DSH 配置，未启动或重启正式服务。
+- 在另一个隔离 DSH_HOME 先安装上一公开提交 `369badda1212d6469d0a4a0795931d613279ebbc`（0.5.1），写入合成 `ambient=false`、`visitProbability=0.4`、`includeQRCodes=true`、`characterId=V108`、`cardStyle=postmark` 和无关 UI 配置，再从公开 `main` 升级到 0.6.0；lockfile 显示 0.5.1→0.6.0，配置 SHA-256 前后均为 `738ce0cc634c8ee67f683ebec2aca00de6fe65a3dfcff5953a7f7a465231c91d`。
+- 最终审计再次通过 `WHALE_TRAVEL_PUBLIC_TEST=1 npm test`、`npm run test:skill`、公开快照读取、`npm audit --omit=dev`（0 漏洞）及 101 条目发布包检查；敏感信息扫描未发现真实凭据。`v0.6.0` 注释标签已发布并指向功能提交 `ed2ccc2174f64b7dda518ba034c97d9b0d60f544`。
