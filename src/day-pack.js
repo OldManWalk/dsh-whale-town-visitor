@@ -122,16 +122,16 @@ function updateFact(town, revision) {
   return {id: `update:${revision}`, kind: 'update', text: `最近的小镇故事是《${title}》。`, sourceId: `story:${revision}`}
 }
 
-export function buildDayPack(snapshot, {npcs, routes, scenes = {}} = {}) {
+export function buildDayPack(snapshot, {npcs, scenes = {}} = {}) {
   if (!snapshot || typeof snapshot !== 'object' || !snapshot.town) throw new Error('需要公开的小镇快照。')
-  if (!Array.isArray(npcs) || !Array.isArray(routes)) throw new Error('需要公开 NPC 与路线内容。')
+  if (!Array.isArray(npcs)) throw new Error('需要公开 NPC 内容。')
   const town = snapshot.town
   const generatedMs = sourceMs(snapshot)
   const revision = Number.isInteger(snapshot.revision) ? snapshot.revision : (town.revision_source || 0)
   const facts = [weatherFact(town, revision), eventFact(town, revision), projectFact(town, revision), sceneryFact(town, revision), updateFact(town, revision)]
     .filter(Boolean).slice(0, 8)
   const pack = {
-    schemaVersion: 'town-day-pack.v1',
+    schemaVersion: 'town-day-pack.v2',
     date: dateKey(generatedMs),
     generatedAt: iso(generatedMs),
     validUntil: iso(nextCnMidnight(generatedMs)),
@@ -147,18 +147,30 @@ export function buildDayPack(snapshot, {npcs, routes, scenes = {}} = {}) {
       id: cleanText(npc.id, 40), name: cleanText(npc.name, 40), location: cleanText(npc.location, 60),
       interest: cleanText(npc.interest, 120), story: cleanText(npc.story, 300),
     })),
-    routes: routes.map(route => ({
-      id: cleanText(route.id, 40), title: cleanText(route.title, 80), summary: cleanText(route.summary, 200),
-      stops: route.stops.map(stop => ({
-        location: cleanText(stop.location, 60), title: cleanText(stop.title, 100),
-        action: cleanText(stop.action, 240), ...(stop.npcId ? {npcId: cleanText(stop.npcId, 40)} : {}),
-        ...(scenes[stop.location] ? {scene: {
-          file: cleanText(scenes[stop.location].file, 160),
-          alt: cleanText(scenes[stop.location].alt, 120),
-          sha256: cleanText(scenes[stop.location].sha256, 64),
-        }} : {}),
-      })),
-    })),
+    stories: [],
+    npcMoments: [],
+    scenes: Object.entries(scenes).map(([location, scene]) => {
+      const file = cleanText(scene.file, 120)
+      const id = file.replace(/\.[a-f0-9]{10}\.webp$/, '')
+      if (!id || id === file) throw new Error(`公开 CG 文件名不符合 v2 规范：${file}`)
+      return {
+        id,
+        file,
+        alt: cleanText(scene.alt, 120),
+        sha256: cleanText(scene.sha256, 64),
+        mime: 'image/webp',
+        width: 480,
+        height: 270,
+        location,
+        season: 'any',
+        period: 'any',
+        sky: 'any',
+        neutral: true,
+        ownerFoot: [0.5, 0.85],
+        npcFoot: [0.65, 0.85],
+        storyIds: [],
+      }
+    }),
   }
   validateDayPack(pack)
   return pack
@@ -249,7 +261,7 @@ function validateV2(pack, npcIds) {
 export function validateDayPack(pack) {
   if (!pack || typeof pack !== 'object') throw new Error('内容包不是对象。')
   scanForbidden(pack)
-  if (!['town-day-pack.v1', 'town-day-pack.v2'].includes(pack.schemaVersion)) throw new Error('内容包版本不正确。')
+  if (pack.schemaVersion !== 'town-day-pack.v2') throw new Error('内容包版本不正确，只支持 town-day-pack.v2。')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pack.date || '')) throw new Error('内容包日期不正确。')
   const generated = Date.parse(pack.generatedAt)
   const validUntil = Date.parse(pack.validUntil)
@@ -270,9 +282,7 @@ export function validateDayPack(pack) {
     if (!/^https:\/\//.test(pack.town?.[key] || '')) throw new Error(`入口 ${key} 必须是 HTTPS。`)
   }
   if (!Array.isArray(pack.facts) || pack.facts.length === 0) throw new Error('内容包没有可讲述的真实事实。')
-  if (!Array.isArray(pack.npcs) || (pack.schemaVersion === 'town-day-pack.v1' && (!Array.isArray(pack.routes) || pack.routes.length === 0))) {
-    throw new Error('NPC 或路线缺失。')
-  }
+  if (!Array.isArray(pack.npcs)) throw new Error('NPC 缺失。')
   const npcIds = uniqueById(pack.npcs, 'NPC')
   const routeIds = new Set()
   for (const route of pack.routes || []) {
@@ -288,7 +298,7 @@ export function validateDayPack(pack) {
       }
     }
   }
-  if (pack.schemaVersion === 'town-day-pack.v2') validateV2(pack, npcIds)
+  validateV2(pack, npcIds)
   return true
 }
 
@@ -407,10 +417,9 @@ export function dayPackFreshness(pack, now = Date.now()) {
 export async function readPublicDayPack(source, options = {}) {
   const snapshot = await readJson(source, options)
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-  const [npcs, routes, scenes] = await Promise.all([
+  const [npcs, scenes] = await Promise.all([
     readJson(path.join(root, 'content', 'npcs.json')),
-    readJson(path.join(root, 'content', 'routes.json')),
     readJson(path.join(root, 'content', 'scenes.json')),
   ])
-  return buildDayPack(snapshot, {npcs, routes, scenes})
+  return buildDayPack(snapshot, {npcs, scenes})
 }

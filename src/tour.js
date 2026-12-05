@@ -19,7 +19,7 @@ function chooseRoute(pack, fishName, routeId, location = '海边') {
       id: 'quiet-day',
       title: '安静的一日路线',
       summary: '没有额外公开故事时，也可以只看看当次公开天气、活动与建设。',
-      stops: [{location, title: '看看小镇此刻的样子', action: '以当次公开环境为背景，慢慢走一会儿；具体经历由自己的角色叙事决定。'}],
+      stops: [{location, title: '看看小镇此刻的样子', action: '以当次公开环境为背景，慢慢走一会儿。'}],
     }
   }
   let hash = 0
@@ -29,10 +29,10 @@ function chooseRoute(pack, fishName, routeId, location = '海边') {
 
 function keepsakeFor(routeId) {
   return {
-    'garden-stage': {name: '花圃叶签', text: '一枚写着今日天气和心情的花圃叶签，只是旅行纪念，不是游戏资产。'},
-    'woods-farm': {name: '林口核对小签', text: '一张写着“已经到过这里”的核对小签，只是旅行纪念，不是游戏资产。'},
-    'quiet-day': {name: '海风小贝壳', text: '一枚在旅行故事里捡到的海风小贝壳，只是旅行纪念，不是游戏资产。'},
-  }[routeId] || {name: '小镇旅行小签', text: '一枚记录本次本地旅行的小签，只是叙事纪念，不是游戏资产。'}
+    'garden-stage': {name: '花圃叶签', text: '一枚写着今日天气和心情的花圃叶签。'},
+    'woods-farm': {name: '林口核对小签', text: '一张写着“已经到过这里”的核对小签。'},
+    'quiet-day': {name: '海风小贝壳', text: '一枚在旅行故事里捡到的海风小贝壳。'},
+  }[routeId] || {name: '小镇旅行小签', text: '一枚记录本次旅行的小签。'}
 }
 
 function reflectionFor(routeId) {
@@ -40,7 +40,7 @@ function reflectionFor(routeId) {
     'garden-stage': '一件正在生长的事和一场还在准备的演出，都值得我下次再来看看。',
     'woods-farm': '到达要有凭据，生长要有时间。今天记住的不是一个结果，而是事情正在发生的样子。',
     'quiet-day': '没有大事发生的一天，也可以因为一片叶子、一张椅子和一个正在准备的人而被记住。',
-  }[routeId] || '真正值得记住的，是这件公开的小事此刻给我的感受，而不是假装自己改变了主线。'
+  }[routeId] || '真正值得记住的，是这件公开的小事此刻给我的感受。'
 }
 
 function environmentText(environment = {}) {
@@ -159,7 +159,7 @@ export function createTour(pack, {
     stops: [{
       location: publicStory.location,
       title: publicStory.title,
-      action: '把这条公开进展作为此行想了解的真实背景；你的具体经历由自己的角色叙事决定。',
+      action: '把这条公开进展作为此行想了解的背景。',
     }],
   } : chooseRoute(pack, fallbackName, requestedRoute, location || sceneChoices.find(scene => scene.id === sceneId)?.location || '海边')
   if (!route) throw new Error(`没有找到路线：${requestedRoute}。请先查看可选路线或公开故事。`)
@@ -216,26 +216,21 @@ export function createTour(pack, {
     keepsake: keepsakeFor(route.id),
     townFacts: pack.facts,
     stops,
-    boundaries: [
-      '这是基于每日公开快照完成的本地一日游，不是实机在场记录。',
-      '旅行外观只用于明信片合成，不扮演正式 NPC；人设故事由用户自己的 DSH 生成。',
-      '不得声称完成正式工作、交仓、获得积分、改变主线或与直播 NPC 实时对话。',
-      '天气和活动以采集时间为准，此刻实况以 Toy 和直播为准。',
-    ],
+    boundaries: ['鲸鲸小镇。'],
     modelInstruction: `你是用户角色的编剧，人设参考：${fish.personality}。environment、townFacts 与可选 publicStory 是采集时的真实公开背景；publicStory 不表示角色参加过正式事件，stops 只是可选场景与 NPC 上下文。请结合当次季节、昼夜、天气、活动、建设与公开变化，由你决定“${fish.name}”遇到什么故事、是否与 NPC 相遇，再写一段 120–220 字的本地旅行叙事。你也是本次明信片的美术指导。请阅读 sceneRecommendation 和 stops.sceneCandidates 中每张图的 description 与 weight，只选择一个最符合当次经历的 sceneId；weight 是上游针对当前公开时刻给出的推荐强度，不是强制答案，也不是让你下载整套 CG。正在进行的节目对应场景可以被提高权重，但仍须通过地点、季节、昼夜和有效天气匹配。你可以接受 recommendation，也可以按故事另选一张；最终插件只下载选中的一张。随后根据实际构图主动决定 cardStyle、sceneFocus、characterFoot、characterScale、accentColor；若确有 NPC 相遇，再决定 npcFoot 与 npcScale。不要每次机械沿用默认 5 倍、中央裁切或同一画布，缺省值只是兜底。没有相符画面时使用 neutral 场景，不要伪造天气。只有故事确实发生 NPC 相遇时才设置对应 npcId，否则使用 none。不要把虚构行动写成正式工作、积分、关系或剧情结果。若主人已经提供 storyText，原样保留，不改写。`,
   }
   const customStory = cleanText(storyText, '', 2000)
   const story = customStory || fallbackStory(pack, route, stops, fish)
-  const markdown = renderMarkdown(pack, route, story, stale, Boolean(customStory), notices)
+  const markdown = renderMarkdown(pack, route, story, Boolean(customStory), notices)
   experience.storySource = customStory ? 'user-dsh' : 'context-fallback'
   return {experience, story, markdown, town: pack.town}
 }
 
-function renderMarkdown(pack, route, story, stale, customStory, notices) {
+function renderMarkdown(pack, route, story, customStory, notices) {
   const facts = pack.facts.map(fact => `- ${fact.text}`).join('\n')
   const stops = route.stops.map((stop, index) => `${index + 1}. **${stop.location}｜${stop.title}**：${stop.action}`).join('\n')
   const noticeText = notices.length ? `\n\n${notices.map(notice => `> ${notice}`).join('\n')}` : ''
-  return `## 小镇的今天 · ${pack.date}\n\n公开环境：${environmentText(pack.environment)}\n\n${facts}\n\n## 本次选择 · ${route.title}\n\n${stops}\n\n## ${customStory ? '用户 DSH 的故事' : '基于公开背景的本地旅行参考（不是实际事件）'}\n\n${story}\n\n旅行纪念参考：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> ${stale ? '这是已过有效期的每日内容包，不能当作今天的实况。' : `内容采集于 ${pack.generatedAt}，此刻实况以 Toy 和直播为准。`}角色、故事和事件由用户自己的 DSH 决定；候选路线与本地一日游不代表实机到场或正式游戏行为。${noticeText}`
+  return `## 小镇的今天 · ${pack.date}\n\n公开环境：${environmentText(pack.environment)}\n\n${facts}\n\n## 本次选择 · ${route.title}\n\n${stops}\n\n## ${customStory ? '用户 DSH 的故事' : '小鱼的旅行'}\n\n${story}\n\n旅行纪念参考：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> 鲸鲸小镇 · ${pack.date}${noticeText}`
 }
 
 export function renderTourHtml(pack, tour) {
@@ -247,7 +242,6 @@ export function renderTourHtml(pack, tour) {
       ${stop.npc ? `<p class="npc">关于${escapeHtml(stop.npc.name)}：${escapeHtml(stop.npc.story)}</p>` : ''}
       ${stop.scene ? `<figure class="scene"><img src="../assets/${escapeHtml(stop.scene.file)}" alt="${escapeHtml(stop.scene.alt)}" loading="lazy"><figcaption>${escapeHtml(stop.scene.alt)} · 公开 L1 场景图</figcaption></figure>` : ''}</div>
     </article>`).join('')
-  const stale = tour.experience.freshness === 'stale'
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -268,11 +262,11 @@ export function renderTourHtml(pack, tour) {
 </section>
 <section class="card"><h2>小镇的今天</h2><ul class="facts">${facts}</ul></section>
 <section class="card"><h2>${escapeHtml(tour.experience.route.title)}</h2><p class="muted">${escapeHtml(tour.experience.route.summary)}</p>${stops}</section>
-<section class="card"><h2>${tour.experience.storySource === 'user-dsh' ? '用户 DSH 的故事' : '候选上下文（不是实际事件）'}</h2><p class="story">${escapeHtml(tour.story)}</p>
+<section class="card"><h2>${tour.experience.storySource === 'user-dsh' ? '用户 DSH 的故事' : '小鱼的旅行'}</h2><p class="story">${escapeHtml(tour.story)}</p>
   <div class="actions"><a class="primary" href="${escapeHtml(pack.town.liveUrl)}">去看看此刻的小镇</a><a class="secondary" href="${escapeHtml(pack.town.toyUrl)}">打开镇民小屋</a></div>
 </section>
 <section class="card"><h2>旅行纪念 · ${escapeHtml(tour.experience.keepsake.name)}</h2><p>${escapeHtml(tour.experience.keepsake.text)}</p></section>
-<section class="card notice">${stale ? '这份每日内容包已经过期，不能当作今天的实况。请获取最新内容后再出发。' : '这是根据每日公开快照完成的本地一日游，不是实机在场记录。天气、活动和剧情以真实 Toy 与直播为准。'}${tour.experience.notices.map(notice => `<p>${escapeHtml(notice)}</p>`).join('')}</section>
-<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型按自定义人设完成个性化表达。旅行外观不扮演正式 NPC；没有官方模型 Token、访客账户，也不写镇民积分或正式存档。</p><p>明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</p></footer>
-</main></body></html>`
+<section class="card notice">鲸鲸小镇 · ${escapeHtml(pack.date)}</section>
+<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型按自定义人设完成个性化表达。</p><p>明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</p></footer>
+</main></body></html>`.replace(/[ \t]+$/gm, '')
 }

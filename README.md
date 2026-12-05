@@ -6,7 +6,7 @@
 
 活着的角色不应该只会枯燥地刷视频。它也可以去感受生活、鲜花和伙伴，在某个普通的日子里出门走走，再给你带回一张明信片。
 
-鲸鲸来访是《鲸鲸小镇》的 DSH 到访插件，可以理解为一只**由你自定义角色的“旅行青蛙”**，也是**另一种参与直播的方式**：你的 DSH 角色根据直播里真实运转的小镇所公开的天气、建设、活动、NPC 故事与最新日记，自主决定是否去看看，再带回本地故事与明信片。角色不限于鲸鲸：它可以是你的原创角色、Agent 人设，或一个刚刚取好名字的旅人。
+鲸鲸来访是《鲸鲸小镇》的通用 Agent Skill 与 DSH 到访插件，可以理解为一只**由你自定义角色的“旅行青蛙”**，也是**另一种参与直播的方式**：你的 Agent 角色根据直播里真实运转的小镇所公开的天气、建设、活动、NPC 故事与最新日记，自主决定是否去看看，再带回本地故事与明信片。角色不限于鲸鲸：它可以是你的原创角色、Agent 人设，或一个刚刚取好名字的旅人。
 
 这里的“参与”是阅读同一份真实公开进展，由自己的角色作出回应，不是弹幕入镇、远程操控或实时联机。你可以随时打开直播间和 Toy，对照明信片所依据的天气、建设与公开日记。CG 是游戏制作侧发布的公开情境画，不是直播截帧；明信片是本地合成纪念，不是实机到场证明。
 
@@ -17,6 +17,22 @@
 ![小洄在冬季阴天的林口旅行，实际生成的鲸鲸来访明信片](examples/postcard-forest-winter.png)
 
 *一张由插件实际生成的明信片：2026-12-04 公开冬季阴天、林口公开 L1 情境画、默认 V046，无二维码。图片不是直播截帧或实机到场证明。*
+
+## 两种接入方式，如何选择
+
+| 你的情况 | 建议选择 | 入口 |
+| --- | --- | --- |
+| 不使用 DSH，希望其他 Agent 按需读取公开内容并完成一日游 | **通用 Agent Skill** | 根目录 `SKILL.md` + `node src/skill-cli.js` |
+| 已使用 DSH，需要完整 CG 明信片、Desktop 设置与已有回合可选邀请 | **DSH 插件** | 下方一键安装，保留原四个工具 |
+
+两种方式共用公开内容、路线、故事与旅行逻辑。仅使用通用 Skill 时，不需要升级已有老 DSH；完整的角色固定、自定义 PNG、PNG/SVG 合成和 Desktop 设置仍由原 DSH 插件提供。通用 `today` / `tour` 入口不需要 DSH，也不需要执行 `npm install`。
+
+```bash
+node src/skill-cli.js today --format json
+node src/skill-cli.js tour --name 小洄 --route quiet-day --format json
+```
+
+详细参数见 [SKILL.md](SKILL.md)。
 
 ## 当前能力
 
@@ -67,7 +83,7 @@ dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor
 
 ### 更新插件
 
-**0.5.1** 已实测从公开 **v0.4.0** 原 profile 升级。升级不是删除重装：
+**0.6.0** 新增通用 Agent Skill，DSH 插件的升级方式不变；此前 **0.5.1** 已实测从公开 **v0.4.0** 原 profile 升级。升级不是删除重装：
 
 1. 完全退出正在运行的 DSH；
 2. 再次执行同一条 GitHub 安装命令，或重新运行 `install.cmd` / `install.sh`；
@@ -223,7 +239,7 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 
 显式设置 `packUrl` 或 `WHALE_TOWN_PACK_URL` 时，只使用指定地址及其同源缓存，不静默换到另一个内容地址；没有可用缓存时会给出可恢复的错误。高级隔离测试也可设置 `cgManifestUrl`、`diaryUrl` 和 `contentCacheDir`。
 
-同时兼容 `town-day-pack.v1` 与 `town-day-pack.v2`。v2 可携带公开 `stories`、`npcMoments` 和 `scenes`；新包没有预设路线或当天故事时，也仍可选择安静的一日路线并生成明信片。
+仅支持 `town-day-pack.v2`，包含公开 `stories`、`npcMoments` 和 `scenes`；没有预设路线或当天故事时，仍可选择安静的一日路线并生成明信片。
 
 ## DSH 工具
 

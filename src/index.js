@@ -8,6 +8,7 @@ import {createTour, createTourOptions, visitChoices} from './tour.js'
 import {registerVisitInvitations} from './ambient.js'
 import {createPostcard, postcardSceneChoices, postcardNpcChoices, recommendPostcardScene} from './postcard.js'
 import {resolveCharacter, characterChoices} from './identity.js'
+import {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from './public-sources.js'
 
 export const name = 'whale-travel'
 export const inject = ['tools', 'agents']
@@ -51,10 +52,7 @@ function tourOptions(args, character) {
   }
 }
 
-export const DEFAULT_PACK_URL = 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/latest.json'
-export const DEFAULT_DIARY_URL = new URL('diary.json', DEFAULT_PACK_URL).href
-export const DEFAULT_CG_MANIFEST_URL = new URL('cg-manifest.json', DEFAULT_PACK_URL).href
-export const DEFAULT_PUBLIC_STATE_URL = 'https://toy.oldmanwalk.top/api/toy/public-state'
+export {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from './public-sources.js'
 
 function companionSource(source, name, override) {
   if (override) return override
@@ -69,12 +67,8 @@ export function apply(ctx, baseConfig = {}) {
 
   async function enrich(pack, source, contentSource, notices, exec) {
     const options = {signal: exec?.signal, cacheDir}
-    const manifestSource = pack.schemaVersion === 'town-day-pack.v2'
-      ? companionSource(source, 'cg-manifest.json', baseConfig.cgManifestUrl || (source === DEFAULT_PACK_URL ? DEFAULT_CG_MANIFEST_URL : ''))
-      : ''
-    const diarySource = pack.schemaVersion === 'town-day-pack.v2'
-      ? companionSource(source, 'diary.json', baseConfig.diaryUrl || (source === DEFAULT_PACK_URL ? DEFAULT_DIARY_URL : ''))
-      : ''
+    const manifestSource = companionSource(source, 'cg-manifest.json', baseConfig.cgManifestUrl || (source === DEFAULT_PACK_URL ? DEFAULT_CG_MANIFEST_URL : ''))
+    const diarySource = companionSource(source, 'diary.json', baseConfig.diaryUrl || (source === DEFAULT_PACK_URL ? DEFAULT_DIARY_URL : ''))
     let merged = pack
     let diary = null
     let cgManifest = null

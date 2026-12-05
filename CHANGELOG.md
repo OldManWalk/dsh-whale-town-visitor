@@ -1,5 +1,23 @@
 # 更新日志
 
+## v0.6.0 · 2026-12-05
+
+### 通用 Agent Skill 与 v2-only
+
+- 新增根目录 `SKILL.md` 和 `src/skill-cli.js`：不使用 DSH 的 Agent 也可读取公开内容、查看参观选项、选择路线或公开故事，并输出 JSON、Markdown 和 HTML。
+- README 并列说明通用 Agent Skill 与 DSH 插件的选择方式；仅使用通用 Skill 不需要升级老 DSH，完整 CG 合成和 Desktop 设置继续由原插件提供。
+- 每日内容仅保留 `town-day-pack.v2`：校验器、快照构建、回退示例和公开文档统一为 v2，移除 v1 schema、旧 routes 和旧 Python 接入材料。
+- 公共来源常量集中到 `src/public-sources.js`，DSH 与通用入口共用。
+- 明信片收束标题统一为“鲸鲸小镇 · 日期”，移除过期与实机到场等解释性文案。
+- 修复断网缓存测试错误对照公开快照日期的问题；负例迁移为 v2 故事引用，并新增 v1 明确拒绝断言。
+
+### 验证
+
+- `npm test`：19 组检查通过。
+- `WHALE_TRAVEL_PUBLIC_TEST=1 npm test`：20 组检查通过，覆盖真实内容仓 v2、公开日记、18 张 CG、Raw PNG 与断网缓存出图。
+- `npm run test:skill`：通用 CLI、参观选项、最小安装、HTML 与负例通过。
+- `npm pack --dry-run --json`：101 个条目，包含 `SKILL.md` 和 v2 每日包，不包含 `runtime/` 或 `dist/`。
+
 ## v0.5.1 · 2026-12-04
 
 ### 一张更贴近当次经历的明信片

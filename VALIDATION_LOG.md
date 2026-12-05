@@ -250,3 +250,18 @@
 - `9910641` 首次公开安装发现 `@deepseek-ai/schemastery` 仅声明为 peer 时，新 profile 不会自动补齐，直接导入失败。已在 `1006bfe` 改为明确的运行时依赖，不把本地 link 的结果冒充公开安装结果。
 - 在新的独立 DSH_HOME 从 GitHub 安装 `1006bfe` / `dsh-whale-travel@0.3.0`，33 个依赖完整安装，四个工具直接导入成功。
 - 对公开版本再次真实点击设置页：V108、PNG 预览、二维码关闭和重载保持均通过，无浏览器 JavaScript 错误。
+
+## 2026-12-05 · v0.6.0 通用 Agent Skill 与 v2-only
+
+- 以 GitHub `OldManWalk/dsh-whale-town-visitor@369badda12` 为基线移植，不创建新仓库，不用 Windows 旧副本覆盖现有 v0.5.1。
+- 新增 `SKILL.md`、`src/skill-cli.js` 和 `src/public-sources.js`；通用 `today` / `tour` 不加载 DSH，支持公开内容、参观选项、路线、公开故事、JSON、Markdown 和按需 HTML。
+- 每日内容只保留 `town-day-pack.v2`：校验器、构建器、公开回退和随包示例均为 v2；删除 v1 schema、旧 routes 及旧 Python 接入文件。历史日志中的 v1 记录仅作为历史证据保留。
+- README 明确通用 Agent Skill 与 DSH 插件的选择方式；仅使用通用 Skill 不需要升级老 DSH。原 DSH 四个工具、CG 合成、Desktop 设置与邀请逻辑保留。
+- 明信片收束标题改为“鲸鲸小镇 · 日期”，删除过期、实机到场和“本地旅行叙事”等解释性文案。
+- 初次基线测试缺少 npm 依赖，按锁文件执行 `npm ci` 后继续；随后发现公开内容日期回退断言错误，以及旧测试仍依赖 v1 routes。已分别改为读取实际缓存日期、使用 v2 故事负例和安静路线，未通过放宽校验规避。
+- `npm test`：19 组检查全部通过；`WHALE_TRAVEL_PUBLIC_TEST=1 npm test`：20 组检查全部通过，包括真实内容仓 v2、日记、18 CG、Raw PNG 和断网缓存出图。
+- `npm run test:skill`：通用 CLI、参观选项、最小安装、HTML 和 HTTP/秘密字段负例通过；额外验证 v1 每日包明确拒绝。
+- 通用 CLI 直接读取真实公开快照成功，返回 `current-day` 与 5 条公开事实；静态内容仓回退和公开快照回退均按既有规则工作。
+- `npm pack --dry-run --json`：101 个条目，包含 `SKILL.md`、v2 schema 与 v2 每日包，不包含 `runtime/`、`dist/`、DSH home 或凭据。
+- 最终 HTML 经 Chromium 原生复核：收束为“鲸鲸小镇 · 日期”和“小鱼的旅行”，不包含过期、实机到场、“本地旅行叙事”、“不是实际事件”或“不是游戏资产”等解释文案，无 JavaScript 错误或失败资源。
+- 本记录写入时尚未推送；推送提交哈希与公网读回结果在完成后追加。

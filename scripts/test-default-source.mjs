@@ -248,8 +248,11 @@ try {
   forbidden.points = 1
   assert.throws(() => validateDayPack(forbidden), /禁止公开/)
   const unknownNpc = structuredClone(example)
-  unknownNpc.routes[0].stops[0].npcId = 'unknown'
+  unknownNpc.stories.push({id: 'invalid-npc', title: '无效引用', summary: '无效引用', location: '花圃', status: 'settled', publishedAt: example.generatedAt, npcIds: ['unknown'], sceneIds: [], sourceId: 'invalid'})
   assert.throws(() => validateDayPack(unknownNpc), /未知 NPC/)
+  const legacyV1 = structuredClone(example)
+  legacyV1.schemaVersion = 'town-day-pack.v1'
+  assert.throws(() => validateDayPack(legacyV1), /只支持 town-day-pack.v2/)
   assert.deepEqual((await readdir(path.join(root, 'docs'))).sort(), ['latest.json', 'today.json'])
   checks.push('秘密字段、未知 NPC 与单日公开文件边界')
 
@@ -348,7 +351,7 @@ try {
 
   const rainPack = structuredClone(example)
   rainPack.environment = {season: 'summer', phase: 'dusk', sky: 'light_rain', observationStatus: 'fresh', observedAtMs: 1}
-  const rainTour = createTour(rainPack, {characterName: '小洄', character: customTour.experience.character, routeId: 'garden-stage'})
+  const rainTour = createTour(rainPack, {characterName: '小洄', character: customTour.experience.character, routeId: 'quiet-day'})
   assert.equal(selectPostcardScene(rainPack, rainTour, {location: '晚风舞台'}).scene.id, 'stage-west-dusk-rain')
   const rainPostcard = await createPostcard(rainPack, rainTour, {
     outDir: output,
@@ -358,7 +361,7 @@ try {
   await assertPng(rainPostcard.pngPath)
   const winterPack = structuredClone(example)
   winterPack.environment = {season: 'winter', phase: 'night', sky: 'clear', observationStatus: 'fresh', observedAtMs: 1}
-  const winterTour = createTour(winterPack, {characterName: '小洄', routeId: 'woods-farm'})
+  const winterTour = createTour(winterPack, {characterName: '小洄', routeId: 'quiet-day'})
   assert.equal(selectPostcardScene(winterPack, winterTour, {location: '林口'}).scene.id, 'woods-winter-night')
   assert.notEqual(rainTour.story, winterTour.story)
   checks.push('天气、昼夜与建设上下文差异及匹配 CG')
@@ -529,7 +532,8 @@ try {
   globalThis.fetch = async () => { throw new Error('模拟断网') }
   const cachedOffline = await tool('whale_travel_today').execute({}, {})
   assert.ok(cachedOffline.contentSource.startsWith('public-cache'))
-  assert.equal(cachedOffline.date, today.date)
+  const cachedDocument = JSON.parse(await readFile(path.join(temporary, 'content-cache', 'day-pack.json'), 'utf8'))
+  assert.equal(cachedOffline.date, cachedDocument.pack.date)
   const offlineTool = register({contentCacheDir: path.join(temporary, 'empty-offline-cache')})
   const offline = await offlineTool('whale_travel_today').execute({}, {})
   assert.equal(offline.contentSource, 'bundled-example')

@@ -1,6 +1,7 @@
 # 鲸鲸来访 · 项目约束
 
 - 代码主副本是 GitHub `OldManWalk/dsh-whale-town-visitor` 的 `main`；N100 工作目录为 `/home/oldmanwalk/workspace/dsh-whale-town-visitor-publish`。Windows `D:\whale-town\dsh-whale-travel` 是没有 Git 元数据的旧副本，禁止覆盖新代码。大资源、每日包和隔离 DSH home 只放各机隔离运行目录。
+- 通用 Agent Skill 与 DSH 插件是两种并列接入方式；`src/skill-cli.js` 复用公开内容与旅行逻辑，不加载 DSH，README 必须保留选择说明。
 - 正式直播、游戏存档、Toy、ECS 和现有 Python DSH 只读；不得在 `E:\whale-town-live` 或正式端点做测试。
 - 本期采用类似刷 B 站的已有回合可选邀请：只允许在 `turn/start` 用 `agent.inject` 提供可忽略的小镇目的地，禁止 `followup`、额外唤醒或自动调用旅行工具；是否参观由大肥鱼自己决定。不做多鱼同场、直播投影或 Godot 实机到场。
 - 现有小镇闭环走 `dsh_turn_worker.py → dsh_bound_mcp.py → TownReadPlugin`；`town.travel` 必须保持只读，不得另建旁路服务或写正式数据。
@@ -17,6 +18,6 @@
 - Desktop 使用官方 `plugins.row.config` 设置页提供二维码开关、内置 Character 和自定义 PNG 选择；可编辑偏好使用 `volatile`，保存后持久生效。自定义图片只在本机使用，不上传。
 - 一日游是公开内容驱动的本地体验，不能声称鲸鲸已在 Godot 实机出现。真实偶遇与直播投影须另立项验收。
 - GitHub 公开发布已获用户本轮明确授权；Toy/ECS 部署、公开自动发言、正式 DSH 配置和正式进程重启仍需另行明确授权。
-- 宣传收束使用“明知童话只是文字编织的美梦，我仍甘愿沉溺其中。”，但任何页面都必须同时说明真实公开事实与本地旅行叙事，不能用浪漫表达冒充实机事实。
+- 宣传收束使用“明知童话只是文字编织的美梦，我仍甘愿沉溺其中。”；明信片使用“鲸鲸小镇”及内容日期作为收束标题，不添加过期提示、实机到场说明或其他解释性提示，不能用浪漫表达冒充实机事实。
 - 更新分插件包与公开内容两条路径：内容/CG 更新不得要求重装插件；插件升级必须保留 profile 中的 volatile 设置和无关配置，并用上一公开版本实际升级验证，不只测全新安装。
 - 修改后运行每日构建、工具真实执行、角色持久化与换人、二维码开关、负例和明信片原生检查；退出码 0 不等于完成，保留未验证边界到 `VALIDATION_LOG.md`。
