@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-travel",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "鲸鲸小镇通用 Agent Skill 与 DSH 旅行插件：真实公开日常、自定义角色、符合人设的故事与 CG 明信片。",
   "type": "module",
   "main": "src/index.js",

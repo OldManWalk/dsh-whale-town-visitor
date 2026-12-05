@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import {mkdir, readFile, rename, stat, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {DEFAULT_PACK_URL} from './public-sources.js'
 
 const CN_OFFSET_MS = 8 * 60 * 60 * 1000
 const FORBIDDEN_KEYS = new Set([
@@ -370,15 +371,18 @@ export async function readJson(source, options = {}) {
   return (await readJsonDocument(source, options)).value
 }
 
-export async function readDayPack(source, options = {}) {
-  const document = await readJsonDocument(source, options)
-  const value = document.value
+async function readVerifiedDayPack(source, options) {
+  const {value} = await readJsonDocument(source, options)
   if (value.schemaVersion === 'town-day-latest.v1') {
     if (!/^[a-f0-9]{64}$/.test(value.sha256 || '') || !value.path) throw new Error('每日索引无效。')
     const packDocument = await readJsonDocument(resolveReference(source, value.path), options)
     const pack = packDocument.value
     const actualHash = createHash('sha256').update(packDocument.bytes).digest('hex')
-    if (actualHash !== value.sha256) throw new Error('每日内容包原始字节哈希不匹配。')
+    if (actualHash !== value.sha256) {
+      const error = new Error('每日内容包原始字节哈希不匹配。')
+      error.code = 'DAY_PACK_HASH_MISMATCH'
+      throw error
+    }
     if (value.date !== pack.date || value.validUntil !== pack.validUntil || value.generatedAt !== pack.generatedAt) {
       throw new Error('每日索引与内容包的日期、生成时间或有效期不一致。')
     }
@@ -387,6 +391,29 @@ export async function readDayPack(source, options = {}) {
   }
   validateDayPack(value)
   return value
+}
+
+async function readCommittedOfficialPack(options) {
+  const branch = 'https://api.github.com/repos/OldManWalk/dsh-whale-town-content/commits/main'
+  const head = await readJson(branch, options)
+  if (!/^[a-f0-9]{40}$/.test(head?.sha ?? '')) throw new Error('公开内容仓版本无效。')
+  const source = DEFAULT_PACK_URL.replace('/main/latest.json', '/' + head.sha + '/latest.json')
+  return readVerifiedDayPack(source, options)
+}
+
+export async function readDayPack(source, options = {}) {
+  let pack
+  try {
+    pack = await readVerifiedDayPack(source, options)
+  } catch (error) {
+    if (source !== DEFAULT_PACK_URL || error.code !== 'DAY_PACK_HASH_MISMATCH') throw error
+    return readCommittedOfficialPack(options)
+  }
+  if (source === DEFAULT_PACK_URL && dayPackFreshness(pack) === 'stale') {
+    try { return await readCommittedOfficialPack(options) }
+    catch { /* Keep a verified previous day available for the normal stale-content fallback. */ }
+  }
+  return pack
 }
 
 export async function readDayPackWithCache(source, {cacheDir, ...options} = {}) {
