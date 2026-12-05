@@ -264,4 +264,6 @@
 - 通用 CLI 直接读取真实公开快照成功，返回 `current-day` 与 5 条公开事实；静态内容仓回退和公开快照回退均按既有规则工作。
 - `npm pack --dry-run --json`：101 个条目，包含 `SKILL.md`、v2 schema 与 v2 每日包，不包含 `runtime/`、`dist/`、DSH home 或凭据。
 - 最终 HTML 经 Chromium 原生复核：收束为“鲸鲸小镇 · 日期”和“小鱼的旅行”，不包含过期、实机到场、“本地旅行叙事”、“不是实际事件”或“不是游戏资产”等解释文案，无 JavaScript 错误或失败资源。
-- 本记录写入时尚未推送；推送提交哈希与公网读回结果在完成后追加。
+- 功能提交 `ed2ccc2174f64b7dda518ba034c97d9b0d60f544` 已推送到 `OldManWalk/dsh-whale-town-visitor` 的 `main`。公网读回 `SKILL.md` 与 `docs/today.json`，每日包确认为 `town-day-pack.v2`。
+- 从 GitHub 重新克隆该提交，`npm ci`、`npm test` 与 `npm run test:skill` 再次全部通过。
+- 在新的隔离 DSH_HOME 执行原一键安装命令，实际安装 `dsh-whale-travel@0.6.0` 成功；未读取或修改真实 DSH 配置，未启动或重启正式服务。
