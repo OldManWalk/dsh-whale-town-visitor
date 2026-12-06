@@ -9,22 +9,28 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]))
 }
 
-function chooseRoute(pack, fishName, routeId, location = '海边') {
-  if (routeId && routeId !== 'auto') {
-    const route = (pack.routes || []).find(item => item.id === routeId)
-    if (route) return route
-  }
-  if (!(pack.routes || []).length && (!routeId || routeId === 'auto' || routeId === 'quiet-day')) {
+function chooseRoute(pack, fishName, routeId, location) {
+  const routes = pack.routes || []
+  if (!routes.length) {
+    const preferredLocation = { 'woods-farm': '林口', 'garden-stage': '花圃' }[routeId]
     return {
       id: 'quiet-day',
       title: '安静的一日路线',
       summary: '没有额外公开故事时，也可以只看看当次公开天气、活动与建设。',
-      stops: [{location, title: '看看小镇此刻的样子', action: '以当次公开环境为背景，慢慢走一会儿。'}],
+      stops: [{
+        location: location || preferredLocation || '海边',
+        title: '看看小镇此刻的样子',
+        action: '以当次公开环境为背景，慢慢走一会儿。',
+      }],
     }
+  }
+  if (routeId && routeId !== 'auto') {
+    const route = routes.find(item => item.id === routeId)
+    if (route) return route
   }
   let hash = 0
   for (const char of `${fishName}:${pack.date}`) hash = (hash * 31 + char.codePointAt(0)) >>> 0
-  return pack.routes[hash % pack.routes.length]
+  return routes[hash % routes.length]
 }
 
 function keepsakeFor(routeId) {
@@ -161,7 +167,7 @@ export function createTour(pack, {
       title: publicStory.title,
       action: '把这条公开进展作为此行想了解的背景。',
     }],
-  } : chooseRoute(pack, fallbackName, requestedRoute, location || sceneChoices.find(scene => scene.id === sceneId)?.location || '海边')
+  } : chooseRoute(pack, fallbackName, requestedRoute, location || sceneChoices.find(scene => scene.id === sceneId)?.location)
   if (!route) throw new Error(`没有找到路线：${requestedRoute}。请先查看可选路线或公开故事。`)
   const fish = {
     name: fallbackName,
