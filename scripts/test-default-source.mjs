@@ -216,7 +216,7 @@ try {
   assert.ok(fusedSvg.includes('#d8a7b1'))
   await assertPng(fused.pngPath)
   await assert.rejects(tool('whale_travel_postcard').execute({characterFoot: [2, 0.5]}, {}), /归一化坐标/)
-  await assert.rejects(tool('whale_travel_postcard').execute({characterScale: 20}, {}), /3–8/)
+  await assert.rejects(tool('whale_travel_postcard').execute({characterScale: 20}, {}), /1–8/)
   await assert.rejects(tool('whale_travel_postcard').execute({accentColor: 'red'}, {}), /#RRGGBB/)
   assert.ok(scenes.scenes.every(scene => Array.isArray(scene.foregroundSafeRect)))
   checks.push('DSH 自定义裁切、脚点、比例、强调色与参数边界')
@@ -465,6 +465,18 @@ try {
   const merged = mergePackWithManifest({...v2, scenes: [oldScene]}, publishedManifest)
   assert.equal(merged.scenes[0].url, publishedScene.url)
   assert.equal(merged.scenes[0].sha256, publishedScene.sha256)
+  const linkedStory = v2.stories[0]
+  const conditionedScene = {
+    ...publishedScene, id:'rain-at-the-workbench', location:linkedStory.location, storyIds:[linkedStory.id],
+    neutral:false, sky:'after_rain', period:'dusk', sourcePeriod:'dusk', requiredFacts:['rainbreak'],
+  }
+  const expanded = validateCgManifest({...publishedManifest,conditionedScenes:[conditionedScene]})
+  const richerPack = mergePackWithManifest(v2,expanded)
+  assert.equal(validateDayPack(richerPack),true)
+  assert(richerPack.stories.find(story=>story.id===linkedStory.id).sceneIds.includes(conditionedScene.id))
+  assert(!linkedStory.sceneIds.includes(conditionedScene.id))
+  assert.equal(postcardSceneChoices(richerPack).find(item=>item.id===conditionedScene.id).matchesEnvironment,false)
+  assert.throws(()=>validateCgManifest({...publishedManifest,conditionedScenes:[publishedScene]}),/编号重复/)
   globalThis.fetch = async () => new Response(remotePng, {status: 200, headers: {'content-type': 'image/png'}})
   await assert.rejects(
     cacheRemoteAsset('https://cdn.example/wrong-hash.png', '0'.repeat(64), {cacheDir: path.join(temporary, 'bad-hash-cache')}),
@@ -529,6 +541,24 @@ try {
   assert.equal(liveFallback.contentSource, 'public-state')
   assert.equal(liveFallback.freshness, 'current-day')
 
+  // Prime this test's cache through the checksum-verified path even when
+  // the live smoke check started from the public-state fallback.
+  const now = Date.now()
+  const cacheFixture = {
+    ...example,
+    date: new Date(now + 8 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    generatedAt: new Date(now - 1000).toISOString(),
+    validUntil: new Date(now + 60 * 60 * 1000).toISOString(),
+  }
+  const fixtureJson = JSON.stringify(cacheFixture)
+  const fixtureSource = new URL('today.json', DEFAULT_PACK_URL).href
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === DEFAULT_PACK_URL) return new Response(JSON.stringify(latestPointer(cacheFixture, fixtureJson)))
+    if (String(url) === fixtureSource) return new Response(fixtureJson)
+    return recordFetch(url, init)
+  }
+  const cachePrime = await tool('whale_travel_today').execute({}, {})
+  assert.equal(cachePrime.contentSource, 'public-index')
   globalThis.fetch = async () => { throw new Error('模拟断网') }
   const cachedOffline = await tool('whale_travel_today').execute({}, {})
   assert.ok(cachedOffline.contentSource.startsWith('public-cache'))
@@ -557,10 +587,14 @@ try {
     assert.equal(publicToday.contentSource, 'custom')
     assert.equal(publicToday.sources.cgManifest, 'https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-content/main/cg-manifest.json')
     assert.ok(publicToday.diary?.date && publicToday.diary?.sourceUrl)
-    assert.ok(publicToday.visitReasons.every(choice => choice.kind !== 'story' || choice.id !== publicToday.diary.id))
+    const diaryChoice = publicToday.visitReasons.find(choice => choice.kind === 'story' && choice.id === publicToday.diary.id)
+    if (diaryChoice) {
+      assert.equal(publicToday.diary.date, publicToday.date)
+    }
     const assetRequestsBeforeMetadata = requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length
     const publicScenes = await publicTool('whale_travel_scenes').execute({}, {})
-    assert.equal(publicScenes.scenes.length, 18)
+    if (diaryChoice) assert.ok(publicScenes.stories.some(story => story.id === publicToday.diary.id))
+    assert.ok(publicScenes.scenes.length > 0 && publicScenes.scenes.length <= 120)
     assert.ok(publicScenes.scenes.every(scene => scene.url && scene.foregroundSafeRect && scene.description))
     assert.ok(publicScenes.recommendation?.sceneId)
     const assetRequestsAfterMetadata = requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length
@@ -581,7 +615,7 @@ try {
     await assertPng(cachedCard.pngPath)
     publicPreviews = {remote: publicCard.pngPath, offline: cachedCard.pngPath}
     globalThis.fetch = recordFetch
-    checks.push('真实内容仓 v2/日记/18 CG/Raw PNG 与断网磁盘缓存出图')
+    checks.push('真实内容仓 v2、当天故事、CG、Raw PNG 与断网磁盘缓存出图')
   }
 
   globalThis.fetch = recordFetch

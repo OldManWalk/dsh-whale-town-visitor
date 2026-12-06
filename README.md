@@ -185,7 +185,7 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 
 - `sceneFocus`：九种 SVG 裁切焦点，避免中央裁切切掉主体。
 - `characterFoot` / `npcFoot`：相对场景宽高的归一化坐标，可覆盖默认锚点。
-- `characterScale`：3–8 倍原始像素尺度；`npcScale`：0.6–1.6。
+- `characterScale` 取 1–8 倍原始像素尺度。缺省使用场景推荐比例。`npcScale` 取 0.6–1.6。
 - `accentColor`：按故事与画面选择 `#RRGGBB` 强调色。
 - `cardStyle`：选择本次画布；未提供时才使用 Desktop 固定偏好或通用兜底。
 
@@ -268,7 +268,7 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 | `cardStyle` | 本次选择的画布；不提供时才使用偏好或兜底。 |
 | `sceneFocus` | DSH 选择的九种裁切焦点之一。 |
 | `characterFoot` / `npcFoot` | DSH 自定义人物脚点，两个 0–1 坐标。 |
-| `characterScale` / `npcScale` | DSH 自定义人物比例，范围分别为 3–8 / 0.6–1.6。 |
+| `characterScale` / `npcScale` | DSH 自定义人物比例，范围分别为 1–8 / 0.6–1.6。 |
 | `accentColor` | DSH 选择的 `#RRGGBB` 强调色。 |
 | `storyId` | 大肥鱼决定关注的公开故事；优先于路线，并关联对应 CG。 |
 | `choiceReason` | 她为什么想看这件小事，供自己的故事保留参观动机。 |

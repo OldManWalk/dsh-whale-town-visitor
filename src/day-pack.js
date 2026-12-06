@@ -3,6 +3,7 @@ import {mkdir, readFile, rename, stat, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {DEFAULT_PACK_URL} from './public-sources.js'
+import {isAttestedSceneList, isSceneFactList, sameSolarDay, validateSceneConditions} from './scenic-context.js'
 
 const CN_OFFSET_MS = 8 * 60 * 60 * 1000
 const FORBIDDEN_KEYS = new Set([
@@ -46,6 +47,11 @@ function percent(value) {
 
 function environmentFor(town) {
   const weather = town.weather || {}
+  const sceneFacts = weather.observationStatus === 'fresh' && Number.isInteger(weather.observedAtMs)
+    && town.sceneryObservedAtMs === weather.observedAtMs && isSceneFactList(town.sceneryFacts)
+    ? {sceneryFacts: town.sceneryFacts.slice(), sceneryObservedAtMs: town.sceneryObservedAtMs,
+      ...(isAttestedSceneList(town.sceneryAttestedIds) && Number.isSafeInteger(town.sceneryCapturedAtMs)
+        ? {sceneryAttestedIds: town.sceneryAttestedIds.slice(), sceneryCapturedAtMs: town.sceneryCapturedAtMs} : {})} : {}
   const seasons = ['spring', 'summer', 'autumn', 'winter']
   const phases = ['dawn', 'morning', 'day', 'late_day', 'dusk', 'night']
   const skies = {
@@ -60,6 +66,9 @@ function environmentFor(town) {
     ...(weather.observationStatus === 'fresh' && Number.isInteger(weather.observedAtMs)
       ? {observationStatus: 'fresh', observedAtMs: weather.observedAtMs}
       : {observationStatus: 'unavailable'}),
+    ...(sameSolarDay(town.solarAtMs, town.sunsetAtMs)
+      ? {solarAtMs: town.solarAtMs, sunsetAtMs: town.sunsetAtMs} : {}),
+    ...sceneFacts,
   }
 }
 
@@ -246,10 +255,11 @@ function validateV2(pack, npcIds) {
       }
     }
     if (scene.season !== 'any' && !['spring', 'summer', 'autumn', 'winter'].includes(scene.season)) throw new Error(`CG 季节无效：${scene.id}`)
-    if (scene.period !== 'any' && !['dawn', 'morning', 'noon', 'day', 'afternoon', 'late_day', 'dusk', 'evening', 'night'].includes(scene.period)) throw new Error(`CG 时段无效：${scene.id}`)
-    if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(scene.sky)) {
+    if (scene.period !== 'any' && !['dawn', 'morning', 'noon', 'day', 'afternoon', 'late_day', 'dusk', 'evening', 'blue_hour', 'night'].includes(scene.period)) throw new Error(`CG 时段无效：${scene.id}`)
+    if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog', 'after_rain'].includes(scene.sky)) {
       throw new Error(`CG 天气无效：${scene.id}`)
     }
+    validateSceneConditions(scene)
   }
   for (const story of pack.stories) {
     if (story.sceneIds.some(id => !scenes.get(id).storyIds.includes(story.id))) throw new Error(`故事与 CG 引用不一致：${story.id}`)
@@ -271,12 +281,24 @@ export function validateDayPack(pack) {
   }
   if (!Number.isInteger(pack.worldRevision) || pack.worldRevision < 0) throw new Error('主线修订号不正确。')
   if (pack.environment) {
-    const {season, phase, sky, observationStatus, observedAtMs} = pack.environment
+    const {season, phase, sky, observationStatus, observedAtMs, sceneryFacts, sceneryObservedAtMs, sceneryAttestedIds, sceneryCapturedAtMs, solarAtMs, sunsetAtMs} = pack.environment
     if (season && !['spring', 'summer', 'autumn', 'winter'].includes(season)) throw new Error('公开季节无效。')
     if (phase && !['dawn', 'morning', 'day', 'late_day', 'dusk', 'night'].includes(phase)) throw new Error('公开昼夜阶段无效。')
     if (sky && !['clear', 'partly_cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(sky)) throw new Error('公开天气类型无效。')
     if (!['fresh', 'unavailable'].includes(observationStatus)) throw new Error('天气观测状态无效。')
     if (observationStatus === 'fresh' && (!Number.isInteger(observedAtMs) || observedAtMs <= 0)) throw new Error('天气观测时间无效。')
+    if ((sceneryFacts !== undefined || sceneryObservedAtMs !== undefined)
+        && (observationStatus !== 'fresh' || !isSceneFactList(sceneryFacts) || sceneryObservedAtMs !== observedAtMs)) {
+      throw new Error('CG 实况条件须来自同一份有效的天气观测。')
+    }
+    if ((sceneryAttestedIds !== undefined || sceneryCapturedAtMs !== undefined)
+        && (!isAttestedSceneList(sceneryAttestedIds) || !isSceneFactList(sceneryFacts)
+          || !Number.isSafeInteger(sceneryCapturedAtMs) || sceneryCapturedAtMs < observedAtMs)) {
+      throw new Error('CG 实况缺少同一机位的观察回执。')
+    }
+    if ((solarAtMs !== undefined || sunsetAtMs !== undefined) && !sameSolarDay(solarAtMs, sunsetAtMs)) {
+      throw new Error('日照观测和日落须属于同一个北京时间日期。')
+    }
   }
   if (pack.town?.name !== '鲸鲸小镇') throw new Error('小镇名称不正确。')
   for (const key of ['toyUrl', 'liveUrl']) {

@@ -6,17 +6,17 @@ const palettes = {
   '田地': {paper: '#f0e9da', card: '#fff9e9', ink: '#4b4535', muted: '#837a63', accent: '#a17f45', soft: '#eadbb8'},
 }
 
-function characterMarkup(character, image, foot, customImage, scale) {
+function characterMarkup(character, pixels, foot, customImage, scale) {
   if (!character) return ''
-  const x = foot[0] - 12 * scale
-  const y = foot[1] - 26 * scale
   if (customImage) {
+    const x = foot[0] - 12 * scale
+    const y = foot[1] - 26 * scale
     return `<image href="${customImage}" x="${x}" y="${y}" width="${24 * scale}" height="${26 * scale}" preserveAspectRatio="xMidYMax meet" style="image-rendering:pixelated"/>`
   }
-  if (!image) return ''
-  const tileX = character.tile % 16 * 24
-  const tileY = Math.floor(character.tile / 16) * 26
-  return `<svg x="${x}" y="${y}" width="${24 * scale}" height="${26 * scale}" viewBox="${tileX} ${tileY} 24 26"><image href="${image}" width="384" height="234" style="image-rendering:pixelated"/></svg>`
+  if (!pixels) return ''
+  const x = Math.round(foot[0] - pixels.width / 2)
+  const y = Math.round(foot[1] - pixels.height)
+  return `<image href="${pixels.url}" x="${x}" y="${y}" width="${pixels.width}" height="${pixels.height}"/>`
 }
 
 function actors(data, geometry) {
@@ -33,7 +33,7 @@ function actors(data, geometry) {
   return `
     <ellipse cx="${ownerFoot[0]}" cy="${ownerFoot[1] + 3}" rx="${9 * scale}" ry="${1.8 * scale}" fill="#263a34" opacity=".22" clip-path="url(#scene-clip)"/>
     ${data.npcName ? `<ellipse cx="${npcFoot[0]}" cy="${npcFoot[1] + 3}" rx="${npcWidth * .32}" ry="10" fill="#263a34" opacity=".18" clip-path="url(#scene-clip)"/><image href="${data.portrait}" x="${npcFoot[0] - npcWidth / 2}" y="${npcFoot[1] - npcHeight + 8}" width="${npcWidth}" height="${npcHeight}" preserveAspectRatio="xMidYMid meet" clip-path="url(#scene-clip)"/>` : ''}
-    ${characterMarkup(data.character, data.atlas, ownerFoot, data.customImage, scale)}`
+    <g clip-path="url(#scene-clip)">${characterMarkup(data.character, data.characterPixels, ownerFoot, data.customImage, scale)}</g>`
 }
 
 function scene(data, geometry) {
@@ -84,8 +84,7 @@ function scenic(data) {
   <text x="48" y="752" class="memory" fill="${p.ink}" style="font-size:${memoryFontSize(data.line, data.includeQRCodes ? 640 : 680)}px">${data.line}</text>
   <path d="M48 785H${data.includeQRCodes ? 680 : 912}" stroke="${p.soft}" stroke-width="2"/>
   <text x="48" y="828" class="keepsake" fill="${p.accent}">旅行纪念 · ${data.keepsake}</text>
-  <text x="48" y="884" class="quote" fill="${p.muted}">明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</text>
-  <text x="48" y="922" class="small" fill="${p.muted}">${data.stale ? '每日内容已过期，仅作本地叙事 · 不是实机到场' : '公开情境画 × 本地角色叙事 · 不是实机到场 · 实况以 Toy 与直播为准'}</text>
+  <text x="48" y="922" class="small" fill="${p.muted}">鲸鲸小镇 · ${data.date}</text>
   ${data.includeQRCodes ? qrPair(data, 724, 704, 76) : `<g transform="translate(840 790) rotate(-8)"><circle r="62" fill="none" stroke="${p.accent}" stroke-width="2" opacity=".55"/><circle r="52" fill="none" stroke="${p.accent}" stroke-width="1" stroke-dasharray="3 5" opacity=".55"/><text y="-7" class="stamp" text-anchor="middle" fill="${p.accent}">A DAY IN</text><text y="15" class="stamp" text-anchor="middle" fill="${p.accent}">TOWN</text></g>`}
   <text x="912" y="96" class="date" text-anchor="end" fill="${p.accent}">${data.place}${data.weather ? ` · ${data.weather}` : ''}</text>`
   return documentSvg(data, geometry, body, `text{fill:${p.ink}}.label{fill:${p.accent}}`)
@@ -108,7 +107,7 @@ function postmark(data) {
   <path d="M610 684V850" stroke="${p.muted}" opacity=".35"/>
   <text x="48" y="824" class="keepsake" fill="${p.accent}">小纪念 · ${data.keepsake}</text>
   <text x="48" y="882" class="quote" fill="${p.muted}">把普通的一天，轻轻带回身边。</text>
-  <text x="48" y="918" class="small" fill="${p.muted}">${data.stale ? '过期内容 · 仅作本地叙事 · 不是实机到场' : '公开情境画 × 本地角色叙事 · 不是实机到场'}</text>
+  <text x="48" y="918" class="small" fill="${p.muted}">鲸鲸小镇 · ${data.date}</text>
   ${data.includeQRCodes ? qrPair(data, 666, 704, 72) : `<text x="650" y="744" class="number" fill="${p.soft}">一日</text><text x="650" y="790" class="stamp" fill="${p.accent}">TO SEE A LIFE</text><path d="M650 812H872" stroke="${p.accent}" opacity=".45"/><text x="650" y="840" class="date" fill="${p.muted}">${data.place}${data.weather ? ` · ${data.weather}` : ''}</text>`}`
   return documentSvg(data, geometry, body, `text{fill:${p.ink}}.label{fill:${p.accent}}`)
 }
@@ -126,8 +125,7 @@ function midnight(data) {
   <text x="42" y="688" class="person" fill="${p.muted}">${data.visitor} · ${data.place}${data.weather ? ` · ${data.weather}` : ''}${data.npcName ? ` · 与${data.npcName}相遇` : ''}</text>
   <text x="42" y="760" class="memory" fill="${p.ink}" style="font-size:${memoryFontSize(data.line, 650)}px">${data.line}</text>
   <text x="42" y="824" class="keepsake" fill="${p.accent}">带回来的小纪念 · ${data.keepsake}</text>
-  <text x="42" y="882" class="quote" fill="${p.muted}">明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</text>
-  <text x="42" y="920" class="small" fill="${p.muted}">${data.stale ? '过期内容 · 仅作本地叙事 · 不是实机到场' : '公开情境画 × 本地角色叙事 · 不是实机到场'}</text>
+  <text x="42" y="920" class="small" fill="${p.muted}">鲸鲸小镇 · ${data.date}</text>
   ${data.includeQRCodes ? qrPair(data, 724, 700, 76) : `<g transform="translate(824 782)"><path d="M-76-52H76V52H-76Z" fill="none" stroke="${p.accent}" opacity=".5"/><text y="-12" class="stamp" text-anchor="middle" fill="${p.accent}">ONE LITTLE</text><text y="16" class="stamp" text-anchor="middle" fill="${p.accent}">JOURNEY</text></g>`}`
   return documentSvg(data, geometry, body, `text{fill:${p.ink}}.label{fill:${p.accent}}`)
 }

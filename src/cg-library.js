@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto'
 import {mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile} from 'node:fs/promises'
 import path from 'node:path'
+import {validateSceneConditions} from './scenic-context.js'
 
 const memoryAssets = new Map()
 const MAX_ASSETS = 30
@@ -16,12 +17,14 @@ function validateScene(scene) {
   if (!Number.isInteger(scene.width) || !Number.isInteger(scene.height) || scene.width <= 0 || scene.height <= 0) throw new Error(`CG ${scene.id} 尺寸无效。`)
   if (!scene.location || !Array.isArray(scene.storyIds) || typeof scene.neutral !== 'boolean') throw new Error(`CG ${scene.id} 元数据不完整。`)
   if (scene.weight !== undefined && (typeof scene.weight !== 'number' || !Number.isFinite(scene.weight) || scene.weight < 0 || scene.weight > 1000)) throw new Error(`CG ${scene.id} 推荐权重无效。`)
+  if (scene.characterScale !== undefined && (!Number.isFinite(scene.characterScale) || scene.characterScale < 1 || scene.characterScale > 8)) throw new Error(`CG ${scene.id} 镇民比例无效。`)
   for (const key of ['description', 'alt']) {
     if (scene[key] !== undefined && (typeof scene[key] !== 'string' || scene[key].length > 240)) throw new Error(`CG ${scene.id} 图片描述无效。`)
   }
   if (scene.season !== 'any' && !['spring', 'summer', 'autumn', 'winter'].includes(scene.season)) throw new Error(`CG ${scene.id} 季节无效。`)
-  if (scene.period !== 'any' && !['dawn', 'morning', 'noon', 'day', 'afternoon', 'late_day', 'dusk', 'night'].includes(scene.period)) throw new Error(`CG ${scene.id} 时段无效。`)
-  if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog'].includes(scene.sky)) throw new Error(`CG ${scene.id} 天气无效。`)
+  if (scene.period !== 'any' && !['dawn', 'morning', 'noon', 'day', 'afternoon', 'late_day', 'dusk', 'blue_hour', 'night'].includes(scene.period)) throw new Error(`CG ${scene.id} 时段无效。`)
+  if (scene.sky !== 'any' && !['clear', 'partly_cloudy', 'cloudy', 'overcast', 'light_rain', 'rain', 'snow', 'wind', 'fog', 'after_rain'].includes(scene.sky)) throw new Error(`CG ${scene.id} 天气无效。`)
+  validateSceneConditions(scene)
   const safe = scene.foregroundSafeRect
   if (!Array.isArray(safe) || safe.length !== 4 || safe.some(value => typeof value !== 'number' || value < 0 || value > 1) || safe[0] >= safe[2] || safe[1] >= safe[3]) throw new Error(`CG ${scene.id} 前景安全区无效。`)
   if (scene.previewUrl && !/^https:\/\/[^\s]+$/.test(scene.previewUrl)) throw new Error(`CG ${scene.id} 预览地址无效。`)
@@ -33,8 +36,9 @@ function validateScene(scene) {
 export function validateCgManifest(value) {
   if (value?.schemaVersion !== 'whale-travel-cg-manifest.v1' || !Array.isArray(value.scenes)) throw new Error('CG 清单版本不正确。')
   if (!Number.isFinite(Date.parse(value.generatedAt)) || !Number.isInteger(value.worldRevision)) throw new Error('CG 清单时间或修订号无效。')
+  if (value.conditionedScenes !== undefined && !Array.isArray(value.conditionedScenes)) throw new Error('CG 实况清单不完整。')
   const ids = new Set()
-  for (const scene of value.scenes) {
+  for (const scene of [...value.scenes, ...(value.conditionedScenes ?? [])]) {
     if (ids.has(scene.id)) throw new Error(`CG 编号重复：${scene.id}`)
     ids.add(scene.id)
     validateScene(scene)
@@ -95,6 +99,9 @@ export async function readCgManifest(source, {cacheDir, signal} = {}) {
 }
 
 export function mergePackWithManifest(pack, manifest) {
+  const conditioned = new Map((manifest.conditionedScenes ?? []).map(scene => [scene.id, scene]))
+  const storiesById = new Map((pack.stories || []).map(story => [story.id, story]))
+  const linkedScenes = new Map()
   const publishedScenes = new Map(manifest.scenes.map(scene => [scene.id, scene]))
   const included = new Set()
   const scenes = (pack.scenes || []).map(storyScene => {
@@ -106,7 +113,20 @@ export function mergePackWithManifest(pack, manifest) {
   for (const scene of manifest.scenes) {
     if (!included.has(scene.id) && !(pack.scenes || []).some(item => item.id === scene.id)) scenes.push(scene)
   }
-  return {...pack, scenes}
+  for (const scene of conditioned.values()) {
+    const storyIds = scene.storyIds.filter(id => storiesById.get(id)?.location === scene.location)
+    for (const id of storyIds) {
+      if (!linkedScenes.has(id)) linkedScenes.set(id, [])
+      linkedScenes.get(id).push(scene.id)
+    }
+    const index = scenes.findIndex(item => item.id === scene.id)
+    if (index === -1) scenes.push({...scene, storyIds})
+    else scenes[index] = {...scenes[index], ...scene, storyIds:[...new Set([...scenes[index].storyIds, ...storyIds])]}
+  }
+  const stories = (pack.stories || []).map(story => linkedScenes.has(story.id)
+    ? {...story, sceneIds:[...new Set([...story.sceneIds, ...linkedScenes.get(story.id)])]}
+    : story)
+  return {...pack, scenes, ...(pack.stories ? {stories} : {})}
 }
 
 async function pruneCache(directory) {

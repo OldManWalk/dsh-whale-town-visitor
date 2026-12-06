@@ -170,7 +170,7 @@ export function apply(ctx, baseConfig = {}) {
     parameters: {type: 'object', properties: {}, additionalProperties: false},
     output: {
       ...objectOutput,
-      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}${value.diary ? `\n\n最新公开日记（真实所属日期 ${value.diary.date}，不是今天的新故事）：\n《${value.diary.title}》\n${value.diary.summary}\n公开来源：${value.diary.sourceUrl}` : '\n\n今天没有已公开故事时保留空列表，不用旧日记补成新剧情。'}${value.notices.length ? `\n${value.notices.join('\n')}` : ''}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
+      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}${value.diary ? `\n\n最新公开日记（${value.diary.date}）：\n《${value.diary.title}》\n${value.diary.summary}\n公开来源：${value.diary.sourceUrl}` : '\n\n今天没有已公开故事时保留空列表，不用旧日记补成新剧情。'}${value.notices.length ? `\n${value.notices.join('\n')}` : ''}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
     },
     async execute(_args, exec) {
       const {pack, diary, contentSource, notices, sources, cgGeneratedAt, recommendation} = await load(exec)
@@ -201,7 +201,7 @@ export function apply(ctx, baseConfig = {}) {
     parameters: {type: 'object', properties: {}, additionalProperties: false},
     output: {
       ...objectOutput,
-      render: (_args, value) => [{type: 'text', text: `${value.recommendation ? `当前推荐一张：${value.recommendation.sceneId}｜${value.recommendation.description}｜权重 ${value.recommendation.weight}\n可以接受，也可以按当次经历另选。\n\n` : ''}公开 CG 元数据共 ${value.scenes.length} 张（没有下载图片）：\n${value.scenes.map(scene => `- ${scene.id}｜${scene.description}｜权重 ${scene.weight}`).join('\n')}\n\n镇民编号：${value.characters.map(item => item.id).join(', ')}\nNPC：${value.npcs.map(item => `${item.id}(${item.name})`).join(', ')}\n\n请只选择一个最符合当次经历的 sceneId；最终明信片只下载那一张。`}],
+      render: (_args, value) => [{type: 'text', text: `${value.recommendation ? `当前推荐一张：${value.recommendation.sceneId}｜${value.recommendation.description}｜权重 ${value.recommendation.weight}\n可以接受，也可以按当次经历另选。\n\n` : ''}公开 CG 共 ${value.scenes.length} 张，其中 ${value.scenes.filter(scene => scene.matchesEnvironment).length} 张符合当次公开观测：\n${value.scenes.map(scene => `- ${scene.id}｜${scene.description}｜${scene.matchesEnvironment ? "可选" : "当前条件不符"}｜权重 ${scene.weight}`).join('\n')}\n\n镇民编号：${value.characters.map(item => item.id).join(', ')}\nNPC：${value.npcs.map(item => `${item.id}(${item.name})`).join(', ')}\n\n在标为可选的画面中只选择一个 sceneId；最终明信片只下载那一张。`}],
     },
     async execute(_args, exec) {
       const {pack, sources, cgGeneratedAt, notices, recommendation} = await load(exec)
@@ -211,7 +211,7 @@ export function apply(ctx, baseConfig = {}) {
         npcs: postcardNpcChoices(),
         stories: pack.stories || [],
         recommendation,
-        selectionGuidance: '先读当次故事、公开环境和每张图的 description / weight，只选择一个 sceneId。recommendation 是当前公开时刻的一张推荐，可接受或忽略；插件不会下载整套 CG，whale_travel_postcard 只下载最终选中的一张。',
+        selectionGuidance: '先按地点与当次经历，在 matchesEnvironment 为 true 的 CG 中选一个 sceneId。recommendation 是当前公开时刻的一张推荐，可接受或忽略；插件不会下载整套 CG，whale_travel_postcard 只下载最终选中的一张。',
         sources,
         cgGeneratedAt,
         notices,
@@ -267,7 +267,7 @@ export function apply(ctx, baseConfig = {}) {
         includeQRCodes: {type: 'boolean', description: '是否带 Toy 与直播间二维码，默认 false；用户明确需要推广入口时设为 true'},
         cardStyle: {type: 'string', enum: ['scenic', 'postmark', 'midnight'], description: '由大肥鱼按本次故事选择画布；不提供时才使用 Desktop 偏好或通用兜底'},
         sceneFocus: {type: 'string', enum: ['xMinYMin', 'xMidYMin', 'xMaxYMin', 'xMinYMid', 'xMidYMid', 'xMaxYMid', 'xMinYMax', 'xMidYMax', 'xMaxYMax'], description: 'DSH 按 CG 主体构图选择的裁切焦点'},
-        characterScale: {type: 'number', minimum: 3, maximum: 8, description: 'DSH 决定的镇民像素倍数，默认兜底 5'},
+        characterScale: {type: 'number', minimum: 1, maximum: 8, description: '镇民的像素倍数。缺省使用场景推荐比例'},
         characterFoot: {type: 'array', items: {type: 'number', minimum: 0, maximum: 1}, minItems: 2, maxItems: 2, description: 'DSH 自定义镇民脚点，相对场景宽高的归一化坐标'},
         npcScale: {type: 'number', minimum: 0.6, maximum: 1.6, description: '相遇叙事中 DSH 决定的 NPC 立绘比例，默认 1'},
         npcFoot: {type: 'array', items: {type: 'number', minimum: 0, maximum: 1}, minItems: 2, maxItems: 2, description: 'DSH 自定义 NPC 脚点，相对场景宽高的归一化坐标'},

@@ -4,8 +4,10 @@ import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 import QRCode from 'qrcode'
 import {Resvg} from '@resvg/resvg-js'
+import {PNG} from 'pngjs'
 import {renderPostcardLayout} from './postcard-layouts.js'
 import {cacheRemoteAsset} from './cg-library.js'
+import {matchesSceneEnvironment} from './scenic-context.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const sceneCatalogue = JSON.parse(await readFile(path.join(root, 'content', 'share-scenes.json'), 'utf8')).scenes
@@ -13,17 +15,9 @@ const npcPortraits = JSON.parse(await readFile(path.join(root, 'content', 'npc-p
 const sceneLineage = JSON.parse(await readFile(path.join(root, 'content', 'share-scenes-lineage.json'), 'utf8'))
 const lineageById = new Map(sceneLineage.map(item => [item.id, item]))
 const atlasHash = '76918ae15541214d21946eee6f24b0beeb9b48761ba04e290c5208365dd5ad61'
-const phaseMap = {
-  dawn: ['dawn', 'morning'],
-  morning: ['morning', 'day'],
-  day: ['day', 'noon', 'afternoon'],
-  late_day: ['afternoon', 'late_day', 'dusk'],
-  dusk: ['dusk', 'evening'],
-  night: ['night'],
-}
-const weatherLabels = {clear: '晴朗', partly_cloudy: '晴间多云', cloudy: '阴天', overcast: '阴天', light_rain: '落雨', rain: '落雨', snow: '落雪', wind: '起风', fog: '有雾'}
+const weatherLabels = {clear: '晴朗', partly_cloudy: '晴间多云', cloudy: '阴天', overcast: '阴天', light_rain: '落雨', rain: '落雨', snow: '落雪', wind: '起风', fog: '有雾', after_rain: '雨后'}
 const seasonLabels = {any: '四季', spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季'}
-const periodLabels = {any: '任意时段', dawn: '清晨', morning: '上午', noon: '正午', day: '白天', afternoon: '午后', late_day: '午后', dusk: '暮色', evening: '傍晚', night: '夜晚'}
+const periodLabels = {any: '任意时段', dawn: '清晨', morning: '上午', noon: '正午', day: '白天', afternoon: '午后', late_day: '午后', dusk: '暮色', evening: '傍晚', blue_hour: '蓝时', night: '夜晚'}
 const memoryLines = {
   '花圃': '叶子把今天的天气，悄悄留了下来。',
   '晚风舞台': '演出还没开始，晚风先到了。',
@@ -49,6 +43,43 @@ async function assetDataUri(directory, asset, mime, expectedHash) {
   const bytes = await readFile(filename)
   if (createHash('sha256').update(bytes).digest('hex') !== (expectedHash || asset.sha256)) throw new Error('明信片素材哈希不匹配。')
   return `data:${mime};base64,${bytes.toString('base64')}`
+}
+
+function pixelCharacter(atlas, character, scale, scene) {
+  if (!character) return null
+  const tileWidth = 24
+  const tileHeight = 26
+  const x = character.tile % 16 * tileWidth
+  const y = Math.floor(character.tile / 16) * tileHeight
+  const source = PNG.sync.read(Buffer.from(atlas.slice(atlas.indexOf(',') + 1), 'base64'))
+  if (!Number.isInteger(character.tile) || character.tile < 0
+      || x + tileWidth > source.width || y + tileHeight > source.height) {
+    throw new Error('镇民 Character 的图集坐标无效。')
+  }
+  // Export at the actual canvas size. Resvg otherwise interpolates small
+  // embedded sprites even when browsers honour SVG's pixelated CSS.
+  const width = Math.round(tileWidth * scale)
+  const height = Math.round(tileHeight * scale)
+  const png = new PNG({width, height})
+  const light = {
+    night: [.65, .74, .94],
+    blue_hour: [.74, .82, .97],
+  }[scene.sourcePeriod] || (scene.sky === 'after_rain' && scene.sourcePeriod ? [.88, .94, .97] : null)
+  for (let row = 0; row < height; row++) {
+    const fromY = y + Math.floor(row * tileHeight / height)
+    for (let col = 0; col < width; col++) {
+      const fromX = x + Math.floor(col * tileWidth / width)
+      const offset = 4 * (fromY * source.width + fromX)
+      const pixel = 4 * (row * width + col)
+      source.data.copy(png.data, pixel, offset, offset + 4)
+      if (light && png.data[pixel + 3] > 0) {
+        for (let channel = 0; channel < 3; channel++) {
+          png.data[pixel + channel] = Math.round(png.data[pixel + channel] * light[channel])
+        }
+      }
+    }
+  }
+  return {width, height, url: `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`}
 }
 
 async function sceneDataUri(scene, signal, cacheDir) {
@@ -81,18 +112,8 @@ function canonicalLocation(value) {
   return locationAliases[value] || value || '海边'
 }
 
-function sameSky(a, b) {
-  return a === b || (['overcast', 'cloudy'].includes(a) && ['overcast', 'cloudy'].includes(b))
-}
-
 function sceneMatches(scene, place, environment) {
-  if (canonicalLocation(scene.location) !== place) return false
-  if (scene.season && scene.season !== 'any' && scene.season !== environment.season) return false
-  if (scene.period && scene.period !== 'any' && !phaseMap[environment.phase]?.includes(scene.period)) return false
-  if (scene.sky && scene.sky !== 'any') {
-    if (environment.observationStatus !== 'fresh' || !environment.sky || !sameSky(scene.sky, environment.sky)) return false
-  }
-  return true
+  return canonicalLocation(scene.location) === place && matchesSceneEnvironment(scene, environment)
 }
 
 function sceneWeight(scene) {
@@ -123,13 +144,23 @@ function scenesFor(pack) {
   return [...scenes.values()]
 }
 
+function generalScene(catalogue, environment) {
+  const eligible = catalogue.filter(scene => sceneMatches(scene, canonicalLocation(scene.location), environment))
+  return eligible.filter(item => !item.neutral && !item.fact).sort(byCurrentWeight)[0]
+    || eligible.filter(item => item.neutral).sort(byCurrentWeight)[0]
+}
+
+class NoMatchingPostcardScene extends Error {}
+
 export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'none'} = {}) {
   const environment = pack.environment || {}
   const catalogue = scenesFor(pack)
   const publicStory = tour.experience.publicStory
   const requested = sceneId ? catalogue.find(item => item.id === sceneId) : null
   if (sceneId && !requested) throw new Error(`未知公开 CG 场景：${sceneId}`)
-  const requestedPlace = location || requested?.location || publicStory?.location || npcLocations[npcId] || '海边'
+  const townWideStory = publicStory?.location === '鲸鲸小镇'
+  const requestedPlace = location || requested?.location || (townWideStory ? undefined : publicStory?.location)
+    || npcLocations[npcId] || '海边'
   const place = canonicalLocation(requestedPlace)
   const candidates = catalogue.filter(scene => canonicalLocation(scene.location) === place)
   const contextual = candidates.filter(scene => sceneMatches(scene, place, environment))
@@ -162,9 +193,13 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
     scene = contextual.find(item => !item.neutral && !item.fact)
     selectionReason = scene ? 'contextual-fallback' : selectionReason
   }
-  if (!scene) throw new Error(`当前缺少匹配画面：${requestedPlace} 没有符合本次季节、昼夜与有效天气观测的公开 CG，也没有登记中性近景。`)
+  if (!scene && townWideStory && !location && !sceneId && npcId === 'none') {
+    scene = generalScene(catalogue, environment)
+    selectionReason = scene ? 'current-public-weight' : selectionReason
+  }
+  if (!scene) throw new NoMatchingPostcardScene(`当前缺少匹配画面：${requestedPlace} 没有符合本次季节、昼夜与有效天气观测的公开 CG，也没有登记中性近景。`)
   return {
-    stop: {location: requestedPlace},
+    stop: {location: selectionReason === 'current-public-weight' ? scene.location : requestedPlace},
     scene,
     environment,
     selectionReason,
@@ -177,21 +212,27 @@ export function recommendPostcardScene(pack, {location, storyId} = {}) {
   const stories = [...(pack.stories || [])].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
   const publicStory = storyId ? stories.find(story => story.id === storyId) : stories[0]
   if (publicStory || location) {
-    const selection = selectPostcardScene(pack, {experience: {...(publicStory ? {publicStory} : {})}}, {location})
-    return {
-      sceneId: selection.scene.id,
-      description: sceneDescription(selection.scene),
-      weight: sceneWeight(selection.scene),
-      location: selection.stop.location,
-      reason: selection.selectionReason,
-      storyId: publicStory?.id || null,
-      notices: selection.notices,
+    let selection
+    try {
+      selection = selectPostcardScene(pack, {experience: {...(publicStory ? {publicStory} : {})}}, {location})
+    } catch (error) {
+      if (!(error instanceof NoMatchingPostcardScene)) throw error
+      if (location || storyId) return null
+    }
+    if (selection) {
+      return {
+        sceneId: selection.scene.id,
+        description: sceneDescription(selection.scene),
+        weight: sceneWeight(selection.scene),
+        location: selection.stop.location,
+        reason: selection.selectionReason,
+        storyId: publicStory?.location === '鲸鲸小镇' ? null : publicStory?.id || null,
+        notices: selection.notices,
+      }
     }
   }
   const environment = pack.environment || {}
-  const eligible = scenesFor(pack).filter(scene => sceneMatches(scene, canonicalLocation(scene.location), environment))
-  const scene = eligible.filter(item => !item.neutral && !item.fact).sort(byCurrentWeight)[0]
-    || eligible.filter(item => item.neutral).sort(byCurrentWeight)[0]
+  const scene = generalScene(scenesFor(pack), environment)
   if (!scene) return null
   return {
     sceneId: scene.id,
@@ -224,6 +265,10 @@ export function postcardSceneChoices(pack = {}) {
     width: scene.width || 480,
     height: scene.height || 270,
     foregroundSafeRect: scene.foregroundSafeRect || lineageById.get(scene.id)?.foregroundSafeRect || null,
+    characterScale: scene.characterScale ?? 5,
+    matchesEnvironment: matchesSceneEnvironment(scene, pack.environment),
+    ...(scene.sourcePeriod ? {sourcePeriod: scene.sourcePeriod} : {}),
+    ...(scene.requiredFacts ? {requiredFacts: [...scene.requiredFacts]} : {}),
   }))
 }
 
@@ -288,7 +333,7 @@ export async function createPostcard(pack, tour, {
   cardStyle = 'scenic',
   styleSource = 'fallback',
   sceneFocus = 'xMidYMid',
-  characterScale = 5,
+  characterScale: requestedScale,
   characterFoot,
   npcScale = 1,
   npcFoot,
@@ -305,11 +350,10 @@ export async function createPostcard(pack, tour, {
   signal,
 } = {}) {
   const character = tour.experience.character
-  const {stop, scene, environment, selectionReason, requestedSceneId, notices: sceneNotices} = selectPostcardScene(pack, tour, {sceneId, location, npcId})
   const npc = npcId === 'none' ? null : npcPortraits[npcId]
   if (npcId !== 'none' && !npc) throw new Error('没有选择可用的 NPC 正式立绘。')
   if (!/^(xMin|xMid|xMax)(YMin|YMid|YMax)$/.test(sceneFocus)) throw new Error('sceneFocus 必须是有效的 SVG 裁切焦点。')
-  if (typeof characterScale !== 'number' || characterScale < 3 || characterScale > 8) throw new Error('characterScale 范围为 3–8。')
+  if (requestedScale !== undefined && (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 8)) throw new Error('characterScale 范围为 1–8。')
   if (typeof npcScale !== 'number' || npcScale < 0.6 || npcScale > 1.6) throw new Error('npcScale 范围为 0.6–1.6。')
   for (const foot of [characterFoot, npcFoot]) {
     if (foot !== undefined && (!Array.isArray(foot) || foot.length !== 2 || foot.some(value => typeof value !== 'number' || value < 0 || value > 1))) {
@@ -317,6 +361,11 @@ export async function createPostcard(pack, tour, {
     }
   }
   if (accentColor && !/^#[0-9a-fA-F]{6}$/.test(accentColor)) throw new Error('accentColor 必须是 #RRGGBB。')
+  if (!['scenic', 'postmark', 'midnight'].includes(cardStyle)) throw new Error(`未知明信片版式：${cardStyle}。可选 scenic、postmark、midnight。`)
+  const {stop, scene, environment, selectionReason, requestedSceneId, notices: sceneNotices} = selectPostcardScene(pack, tour, {sceneId, location, npcId})
+  const sceneScale = scene.characterScale ?? 5
+  const characterScale = requestedScale ?? sceneScale
+  if (!Number.isFinite(sceneScale) || sceneScale < 1 || sceneScale > 8) throw new Error('场景镇民比例必须为 1–8。')
   const [background, atlas, portrait, toyQr, liveQr, customImage] = await Promise.all([
     sceneDataUri(scene, signal, cacheDir),
     assetDataUri('characters', {file: 'open_visitors.png'}, 'image/png', atlasHash),
@@ -329,7 +378,7 @@ export async function createPostcard(pack, tour, {
   const characterLabel = customImage ? '自定义像素小人' : character ? xml(character.label, 24) : '未选择镇民'
   const date = xml(pack.date, 16)
   const place = xml(stop.location, 16)
-  const weather = tour.experience.freshness !== 'stale' && !scene.neutral && sameSky(scene.sky, environment.sky) ? weatherLabels[environment.sky] : ''
+  const weather = tour.experience.freshness !== 'stale' && !scene.neutral && sceneMatches(scene, canonicalLocation(place), environment) ? weatherLabels[scene.sky] : ''
   const line = xml(memoryLine, 24) || xml(memoryLines[stop.location] || '把普通的一天，轻轻带回身边。', 24)
   const keepsakeNames = {'花圃': '花圃叶签', '晚风舞台': '晚风节目单', '林口': '林口核对小签', '田地': '田地小叶签', '海边': '海风小贝壳'}
   const keepsake = xml(keepsakeName, 24) || xml(keepsakeNames[stop.location] || tour.experience.keepsake.name, 24)
@@ -343,7 +392,7 @@ export async function createPostcard(pack, tour, {
     keepsake,
     npcName: npc ? xml(npc.name) : '',
     background,
-    atlas,
+    characterPixels: customImage ? null : pixelCharacter(atlas, character, characterScale, scene),
     portrait,
     toyQr,
     liveQr,
@@ -362,7 +411,7 @@ export async function createPostcard(pack, tour, {
   await mkdir(outDir, {recursive: true})
   const appearance = character ? `-${safeName(character.id)}` : ''
   const encounter = npc ? `-${npcId}` : ''
-  const customFusion = sceneFocus !== 'xMidYMid' || characterScale !== 5 || characterFoot !== undefined || npcScale !== 1 || npcFoot !== undefined || Boolean(accentColor)
+  const customFusion = sceneFocus !== 'xMidYMid' || characterScale !== sceneScale || characterFoot !== undefined || npcScale !== 1 || npcFoot !== undefined || Boolean(accentColor)
   const fusionSuffix = customFusion
     ? `-${createHash('sha256').update(JSON.stringify({sceneFocus, characterScale, characterFoot, npcScale, npcFoot, accentColor})).digest('hex').slice(0, 8)}`
     : ''
