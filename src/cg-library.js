@@ -1,5 +1,6 @@
+import {published, atomicJson, readBounded} from './publication.js'
 import {createHash, randomUUID} from 'node:crypto'
-import {mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile} from 'node:fs/promises'
+import {lstat, mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {validateSceneConditions} from './scenic-context.js'
 
@@ -46,55 +47,42 @@ export function validateCgManifest(value) {
   return value
 }
 
-async function readCacheJson(cacheDir) {
-  const value = JSON.parse(await readFile(path.join(cacheDir, 'manifest.json'), 'utf8'))
-  return validateCgManifest(value)
+async function getManifestRecord(cacheDir,source) {
+  if (!cacheDir) return null
+  try {
+    const row=JSON.parse(await readFile(path.join(cacheDir,'manifest-v2.json'),'utf8'))
+    if (row.source!==source) return null
+    return {...row,manifest:validateCgManifest(row.manifest)}
+  } catch { return null }
 }
 
-async function writeCacheJson(cacheDir, manifest, etag) {
-  await mkdir(cacheDir, {recursive: true})
-  const temporary = path.join(cacheDir, `manifest.${process.pid}.${randomUUID()}.tmp`)
-  await writeFile(temporary, JSON.stringify(manifest))
-  await rename(temporary, path.join(cacheDir, 'manifest.json'))
-  if (etag) await writeFile(path.join(cacheDir, 'manifest-etag.txt'), etag)
-}
-
-export async function readCgManifest(source, {cacheDir, signal} = {}) {
-  if (typeof source !== 'string' || !source) throw new Error('需要 CG 清单地址。')
+export async function readCgManifest(source, {cacheDir,signal,publication={dir:cacheDir}}={}) {
+  if (typeof source!=='string' || !source) throw new Error('需要 CG 清单地址。')
   if (!/^https:\/\//.test(source)) {
-    const manifest = validateCgManifest(JSON.parse(await readFile(source, 'utf8')))
-    return {manifest, source: 'local-manifest', notices: []}
+    const manifest=validateCgManifest(JSON.parse(await readFile(source,'utf8')))
+    return {manifest,source:'local-manifest',notices:[]}
   }
-  let etag = ''
+  const old=await getManifestRecord(cacheDir,source)
+  const backup=old && (!publication.ref || old.ref===publication.ref) ? old : null
   try {
-    etag = await readFile(path.join(cacheDir, 'manifest-etag.txt'), 'utf8')
-  } catch {}
-  try {
-    const response = await fetch(source, {
-      redirect: 'error',
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
-      headers: {accept: 'application/json', ...(etag ? {'if-none-match': etag} : {})},
-    })
-    if (response.status === 304) {
-      return {manifest: await readCacheJson(cacheDir), source: 'manifest-cache', notices: []}
+    const etag=backup?.etag
+    const response=await published(source,{
+      redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(8500)]):AbortSignal.timeout(8500),
+      headers:{accept:'application/json',...(etag?{'if-none-match':etag}:{})},
+    },publication)
+    if (response.status===304 && backup && etag) return {manifest:backup.manifest,source:'manifest-cache',notices:[]}
+    if (!response.ok) throw new Error('HTTP '+response.status)
+    const bytes=await readBounded(response,2*1024*1024)
+    const manifest=validateCgManifest(JSON.parse(bytes.toString('utf8')))
+    if (backup && Date.parse(backup.manifest.generatedAt)>Date.parse(manifest.generatedAt)) {
+      throw new Error('远端返回了更早的清单')
     }
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    if (Number(response.headers.get('content-length')) > 2 * 1024 * 1024) throw new Error('CG 清单超过大小限制。')
-    const bytes = Buffer.from(await response.arrayBuffer())
-    if (bytes.length > 2 * 1024 * 1024) throw new Error('CG 清单超过大小限制。')
-    const manifest = validateCgManifest(JSON.parse(bytes.toString('utf8')))
-    await writeCacheJson(cacheDir, manifest, response.headers.get('etag') || '')
-    return {manifest, source: 'manifest-remote', notices: []}
-  } catch (error) {
-    try {
-      return {
-        manifest: await readCacheJson(cacheDir),
-        source: 'manifest-cache',
-        notices: [`CG 内容仓暂时不可更新：${error.message}。正在使用上一次校验成功的清单。`],
-      }
-    } catch {
-      throw new Error(`CG 内容仓不可读且没有可用缓存：${error.message}`)
-    }
+    await atomicJson(cacheDir,'manifest-v2.json',{manifest,source,ref:publication.ref,etag:response.headers.get('etag')||''}).catch(()=>{})
+    return {manifest,source:'manifest-remote',notices:[]}
+  } catch(error) {
+    if (signal?.aborted) throw error
+    if (backup && (!publication.ref || backup.ref===publication.ref)) return {manifest:backup.manifest,source:'manifest-cache',notices:['图片清单暂时无法更新，沿用同一来源上一次验证的版本。']}
+    throw new Error('没有可用的同源图片清单。')
   }
 }
 
@@ -146,49 +134,73 @@ async function pruneCache(directory) {
   }
 }
 
+const MAX_IMAGE = 16 * 1024 * 1024
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+function remember(filename, value) {
+  if (!memoryAssets.has(filename) && memoryAssets.size >= 24) memoryAssets.delete(memoryAssets.keys().next().value)
+  memoryAssets.set(filename, value)
+}
+
 export async function readCachedAsset(expectedHash, cacheDir, {useMemory = true} = {}) {
   if (!/^[a-f0-9]{64}$/.test(expectedHash || '')) return ''
-  if (useMemory && memoryAssets.has(expectedHash)) return memoryAssets.get(expectedHash)
+  const filename = path.resolve(cacheDir, 'assets', `${expectedHash}.png`)
+  if (useMemory && memoryAssets.has(filename)) return memoryAssets.get(filename)
   try {
-    const filename = path.join(cacheDir, 'assets', `${expectedHash}.png`)
+    // An interrupted or corrupt copy is a miss. Only a verified replacement
+    // can take its place. Leave unrelated disk and permission failures visible.
+    const info = await lstat(filename)
+    if (!info.isFile()) throw new Error('缓存 CG 路径不是普通文件。')
+    if (info.size > MAX_IMAGE || info.size < PNG_MAGIC.length) return ''
     const bytes = await readFile(filename)
-    if (digest(bytes) !== expectedHash) throw new Error('缓存 CG 哈希不匹配。')
+    if (digest(bytes) !== expectedHash || !bytes.subarray(0, 8).equals(PNG_MAGIC)) return ''
     const value = `data:image/png;base64,${bytes.toString('base64')}`
-    if (useMemory) {
-      if (memoryAssets.size >= 24) memoryAssets.delete(memoryAssets.keys().next().value)
-      memoryAssets.set(expectedHash, value)
-    }
     await utimes(filename, new Date(), new Date())
-    return value  } catch (error) {
+    if (useMemory) remember(filename, value)
+    return value
+  } catch (error) {
     if (error.code === 'ENOENT') return ''
     throw error
   }
 }
 
-export async function cacheRemoteAsset(url, expectedHash, {cacheDir, signal} = {}) {
-  const cached = await readCachedAsset(expectedHash, cacheDir)
-  if (cached) return cached
+export function checkedImageUrl(url, expectedHash) {
+  if (!/^[a-f0-9]{64}$/.test(expectedHash || '')) throw new Error('公开 CG 必须提供 SHA-256。')
   const target = new URL(url)
   if (target.protocol !== 'https:' || target.username || target.password) throw new Error('公开 CG 必须使用无凭据 HTTPS 地址。')
-  const response = await fetch(target, {
+  return target
+}
+
+export async function cacheRemoteAsset(url, expectedHash, {cacheDir, signal} = {}) {
+  signal?.throwIfAborted()
+  const target = checkedImageUrl(url, expectedHash)
+  const cached = await readCachedAsset(expectedHash, cacheDir)
+  signal?.throwIfAborted()
+  if (cached) return cached
+  const response = await published(target, {
     redirect: 'error',
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
     headers: {accept: 'image/png'},
-  })
+  }, {dir:cacheDir})
   if (!response.ok) throw new Error(`公开 CG 下载失败：HTTP ${response.status}`)
-  if (Number(response.headers.get('content-length')) > 16 * 1024 * 1024) throw new Error('公开 CG 超过 16 MB 限制。')
-  const bytes = Buffer.from(await response.arrayBuffer())
-  if (bytes.length > 16 * 1024 * 1024) throw new Error('公开 CG 超过 16 MB 限制。')
+  const bytes = await readBounded(response,MAX_IMAGE)
+  signal?.throwIfAborted()
   if (digest(bytes) !== expectedHash) throw new Error('公开 CG 哈希不匹配。')
-  if (!bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) throw new Error('公开 CG 不是有效 PNG。')
-  const directory = path.join(cacheDir, 'assets')
+  if (!bytes.subarray(0, 8).equals(PNG_MAGIC)) throw new Error('公开 CG 不是有效 PNG。')
+  const directory = path.resolve(cacheDir, 'assets')
   await mkdir(directory, {recursive: true})
+  const filename = path.join(directory, `${expectedHash}.png`)
   const temporary = path.join(directory, `${expectedHash}.${process.pid}.${randomUUID()}.tmp`)
-  await writeFile(temporary, bytes)
-  await rename(temporary, path.join(directory, `${expectedHash}.png`))
+  try {
+    await writeFile(temporary, bytes, {flag:'wx', mode:0o600})
+    signal?.throwIfAborted()
+    await rename(temporary, filename)
+  } catch (error) {
+    if (error.code !== 'EEXIST') await unlink(temporary).catch(() => {})
+    throw error
+  }
   await pruneCache(directory)
   const value = `data:image/png;base64,${bytes.toString('base64')}`
-  if (memoryAssets.size >= 24) memoryAssets.delete(memoryAssets.keys().next().value)
-  memoryAssets.set(expectedHash, value)
+  remember(filename, value)
   return value
 }

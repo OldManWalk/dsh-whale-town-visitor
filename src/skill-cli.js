@@ -19,12 +19,21 @@ const usage = `鲸鲸来访 · 通用 Agent Skill CLI
 node src/skill-cli.js today [--pack <路径或HTTPS地址>] [--format json|markdown]
 node src/skill-cli.js tour [--pack <路径或HTTPS地址>] [--name <称呼>] [--route auto|garden-stage|woods-farm|quiet-day] [--story <公开故事ID>] [--personality <性格>] [--story-text <旅行故事>] [--format json|markdown] [--out <旅行页路径>]
 
+node src/skill-cli.js ferry status
+node src/skill-cli.js ferry book --ferry <完整班次> --name <公开昵称> --line <公开的一句话> [--spot flowerbed] [--mood 🌊] --confirm-public
+node src/skill-cli.js ferry receipt --ferry <原班次> [--photo]
+
 默认读取公开内容仓；--pack 优先于 WHALE_TOWN_PACK_URL。
-未选择 route 或 story 时返回参观选项；只有显式传入 --out 才写文件。`
+本地一日游未选路线时返回选项。用 --out 保存旅行册。轮渡订票会另存私有凭据，取件时用 --photo 另存照片。`
 
 if (args.includes('--help') || !command) {
   console.log(usage)
   process.exit(command ? 0 : 2)
+}
+if (command === 'ferry') {
+  const {ferryCommand} = await import('./ferry-cli.js')
+  await ferryCommand(args)
+  process.exit(process.exitCode || 0)
 }
 if (!['today', 'tour'].includes(command)) {
   console.error(`未知命令：${command}\n${usage}`)
@@ -38,7 +47,7 @@ if (!['json', 'markdown'].includes(format)) {
 
 function companionSource(source, name, fallback) {
   if (!/^https:\/\//.test(source || '')) return ''
-  if (source === DEFAULT_PACK_URL) return fallback
+  if (source===DEFAULT_PACK_URL || source===DEFAULT_PUBLIC_STATE_URL) return fallback
   return new URL(name, source).href
 }
 
@@ -70,13 +79,14 @@ async function enrich(pack, source, contentSource, options) {
     diary,
     contentSource,
     notices,
-    sources: {pack: source, cgManifest: manifestSource || null, diary: diarySource || null},
+    sources: {pack:source,cgManifest:manifestSource||null,diary:diarySource||null,
+      ...(options.publication?.ref?{commit:options.publication.ref,transport:options.publication.mirror?'github-api':'github-raw'}:{})},
   }
 }
 
 async function loadPack() {
   const configured = option('--pack', process.env.WHALE_TOWN_PACK_URL || '')
-  const options = {}
+  const options = {publication:{}}
   if (configured) {
     const result = await readDayPackWithCache(configured, options)
     return enrich(result.pack, configured, 'custom', options)
@@ -127,6 +137,7 @@ if (command === 'today') {
     ...(content.diary ? {diary: content.diary} : {}),
   }
   if (format === 'markdown') {
+    if(result.freshness==='stale')console.log('手记已过期，以下只供回看。恢复连接后请重试。')
     console.log(`## 鲸鲸小镇 · ${pack.date}\n\n${pack.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n采集于 ${pack.generatedAt}`)
   } else {
     console.log(JSON.stringify(result, null, 2))

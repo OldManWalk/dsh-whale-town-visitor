@@ -1,4 +1,4 @@
-import {randomInt} from 'node:crypto'
+import {randomInt,randomUUID} from 'node:crypto'
 import {mkdir, readFile, rename, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -34,12 +34,12 @@ async function readSelection(storePath) {
 
 async function writeSelection(storePath, characterId, configuredCharacterId) {
   await mkdir(path.dirname(storePath), {recursive: true})
-  const temporary = `${storePath}.${process.pid}.tmp`
+  const temporary = `${storePath}.${randomUUID()}.tmp`
   await writeFile(temporary, `${JSON.stringify({
     schemaVersion: 'whale-travel-identity.v1',
     characterId,
     ...(configuredCharacterId ? {configuredCharacterId} : {}),
-  }, null, 2)}\n`, 'utf8')
+  }, null, 2)}\n`, {encoding:'utf8',mode:0o600})
   await rename(temporary, storePath)
 }
 
@@ -56,7 +56,7 @@ async function resolve({characterId, defaultCharacterId, changeCharacter = false
   let selected = previous
   if (changeCharacter) {
     const alternatives = catalog.filter(item => item.id !== previous)
-    selected = requested && requested !== previous
+    selected = requested
       ? requested
       : alternatives[randomInt(alternatives.length)].id
   } else if (requested) {

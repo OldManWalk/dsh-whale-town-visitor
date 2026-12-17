@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import {mkdir, readFile, rename, stat, writeFile} from 'node:fs/promises'
+import {readFile, stat} from 'node:fs/promises'
+import {published, atomicJson} from './publication.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {DEFAULT_PACK_URL} from './public-sources.js'
@@ -346,14 +347,14 @@ function resolveReference(source, reference) {
   return path.resolve(path.dirname(source), reference)
 }
 
-async function readHttpBytes(url, timeoutMs, maxBytes, signal) {
+async function readHttpBytes(url, timeoutMs, maxBytes, signal, publication) {
   const controller = new AbortController()
   const abort = () => controller.abort(signal?.reason)
   if (signal?.aborted) abort()
   signal?.addEventListener('abort', abort, {once: true})
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const response = await fetch(url, {redirect: 'error', signal: controller.signal, headers: {accept: 'application/json'}})
+    const response = await published(url, {redirect: 'error', signal: controller.signal, headers: {accept: 'application/json'}}, publication)
     if (!response.ok) throw new Error(`内容包请求失败：HTTP ${response.status}`)
     if (Number(response.headers.get('content-length')) > maxBytes) throw new Error('内容包超过大小限制。')
     const reader = response.body.getReader()
@@ -376,10 +377,10 @@ async function readHttpBytes(url, timeoutMs, maxBytes, signal) {
   }
 }
 
-async function readJsonDocument(source, {timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, signal} = {}) {
+async function readJsonDocument(source, {timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, signal, publication} = {}) {
   if (typeof source !== 'string' || !source) throw new Error('需要内容包路径或 HTTPS 地址。')
   let bytes
-  if (/^https:\/\//.test(source)) bytes = await readHttpBytes(source, timeoutMs, maxBytes, signal)
+  if (/^https:\/\//.test(source)) bytes = await readHttpBytes(source, timeoutMs, maxBytes, signal, publication)
   else {
     if (/^http:\/\//.test(source)) throw new Error('只允许 HTTPS 内容源。')
     const filename = source.startsWith('file:') ? fileURLToPath(source) : source
@@ -397,7 +398,12 @@ async function readVerifiedDayPack(source, options) {
   const {value} = await readJsonDocument(source, options)
   if (value.schemaVersion === 'town-day-latest.v1') {
     if (!/^[a-f0-9]{64}$/.test(value.sha256 || '') || !value.path) throw new Error('每日索引无效。')
-    const packDocument = await readJsonDocument(resolveReference(source, value.path), options)
+    const file=resolveReference(source,value.path)
+    if (/^https:\/\//.test(source) && (new URL(source).origin!==new URL(file).origin ||
+        new URL(file).username || new URL(file).password)) throw new Error('每日包与索引须同源。')
+    if ((source===DEFAULT_PACK_URL || source===DEFAULT_PACK_URL.replace('/main/', '/'+options.publication?.ref+'/'))
+        && file!==new URL('today.json',source).href) throw new Error('公开索引的文件路径无效。')
+    const packDocument = await readJsonDocument(file, options)
     const pack = packDocument.value
     const actualHash = createHash('sha256').update(packDocument.bytes).digest('hex')
     if (actualHash !== value.sha256) {
@@ -420,10 +426,14 @@ async function readCommittedOfficialPack(options) {
   const head = await readJson(branch, options)
   if (!/^[a-f0-9]{40}$/.test(head?.sha ?? '')) throw new Error('公开内容仓版本无效。')
   const source = DEFAULT_PACK_URL.replace('/main/latest.json', '/' + head.sha + '/latest.json')
-  return readVerifiedDayPack(source, options)
+  const pinned={...options.publication,ref:head.sha}
+  const pack=await readVerifiedDayPack(source,{...options,publication:pinned})
+  Object.assign(options.publication,pinned)
+  return pack
 }
 
 export async function readDayPack(source, options = {}) {
+  options={...options,publication:options.publication??{}}
   let pack
   try {
     pack = await readVerifiedDayPack(source, options)
@@ -431,36 +441,49 @@ export async function readDayPack(source, options = {}) {
     if (source !== DEFAULT_PACK_URL || error.code !== 'DAY_PACK_HASH_MISMATCH') throw error
     return readCommittedOfficialPack(options)
   }
-  if (source === DEFAULT_PACK_URL && dayPackFreshness(pack) === 'stale') {
+  if (source === DEFAULT_PACK_URL && !options.publication.mirror && dayPackFreshness(pack) === 'stale') {
     try { return await readCommittedOfficialPack(options) }
-    catch { /* Keep a verified previous day available for the normal stale-content fallback. */ }
+    catch { options.signal?.throwIfAborted() }
   }
   return pack
 }
 
 export async function readDayPackWithCache(source, {cacheDir, ...options} = {}) {
-  if (!/^https:\/\//.test(source) || !cacheDir) return {pack: await readDayPack(source, options), cacheUsed: false}
+  const publication=options.publication??{dir:cacheDir}
+  delete publication.cachedIndex
+  const read=()=>readDayPack(source,{...options,publication})
+  if (!/^https:\/\//.test(source) || !cacheDir) return {pack:await read(),cacheUsed:false,publication}
+  let last
   try {
-    const pack = await readDayPack(source, options)
-    await mkdir(cacheDir, {recursive: true})
-    const temporary = path.join(cacheDir, `day-pack.${process.pid}.tmp`)
-    await writeFile(temporary, JSON.stringify({source, pack}))
-    await rename(temporary, path.join(cacheDir, 'day-pack.json'))
-    return {pack, cacheUsed: false}
-  } catch (error) {
-    try {
-      const cached = JSON.parse(await readFile(path.join(cacheDir, 'day-pack.json'), 'utf8'))
-      if (cached.source !== source) throw new Error('缓存来源不一致。')
+    const cached=JSON.parse(await readFile(path.join(cacheDir,'day-pack.json'),'utf8'))
+    if (cached.source===source) {
       validateDayPack(cached.pack)
-      return {pack: cached.pack, cacheUsed: true, cacheError: error}
-    } catch {
-      throw error
+      if (Date.parse(cached.pack.generatedAt)<=Date.now()) last=cached
     }
+  } catch {}
+  const recover=error=>{
+    if (options.signal?.aborted || !last) throw error
+    if (/^[0-9a-f]{40}$/.test(last.ref??'')) {
+      publication.ref=last.ref
+      publication.mirror=last.mirror??true
+    }
+    return {pack:last.pack,cacheUsed:true,cacheError:error,publication}
   }
+  let pack
+  try { pack=await read() } catch(error) { return recover(error) }
+  if (last && Date.parse(last.pack.generatedAt)>Date.parse(pack.generatedAt)) {
+    return recover(new Error('远端暂时返回了较早的版本'))
+  }
+  if (Date.parse(pack.generatedAt)>Date.now()+60000) return recover(new Error('内容采集时间尚未到'))
+  await atomicJson(cacheDir,'day-pack.json',{source,pack,ref:publication.ref,mirror:!!publication.mirror}).catch(()=>{})
+  return {pack,cacheUsed:false,publication}
 }
 
 export function dayPackFreshness(pack, now = Date.now()) {
-  return now >= Date.parse(pack.validUntil) ? 'stale' : 'current-day'
+  const when=Date.parse(pack.generatedAt)
+  const until=Date.parse(pack.validUntil)
+  return Number.isFinite(when) && Number.isFinite(until) && when<=now && now<until &&
+    pack.date===dateKey(when) && pack.date===dateKey(now) ? 'current-day' : 'stale'
 }
 
 export async function readPublicDayPack(source, options = {}) {
@@ -470,5 +493,16 @@ export async function readPublicDayPack(source, options = {}) {
     readJson(path.join(root, 'content', 'npcs.json')),
     readJson(path.join(root, 'content', 'scenes.json')),
   ])
-  return buildDayPack(snapshot, {npcs, scenes})
+  // ECS serverTime is the read time. A stalled publisher must not roll
+  // yesterday's state into a new Beijing day just because a client reconnects.
+  const server=sourceMs(snapshot)
+  const ages=[snapshot.snapshotAgeSeconds,snapshot.receivedAgeSeconds].filter(v=>v!=null)
+  if (ages.some(v=>!Number.isSafeInteger(v) || v<0)) throw new Error('公开快照的采集时间不可信。')
+  const sampled=Date.parse(snapshot.town?.updatedAt??'')
+  const measured=Math.min(server-1000*Math.max(0,...ages),Number.isFinite(sampled)?sampled:server)
+  const pack=buildDayPack({town:snapshot.town,revision:snapshot.revision,serverTime:measured},{npcs,scenes})
+  // The live projection expires after 30 seconds. The daily index has its
+  // own explicit validity window and is not subject to this short lifetime.
+  pack.validUntil=iso(Math.min(Date.parse(pack.validUntil),measured+31000))
+  return pack
 }

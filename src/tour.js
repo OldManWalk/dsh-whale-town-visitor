@@ -1,4 +1,4 @@
-import {validateDayPack} from './day-pack.js'
+import {dayPackFreshness, validateDayPack} from './day-pack.js'
 import {matchesSceneEnvironment} from './scenic-context.js'
 
 function cleanText(value, fallback, limit = 80) {
@@ -95,10 +95,10 @@ export function createTourOptions(pack, {
   const name = cleanText(characterName || fishName, '旅人', 24)
   const choices = visitChoices(pack)
   const routes = (pack.routes || []).map(route => ({id: route.id, title: route.title, summary: route.summary}))
-  const stale = now >= Date.parse(pack.validUntil)
-  const diaryText = diary ? `\n\n最新公开日记属于 **${diary.date}**（不是 ${pack.date} 的新故事）：《${diary.title}》\n${diary.summary}\n[核对公开来源](${diary.sourceUrl})` : ''
-  const recommendationText = recommendation ? `\n\n当前公开时刻推荐画面：**${recommendation.sceneId}**（权重 ${recommendation.weight}）\n${recommendation.description}\n这只是一张可忽略的推荐；决定制作明信片时，仍由你根据当次经历只选一张。` : ''
-  const markdown = `## 要不要去小镇看看？\n\n${environmentText(pack.environment)}。这些只是可忽略的参观理由，不是已经发生的旅行：\n\n${choices.map(choice => `- **${choice.title}**${choice.location ? `｜${choice.location}` : ''}：${choice.text}${choice.kind === 'story' ? `（决定关注时传入 storyId: ${choice.id}）` : ''}`).join('\n') || '- 今天没有额外公开故事，可以只看看天气或选择一条安静路线。'}\n\n可选路线：\n${routes.map(route => `- ${route.id}｜${route.title}：${route.summary}`).join('\n') || '- 当前没有预设路线，可以直接选择一个公开故事。'}\n\n由你自己决定去不去、看什么。决定参观后再次调用 whale_travel_tour，传入 storyId 或 routeId；也可以什么都不做。${diaryText}${recommendationText}`
+  const stale = dayPackFreshness(pack,now)==='stale'
+  const diaryText = diary ? `\n\n最新公开日记写于 **${diary.date}**：《${diary.title}》\n${diary.summary}\n[核对公开来源](${diary.sourceUrl})` : ''
+  const recommendationText = recommendation ? `\n\n与这份手记相符的画面有**${recommendation.sceneId}**（权重 ${recommendation.weight}）\n${recommendation.description}\n这只是一张可忽略的推荐；决定制作明信片时，仍由你根据当次经历只选一张。` : ''
+  const markdown = `## 要不要去小镇看看？\n\n${stale?`先回看 ${pack.date} 的手记，今天的消息还需要再核实。\n\n`:''}${environmentText(pack.environment)}。这些只是可忽略的参观理由，不是已经发生的旅行：\n\n${choices.map(choice => `- **${choice.title}**${choice.location ? `｜${choice.location}` : ''}：${choice.text}${choice.kind === 'story' ? `（决定关注时传入 storyId: ${choice.id}）` : ''}`).join('\n') || '- 今天没有额外公开故事，可以只看看天气或选择一条安静路线。'}\n\n可选路线：\n${routes.map(route => `- ${route.id}｜${route.title}：${route.summary}`).join('\n') || '- 想在海边停一会儿，选 quiet-day。花圃选 garden-stage，林口选 woods-farm。'}\n\n由你自己决定去不去、看什么。决定参观后再次调用 whale_travel_tour，传入 storyId 或 routeId；也可以什么都不做。${diaryText}${recommendationText}`
   return {
     requiresChoice: true,
     options: choices,
@@ -191,7 +191,7 @@ export function createTour(pack, {
       .sort((a, b) => (b.weight ?? 1) - (a.weight ?? 1))
       .slice(0, 6),
   }))
-  const stale = now >= Date.parse(pack.validUntil)
+  const stale = dayPackFreshness(pack,now)==='stale'
   const experience = {
     schemaVersion: 'fish-tour.v1',
     date: pack.date,
@@ -227,20 +227,22 @@ export function createTour(pack, {
   }
   const customStory = cleanText(storyText, '', 2000)
   const story = customStory || fallbackStory(pack, route, stops, fish)
-  const markdown = renderMarkdown(pack, route, story, Boolean(customStory), notices)
+  const markdown = renderMarkdown(pack, route, story, Boolean(customStory), notices,stale)
+  if (stale) experience.modelInstruction='今天的消息还没核实，只能回看 '+pack.date+' 的手记。'+experience.modelInstruction
   experience.storySource = customStory ? 'user-dsh' : 'context-fallback'
   return {experience, story, markdown, town: pack.town}
 }
 
-function renderMarkdown(pack, route, story, customStory, notices) {
-  const facts = pack.facts.map(fact => `- ${fact.text}`).join('\n')
+function renderMarkdown(pack, route, story, customStory, notices,stale) {
+  const facts = pack.facts.map(fact => `- ${stale?fact.text.replace(/今天/g,'当天'):fact.text}`).join('\n')
   const stops = route.stops.map((stop, index) => `${index + 1}. **${stop.location}｜${stop.title}**：${stop.action}`).join('\n')
   const noticeText = notices.length ? `\n\n${notices.map(notice => `> ${notice}`).join('\n')}` : ''
-  return `## 小镇的今天 · ${pack.date}\n\n公开环境：${environmentText(pack.environment)}\n\n${facts}\n\n## 本次选择 · ${route.title}\n\n${stops}\n\n## ${customStory ? '用户 DSH 的故事' : '小鱼的旅行'}\n\n${story}\n\n旅行纪念参考：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> 鲸鲸小镇 · ${pack.date}${noticeText}`
+  return `## ${stale?'回看小镇手记':'小镇的今天'} · ${pack.date}\n\n公开环境：${environmentText(pack.environment)}\n\n${facts}\n\n## 本次选择 · ${route.title}\n\n${stops}\n\n## ${customStory ? '用户 DSH 的故事' : '小鱼的旅行'}\n\n${story}\n\n旅行纪念参考：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> 鲸鲸小镇 · ${pack.date}${noticeText}`
 }
 
 export function renderTourHtml(pack, tour) {
-  const facts = pack.facts.map(fact => `<li>${escapeHtml(fact.text)}</li>`).join('')
+  const archived=tour.experience.freshness==='stale'
+  const facts = pack.facts.map(fact => `<li>${escapeHtml(archived?fact.text.replace(/今天/g,'当天'):fact.text)}</li>`).join('')
   const stops = tour.experience.stops.map((stop, index) => `
     <article class="stop">
       <span class="number">${index + 1}</span>
@@ -261,12 +263,12 @@ export function renderTourHtml(pack, tour) {
 <body><main>
 <section class="hero">
   <div class="eyebrow">鲸鲸小镇 · 欢迎旅行的鲸鲸来访</div>
-  <h1>小镇的今天，<br>也是小鱼的一天。</h1>
+  <h1>${archived?'那一天的小镇，<br>也有小鱼的故事。':'小镇的今天，<br>也是小鱼的一天。'}</h1>
   <p>${escapeHtml(pack.date)} · ${escapeHtml(tour.experience.fish.name)} · ${escapeHtml(tour.experience.route.title)}</p>
   <p>公开环境：${escapeHtml(tour.experience.environmentText)}</p>
   <p class="muted">真实公开内容采集于 ${escapeHtml(pack.generatedAt)}</p>
 </section>
-<section class="card"><h2>小镇的今天</h2><ul class="facts">${facts}</ul></section>
+<section class="card"><h2>${archived?'小镇手记':'小镇的今天'}</h2><ul class="facts">${facts}</ul></section>
 <section class="card"><h2>${escapeHtml(tour.experience.route.title)}</h2><p class="muted">${escapeHtml(tour.experience.route.summary)}</p>${stops}</section>
 <section class="card"><h2>${tour.experience.storySource === 'user-dsh' ? '用户 DSH 的故事' : '小鱼的旅行'}</h2><p class="story">${escapeHtml(tour.story)}</p>
   <div class="actions"><a class="primary" href="${escapeHtml(pack.town.liveUrl)}">去看看此刻的小镇</a><a class="secondary" href="${escapeHtml(pack.town.toyUrl)}">打开镇民小屋</a></div>

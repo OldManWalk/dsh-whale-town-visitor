@@ -6,7 +6,7 @@ import QRCode from 'qrcode'
 import {Resvg} from '@resvg/resvg-js'
 import {PNG} from 'pngjs'
 import {renderPostcardLayout} from './postcard-layouts.js'
-import {cacheRemoteAsset} from './cg-library.js'
+import {cacheRemoteAsset, checkedImageUrl} from './cg-library.js'
 import {matchesSceneEnvironment} from './scenic-context.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -83,7 +83,27 @@ function pixelCharacter(atlas, character, scale, scene) {
 }
 
 async function sceneDataUri(scene, signal, cacheDir) {
-  if (scene.url) return cacheRemoteAsset(scene.url, scene.sha256, {cacheDir, signal})
+  if (scene.url) {
+    signal?.throwIfAborted()
+    // Only the packaged catalogue chooses the file path. A newer version
+    // with the same scene ID must use the new digest from the manifest.
+    const exact = sceneCatalogue.find(item => item.pngSha256 === scene.sha256)
+    if (exact) {
+      checkedImageUrl(scene.url, scene.sha256)
+      const local = await assetDataUri('scenes', {file:exact.pngFile}, 'image/png', scene.sha256)
+      signal?.throwIfAborted()
+      if (local) return local
+    }
+    try {
+      return await cacheRemoteAsset(scene.url, scene.sha256, {cacheDir, signal})
+    } catch (error) {
+      signal?.throwIfAborted()
+      if (error?.name === 'TimeoutError' || error?.message === 'fetch failed' || error?.message?.startsWith('公开 CG 下载失败')) {
+        throw new Error('这张明信片的背景暂时没取到。等网络恢复后，再选同一张试一试吧。', {cause:error})
+      }
+      throw error
+    }
+  }
   if (scene.pngFile) return assetDataUri('scenes', {file: scene.pngFile, sha256: scene.pngSha256}, 'image/png')
   const bundled = sceneCatalogue.find(item => item.id === scene.id)
   if (bundled) return assetDataUri('scenes', {file: bundled.pngFile, sha256: bundled.pngSha256}, 'image/png')

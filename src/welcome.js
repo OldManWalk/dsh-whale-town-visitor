@@ -1,0 +1,160 @@
+import {dayPackFreshness} from './day-pack.js'
+
+// This stays in the current DSH process. A display name, a proposed passenger
+// and a model-provided "memory" are never keys. Only a completed local tool
+// selection can be recalled, never an island arrival or a personal balance.
+const singlePlaces=new Set(['海边','林口','花圃','晚风舞台','农田','码头','海风长椅','广场'])
+const day=ms=>Math.floor((ms+8*3600000)/86400000)
+const week=7*86400000
+
+const direct=new Set(['quiet','sad','confirmation'])
+const wordsOf=value=>typeof value==='string'?value.trim().slice(0,180):''
+
+// Resolve an explicit change of destination before consulting the previous route.
+// A declined subject is not a request, regardless of where it appears.
+const declined=/(?:别|不(?:想|要|用)?)(?:再)?(?:聊|说|提|去|看|听|逛)/
+const clauses=text=>text.split(/[，。！、,；;!?？\n]|(?<=了)(?=我?想[听看去聊])/)
+
+function topic(text) {
+  const quiet=text.replace(/不(?:想|用|要|太想)?(?:安静|静静|独处|发呆)|安静的(?:街|地|角落)/g,'')
+  if (/安静|静静|别说话|不想说话|别打扰|发[一会儿下]*呆|独处|坐一会|陪我坐/.test(quiet)) return 'quiet'
+  if (/报名|到访|已经上岛|上岸了|积分|加分|到账|领奖|中奖|赢了|排名|签到|进榜|有票|买票|抢到票|打卡|拿到奖励|活动结果/.test(text)) return 'confirmation'
+  if (/换[一个下]*话题|换个地方|别聊|聊点别的|不说上次|不提之前|重新开始|先不提|不想再去|不想聊(?:上次|之前|那个|这个|昨)/.test(text)) return 'new'
+  if (declined.test(text) && clauses(text).some(s=>declined.test(s) && subject(s))) return 'new'
+  if (/不想说|不想聊/.test(text)) return 'quiet'
+  if (/难过|想哭|失落|心情不好|不(?:太|怎么|大|是很)?(?:开心|高兴)|失眠|委屈|焦虑/.test(text)) return 'sad'
+  if (/累|加班|下班|忙了|困了|熬夜/.test(text.replace(/(?:不|没)(?:太|怎么|觉得)?(?:累|加班|困了|熬夜)/g,''))) return 'tired'
+  if (!/还没|不|没|要是|如果|假如|希望|能不能|想要|会不会|[吗呢？?]/.test(text) &&
+      /好消息|开心|高兴|考过了|通过了|终于完成|做好了/.test(text)) return 'glad'
+  if (/第一次来|初次来|头一回来|没来过|初来/.test(text) &&
+      !/不是|并非|算不上|第一次来[的了]?[吗？?]/.test(text)) return 'first'
+  if (/想[看听去]|想逛|怎么样了|什么天气|下雨吗|今天冷吗|你们那边/.test(text)) return 'look'
+  if (subject(text) && /说说|聊聊|讲讲|有什么|亮了|亮着|亮没亮|有长椅|有航灯/.test(text)) return 'look'
+  if (/还记得|接着|继续|上次|我又来|回来啦|我回来了|昨天/.test(text)) return 'return'
+  if (/^(第一次|初次|头一回)[呀啊！!。 ]*$/.test(text)) return 'first'
+  if (!text || /^(嗨|你好|哈[啰喽]|在吗|鲸鲸|镇长|早上好|晚上好|我来了)[！!。，？?～~ ]*$/.test(text)) return 'hello'
+  return 'listen'
+}
+
+function subject(text){
+  if (/舞台|串灯/.test(text)) return '舞台'
+  if (/林口|小屋|森林/.test(text)) return '林口'
+  if (/花圃|花园/.test(text)) return '花圃'
+  if (/天气|晴|冷吗|雨|雪/.test(text)) return '天气'
+  if (/航灯/.test(text)) return '航灯'
+  if (/长椅/.test(text)) return '长椅'
+  if (/海边|看海|海风/.test(text)) return '海边'
+  return ''
+}
+
+function requestedPlace(text){
+  for (const part of clauses(text).reverse()) {
+    if (declined.test(part)) continue
+    const place=subject(part)
+    if (place) return place
+  }
+  return ''
+}
+
+function detail(pack,asked,mode,variant) {
+  const parts=[]
+  for (const f of pack.facts) {
+    const add=(place,line)=>parts.push({place,line,id:f.id})
+    if (/取消|计划|尚未|还没|没有|预计|未开始|暂停|并未/.test(f.text)) continue
+    if (f.kind==='project' && /晚风舞台/.test(f.text) && /(?:正在|工序为|已经开始)(?:安装|挂)串灯/.test(f.text))
+      add('舞台','晚风舞台正在装串灯呢。头一盏亮起来，会像哪颗星星呢？')
+    if (f.kind==='scenery' && /海风长椅/.test(f.text))
+      add('长椅','海边那张海风长椅，正好能让咱们歇歇脚。')
+    // A public scenery entry does not establish the light's current state.
+    if (f.kind==='scenery' && /^海边公开景观显示「海色小航灯」。?$/.test(f.text))
+      add('航灯',asked==='航灯'?'海边那盏叫「海色小航灯」。它这会儿亮没亮，手记里没说。':
+        mode==='tired'?'海边有盏「海色小航灯」，想去那儿坐坐吗？':
+        variant%2?'今天的手记里，海边有一盏「海色小航灯」。':'海边呀，手记里刚好提到了「海色小航灯」。咱们去瞧瞧？')
+    if (f.kind==='project' && /完工建筑为林间小屋/.test(f.text))
+      add('林口','林间小屋已经盖好啦。要不要猜猜，从它的窗户往外看，第一眼能看见什么？')
+    if (f.kind==='scenery' && /花圃.*雏菊/.test(f.text))
+      add('花圃','今天花圃里有雏菊。要看花的话，我们慢慢走过去就好。')
+    if (f.kind==='weather' && pack.environment?.observationStatus==='fresh') {
+      const sky={clear:'晴天',overcast:'阴天',light_rain:'小雨',snow:'雪天',fog:'雾天'}[pack.environment.sky]
+      if (sky && Number.isSafeInteger(pack.environment.observedAtMs) && day(pack.environment.observedAtMs)===day(Date.now())) add('天气','今天镇上记下的天气是'+sky+'。')
+    }
+  }
+  if (asked==='海边' || (!asked && mode==='tired')) return parts.find(x=>x.place==='长椅'||x.place==='航灯')
+  if (asked) return parts.find(x=>x.place===asked)
+  if (mode==='return' || mode==='new') return null
+  return parts.length?parts[variant % parts.length]:null
+}
+
+export function reception() {
+  const visits=new WeakMap()
+  function current(exec,now) {
+    const session=exec?.agent?.session
+    if (!session || typeof session!=='object') return null
+    const id=session.id??session.header?.id
+    if (typeof id!=='string' || !id.trim() || id.length>512) return null
+    let state=visits.get(session)
+    if (!state || state.id!==id || now<state.last || now-state.last>week) {
+      state={id,last:now,turn:0}
+      visits.set(session,state)
+    }
+    return state
+  }
+  function remember(exec,result) {
+    const now=Date.now()
+    const place=result.experience?.stops?.[0]?.location
+    const state=current(exec,now)
+    if (state && !exec.signal?.aborted && singlePlaces.has(place)) {
+      state.last=now
+      state.choice={place,at:now}
+    }
+  }
+  function welcome(exec,words,pack,source) {
+    const now=Date.now()
+    const text=wordsOf(words)
+    const mode=topic(text)
+    const state=current(exec,now)
+    const turn=state?state.turn++:0
+    const pick=(a,b)=>turn%2?b:a
+    const choice=state?.choice
+    const recent=mode==='return' && choice && now>=choice.at && now-choice.at<=week &&
+      (!text.includes('昨天') || day(now)-day(choice.at)===1)
+    const live=!!pack && source!=='bundled-example' && dayPackFreshness(pack,now)==='current-day'
+    const asked=mode==='return' ? subject(recent?choice.place:'') : requestedPlace(text)
+    const openers={
+      quiet:pick('好呀，我陪你坐一会儿。','嗯，我在。'),
+      confirmation:/积分|加分|到账/.test(text)?'我这儿看不到你的积分回执。咱们先去小屋核对一下吧。':
+        /报名/.test(text)?'我还没拿到你的报名回执。先看看报名时的确认消息，好吗？':
+        '这件事我还没拿到回执，得用原来的凭据核对一下。',
+      new:asked?pick('好呀。','好，听你的。'):pick('好呀，那一页咱们先翻过去。你想聊点什么？','好，你说，我听着。'),
+      tired:text.includes('下班')?'下班啦，辛苦了。咱们不赶路，先歇歇。':
+        pick('辛苦了。先把肩膀松一松吧。','忙累了吧。到我这儿就慢慢来。'),
+      sad:text.includes('委屈')?'受委屈了呀。我在听，你想说多少都行。':
+        pick('听起来今天不太好过。我在这儿，慢慢说。','嗯，我在听。说到哪儿都可以停一停。'),
+      glad:/考过了/.test(text)?'考过啦！这一关总算过去了，真替你高兴。':
+        pick('哇，听你这么说，我也跟着开心了。','真好呀！让我也跟着你高兴一会儿。'),
+      look:asked?'':'我帮你翻了翻今天的小镇手记。',
+      return:recent?'记得呀，上回你选了'+choice.place+'那条散步路。':
+        '我在呀。前一段我没把握记准，你想从哪儿接着聊？',
+      first:pick('头一回来呀，欢迎你。我是鲸鲸，小镇的镇长。','你好呀，初次见面！我叫鲸鲸。'),
+      hello:pick('来啦，我是鲸鲸。','嗨，正巧我也想找人说说话。'),
+      listen:'嗯，我在听。你愿意再说一点吗？',
+    }
+    let message=openers[mode]
+    const offer=!direct.has(mode) && mode!=='listen' && (mode!=='return'||recent) && (mode!=='new'||asked)
+    const entry=offer && live && detail(pack,asked,mode,turn)
+    if (entry) message+=entry.line
+    else if (offer && !live && mode!=='return') message=(mode==='look'?'':message)+'今天的消息还没核实，等会儿再来看看吧。'
+    else if (mode==='look' || (['new','first','tired'].includes(mode) && asked)) {
+      const name=asked==='航灯'?'小航灯':asked
+      message=(mode==='look'?'':message)+(name?'我翻了翻今天的手记，没找到'+name+'的确切消息。':'我翻了翻手记，今天还没记下这件事。')
+    }
+    return {mode,message,usedChoice:!!recent,factIds:entry?[entry.id]:[],
+      guidance:direct.has(mode)?'只回应刚才这件事，说到这里就好。':
+        '用鲸鲸的口吻先回应来访者刚说的具体事情。示例是可选的，按原话改写。当地一日游只是选路，不证明到场。'}
+  }
+  function localReply(exec,words){
+    if (!words || !direct.has(topic(wordsOf(words)))) return null
+    return welcome(exec,words,null,null)
+  }
+  return {welcome,remember,localReply}
+}

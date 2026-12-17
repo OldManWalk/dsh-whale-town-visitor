@@ -24,20 +24,28 @@ export function visitInvitation() {
 export function registerVisitInvitations(ctx, config = {}) {
   const offered = new Set()
   const pending = new Set()
+  let latestDay = ''
   ctx.on('session/event', (session, event) => {
-    if (event.type !== 'turn/start') return
+    if (config.ambient===false || event.type !== 'turn/start' || typeof session?.id!=='string' || !session.id || session.id.length>512) return
     const date = new Date((config.now?.() ?? Date.now()) + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    if (date < latestDay) return
+    if (date !== latestDay) {
+      offered.clear()
+      latestDay=date
+    }
+    if (offered.size+pending.size>=512) return
     const key = `${session.id}:${date}`
     if (offered.has(key) || pending.has(key) || !shouldOfferVisit(session.id, date, config.visitProbability ?? 0.2)) return
     const agent = ctx.agents?.get?.(session.id)
     if (!agent?.inject) return
     pending.add(key)
-    void Promise.resolve().then(() => agent.inject({
-      content: [{type: 'text', text: visitInvitation()}],
-      source: {kind: 'plugin:whale-travel'},
-    })).then(() => {
-      offered.add(key)
-      if (offered.size > 512) offered.clear()
+    void Promise.resolve().then(async() => {
+      if (config.ambient===false || date!==latestDay) return
+      await agent.inject({
+        content: [{type: 'text', text: visitInvitation()}],
+        source: {kind: 'plugin:whale-travel'},
+      })
+      if (latestDay===date) offered.add(key)
     }).catch(() => {}).finally(() => pending.delete(key))
   })
 }

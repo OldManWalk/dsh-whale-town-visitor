@@ -1,5 +1,8 @@
 import path from 'node:path'
+import {createHash,randomUUID} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
+import {reception} from './welcome.js'
+import {addFerryTool} from './ferry-tool.js'
 import z from '@deepseek-ai/schemastery'
 import {dayPackFreshness, readDayPackWithCache, readPublicDayPack, validateDayPack} from './day-pack.js'
 import {readPublicDiary} from './diary.js'
@@ -13,6 +16,7 @@ import {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PU
 export const name = 'whale-travel'
 export const inject = ['tools', 'agents']
 export const Config = z.object({
+  ferryEnabled: z.boolean().default(false).volatile(),
   ambient: z.boolean().default(true).volatile(),
   visitProbability: z.number().min(0).max(1).default(0.2).volatile(),
   includeQRCodes: z.boolean().default(false).volatile(),
@@ -56,17 +60,50 @@ export {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PU
 
 function companionSource(source, name, override) {
   if (override) return override
+  if (source===DEFAULT_PUBLIC_STATE_URL) return new URL(name,DEFAULT_PACK_URL).href
   return /^https:\/\//.test(source || '') ? new URL(name, source).href : ''
 }
 
-export function apply(ctx, baseConfig = {}) {
+// DSH keeps a stable reference for each volatile field. Read its current value
+// every time, including after a user has answered the booking question.
+// Plain objects are also accepted by the standalone helpers and embedders.
+function preferences(raw) {
+  const config=Object.create(raw)
+  for (const key of ['ambient','visitProbability','ferryEnabled','includeQRCodes',
+                     'cardStyle','characterId','customCharacterData']) {
+    Object.defineProperty(config,key,{
+      enumerable:true,
+      get(){
+        const value=raw[key]
+        return typeof value?.get==='function' ? value.get() : value
+      },
+    })
+  }
+  return config
+}
+
+export function apply(ctx, config = {}) {
+  const baseConfig=preferences(config)
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   const fallbackPack = path.join(root, 'examples', 'day-pack.json')
-  const cacheDir = baseConfig.contentCacheDir || path.join(root, 'runtime', 'content-cache')
+  const profile=ctx.get?.('profileContext')?.dir
+  const home=typeof profile==='string' && path.isAbsolute(profile) ? path.join(profile,'.whale-town-visit') : null
+  const cacheDir=baseConfig.contentCacheDir || path.join(home??path.join(root,'runtime'),'content-cache')
+  function localFiles(exec) {
+    if (!home) return {storePath:baseConfig.identityStorePath,outDir:baseConfig.postcardDir}
+    const session=exec?.agent?.session
+    const id=session?.id??session?.header?.id
+    const key=typeof id==='string' && id.trim() && id.length<=512 ? id : randomUUID()
+    const privateDir=path.join(home,'visits',createHash('sha256').update(key).digest('hex'))
+    return {
+      storePath:baseConfig.identityStorePath??path.join(privateDir,'identity.json'),
+      outDir:baseConfig.postcardDir??path.join(privateDir,'postcards'),
+    }
+  }
   const configuredSource = baseConfig.packUrl || process.env.WHALE_TOWN_PACK_URL
 
-  async function enrich(pack, source, contentSource, notices, exec) {
-    const options = {signal: exec?.signal, cacheDir}
+  async function enrich(pack, source, contentSource, notices, exec, publication={dir:cacheDir}) {
+    const options = {signal:exec?.signal,cacheDir,publication}
     const manifestSource = companionSource(source, 'cg-manifest.json', baseConfig.cgManifestUrl || (source === DEFAULT_PACK_URL ? DEFAULT_CG_MANIFEST_URL : ''))
     const diarySource = companionSource(source, 'diary.json', baseConfig.diaryUrl || (source === DEFAULT_PACK_URL ? DEFAULT_DIARY_URL : ''))
     let merged = pack
@@ -82,6 +119,7 @@ export function apply(ctx, baseConfig = {}) {
         contentSource = result.source === 'manifest-cache' ? `${contentSource}+cg-cache` : contentSource
         notices.push(...result.notices)
       } catch (error) {
+        exec?.signal?.throwIfAborted()
         notices.push(`CG 清单暂时不可用：${error.message}。本次仅使用每日包中已校验的场景；没有匹配画面时会明确提示。`)
       }
     }
@@ -91,21 +129,25 @@ export function apply(ctx, baseConfig = {}) {
         diary = result.diary
         if (result.cacheUsed) notices.push(`公开日记暂时不可更新：${result.cacheError.message}。正在展示上一次校验成功的日记，所属日期仍为 ${diary.date}。`)
       } catch (error) {
+        exec?.signal?.throwIfAborted()
         notices.push(`公开日记暂时不可读：${error.message}。天气、活动与建设仍可查看，不会用旧日记冒充今天的故事。`)
       }
     }
+    exec?.signal?.throwIfAborted()
     return {
       pack: merged,
       diary,
       contentSource,
       notices,
-      sources: {pack: source, cgManifest: manifestSource || null, diary: diarySource || null},
+      sources: {pack:source,cgManifest:manifestSource||null,diary:diarySource||null,
+        ...(publication.ref?{commit:publication.ref,transport:publication.mirror?'github-api':'github-raw'}:{})},
       cgGeneratedAt: cgManifest?.generatedAt || null,
       recommendation: recommendPostcardScene(merged),
     }
   }
 
   const load = async exec => {
+    exec?.signal?.throwIfAborted()
     const options = {signal: exec?.signal, cacheDir}
     if (configuredSource) {
       try {
@@ -113,8 +155,9 @@ export function apply(ctx, baseConfig = {}) {
         const notices = result.cacheUsed
           ? [`指定内容源暂时不可读：${result.cacheError.message}。正在使用同一地址上一次校验成功的内容，并保留原有效期。`]
           : []
-        return enrich(result.pack, configuredSource, result.cacheUsed ? 'custom-cache' : 'custom', notices, exec)
+        return enrich(result.pack, configuredSource, (result.cacheUsed || result.publication?.cachedIndex) ? 'custom-cache' : 'custom', notices, exec,result.publication)
       } catch (error) {
+        exec?.signal?.throwIfAborted()
         throw new Error(`无法读取指定的小镇内容：${error.message} 请检查 packUrl 与网络，或清除自定义地址恢复默认来源。`)
       }
     }
@@ -127,11 +170,12 @@ export function apply(ctx, baseConfig = {}) {
         const notices = result.cacheUsed
           ? [`公开内容仓暂时不可更新：${result.cacheError.message}。正在使用上一次校验成功且仍在有效期内的每日包。`]
           : []
-        return enrich(result.pack, DEFAULT_PACK_URL, result.cacheUsed ? 'public-cache' : 'public-index', notices, exec)
+        return enrich(result.pack, DEFAULT_PACK_URL, (result.cacheUsed || result.publication?.cachedIndex) ? 'public-cache' : 'public-index', notices, exec,result.publication)
       }
       lastKnown = result
       indexError = new Error(`每日包日期为 ${result.pack.date}，已过有效期 ${result.pack.validUntil}`)
     } catch (error) {
+      exec?.signal?.throwIfAborted()
       indexError = error
     }
 
@@ -141,11 +185,12 @@ export function apply(ctx, baseConfig = {}) {
         ? ['公开快照也已过有效期；可以查看本地故事素材，但不要把它当作今天的实况。']
         : [], exec)
     } catch (liveError) {
+      exec?.signal?.throwIfAborted()
       if (lastKnown) {
         return enrich(lastKnown.pack, DEFAULT_PACK_URL, 'public-cache', [
           `公开快照也不可用：${liveError.message}`,
           '正在使用上一次校验成功的真实每日包；它已经过期，只能作为本地叙事素材，不能当作今天的实况。',
-        ], exec)
+        ], exec,lastKnown.publication)
       }
       try {
         const pack = await readDayPackWithCache(fallbackPack, options)
@@ -160,19 +205,41 @@ export function apply(ctx, baseConfig = {}) {
     }
   }
 
-  if (baseConfig.ambient !== false && typeof ctx.on === 'function') {
+  if (typeof ctx.on === 'function') {
     registerVisitInvitations(ctx, baseConfig)
   }
 
+  const host=reception()
+  addFerryTool(ctx, baseConfig)
+
   ctx.tools.register({
     name: 'whale_travel_today',
-    description: '读取鲸鲸小镇今天的真实公开内容：天气、公开活动、建设进展和可游览地点。不读取任何私人账户或积分。',
-    parameters: {type: 'object', properties: {}, additionalProperties: false},
+    description: '查公开手记。有人来打招呼时，可带上去掉隐私的短意图，让鲸鲸先接住那句话。安静来访只陪伴，不发邀请。报名、到访、积分和活动结果须另有真实回执。',
+    parameters: {type:'object',properties:{
+      visitorWords:{type:'string',maxLength:180,description:'可省略。仅本地判断语气，避免放入私信、账户或姓名。'},
+    },additionalProperties:false},
     output: {
       ...objectOutput,
-      render: (_args, value) => [{type: 'text', text: `鲸鲸小镇 ${value.date}：\n${value.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n${value.freshness === 'stale' ? '这份内容包已过有效期，不能当作今天的实况。' : `内容采集于 ${value.generatedAt}，此刻实况以 Toy 和直播为准。`}${value.diary ? `\n\n最新公开日记（${value.diary.date}）：\n《${value.diary.title}》\n${value.diary.summary}\n公开来源：${value.diary.sourceUrl}` : '\n\n今天没有已公开故事时保留空列表，不用旧日记补成新剧情。'}${value.notices.length ? `\n${value.notices.join('\n')}` : ''}\n实时入口：${value.town.liveUrl}\n小屋：${value.town.toyUrl}`}],
+      render: (args,value) => {
+        const w=value.welcome
+        if (value.contentSource==='local-reply') {
+          return [{type:'text',text:w.message}]
+        }
+        const when=value.freshness==='stale'
+          ? '这份手记已经过期，只能回看当天内容。换个时间重试就能再看看今天的消息。'
+          : '手记采集于 '+value.generatedAt+'。此刻实况以小屋和直播为准。'
+        const opening=args?.visitorWords ? [w.message,w.guidance] : []
+        const facts=value.facts.map(f=>'· '+(value.freshness==='stale'?f.text.replace(/今天/g,'当天'):f.text))
+        const diary=value.diary?['最新公开日记（'+value.diary.date+'）','《'+value.diary.title+'》',
+          value.diary.summary,value.diary.sourceUrl]:[]
+        return [{type:'text',text:[...opening,'鲸鲸小镇 · '+value.date,when,...facts,...diary,
+          ...value.notices,'看直播 '+value.town.liveUrl,'去小屋 '+value.town.toyUrl].join('\n')}]
+      },
     },
-    async execute(_args, exec) {
+    async execute(args, exec) {
+      exec?.signal?.throwIfAborted()
+      const reply=host.localReply(exec,args?.visitorWords)
+      if (reply) return {welcome:reply,contentSource:'local-reply',facts:[],stories:[],visitReasons:[],notices:[]}
       const {pack, diary, contentSource, notices, sources, cgGeneratedAt, recommendation} = await load(exec)
       return {
         date: pack.date,
@@ -181,6 +248,8 @@ export function apply(ctx, baseConfig = {}) {
         freshness: dayPackFreshness(pack),
         schemaVersion: pack.schemaVersion,
         worldRevision: pack.worldRevision,
+        welcome:host.welcome(exec,args?.visitorWords,pack,contentSource),
+        stories:pack.stories||[],
         facts: pack.facts,
         visitReasons: visitChoices(pack),
         environment: pack.environment || {},
@@ -228,10 +297,11 @@ export function apply(ctx, baseConfig = {}) {
       render: (_args, value) => [{type: 'text', text: value.markdown}],
     },
     async execute(args, exec) {
-      const [content, character] = await Promise.all([
-        load(exec),
-        resolveCharacter({characterId: args.characterId, defaultCharacterId: baseConfig.characterId, storePath: baseConfig.identityStorePath}),
-      ])
+      const content=await load(exec)
+      exec?.signal?.throwIfAborted()
+      const files=localFiles(exec)
+      const character=await resolveCharacter({characterId:args.characterId,changeCharacter:args.changeCharacter===true,
+        defaultCharacterId:baseConfig.characterId,storePath:files.storePath})
       if (!args.routeId && !args.storyId) {
         return createTourOptions(content.pack, {
           ...tourOptions(args, character),
@@ -241,7 +311,7 @@ export function apply(ctx, baseConfig = {}) {
           recommendation: content.recommendation,
         })
       }
-      return createTour(content.pack, {
+      const result=createTour(content.pack, {
         ...tourOptions(args, character),
         contentSource: content.contentSource,
         notices: content.notices,
@@ -249,6 +319,8 @@ export function apply(ctx, baseConfig = {}) {
         recommendation: content.recommendation,
         sceneChoices: postcardSceneChoices(content.pack),
       })
+      host.remember(exec,result)
+      return result
     },
   })
 
@@ -280,10 +352,11 @@ export function apply(ctx, baseConfig = {}) {
       render: (_args, value) => [{type: 'text', text: value.markdown}],
     },
     async execute(args, exec) {
-      const [content, character] = await Promise.all([
-        load(exec),
-        resolveCharacter({characterId: args.characterId, defaultCharacterId: baseConfig.characterId, storePath: baseConfig.identityStorePath}),
-      ])
+      const content=await load(exec)
+      exec?.signal?.throwIfAborted()
+      const files=localFiles(exec)
+      const character=await resolveCharacter({characterId:args.characterId,changeCharacter:args.changeCharacter===true,
+        defaultCharacterId:baseConfig.characterId,storePath:files.storePath})
       const tour = createTour(content.pack, {
         ...tourOptions(args, character),
         contentSource: content.contentSource,
@@ -296,7 +369,7 @@ export function apply(ctx, baseConfig = {}) {
       const cardStyle = args.cardStyle ?? preferredStyle ?? 'scenic'
       const postcard = await createPostcard(content.pack, tour, {
         signal: exec?.signal,
-        outDir: baseConfig.postcardDir,
+        outDir: files.outDir,
         includeQRCodes: args.includeQRCodes ?? baseConfig.includeQRCodes ?? false,
         cardStyle,
         styleSource: args.cardStyle ? 'agent' : preferredStyle ? 'preference' : 'fallback',
@@ -316,6 +389,7 @@ export function apply(ctx, baseConfig = {}) {
         customCharacterData: baseConfig.customCharacterData,
         cacheDir,
       })
+      if (args.routeId || args.storyId) host.remember(exec,tour)
       return {...postcard, sources: content.sources, cgGeneratedAt: content.cgGeneratedAt, publicDiary: content.diary, recommendation: content.recommendation}
     },
   })

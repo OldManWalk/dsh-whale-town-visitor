@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Resvg} from '@resvg/resvg-js'
+import {PNG} from 'pngjs'
 import {apply, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from '../src/index.js'
 import {validateDayPack, latestPointer, readDayPack} from '../src/day-pack.js'
 import {cacheRemoteAsset, mergePackWithManifest, readCachedAsset, readCgManifest, validateCgManifest} from '../src/cg-library.js'
@@ -17,6 +18,8 @@ const requestedOutput = process.env.WHALE_TRAVEL_VALIDATION_DIR
 const output = requestedOutput ? path.resolve(requestedOutput) : path.join(temporary, 'postcards')
 const identityStorePath = path.join(temporary, 'identity.json')
 const requests = []
+const shaOf=data=>createHash('sha256').update(data).digest('hex')
+let completedImages=0
 const realFetch = globalThis.fetch
 const checks = []
 let publicPreviews = null
@@ -47,7 +50,10 @@ function recordFetch(url, init) {
     body: init?.body,
     authorization: new Headers(init?.headers).get('authorization'),
   })
-  return realFetch(url, init)
+  return realFetch(url, init).then(response=>{
+    if(response.ok && String(url).includes('dsh-whale-town-content/') && String(url).includes('/assets/')) completedImages++
+    return response
+  })
 }
 
 async function assertPng(filename) {
@@ -70,11 +76,22 @@ try {
   checks.push('默认公开来源、有效期与环境')
 
   const scenes = await tool('whale_travel_scenes').execute({}, {})
-  assert.equal(scenes.scenes.length, 18)
+  const builtins=postcardSceneChoices()
+  assert.equal(builtins.length,18)
+  assert.ok(builtins.every(scene=>scene.weight===1 && scene.description))
+  const ids=new Set(scenes.scenes.map(scene=>scene.id))
+  assert.equal(ids.size,scenes.scenes.length)
+  assert.ok(builtins.every(scene=>ids.has(scene.id)))
+  if (scenes.cgGeneratedAt) {
+    const {manifest}=JSON.parse(await readFile(path.join(temporary,'content-cache','manifest-v2.json'),'utf8'))
+    const additions=[...manifest.scenes,...(manifest.conditionedScenes??[])]
+    assert.ok(additions.every(x=>ids.has(x.id)))
+    assert.ok(scenes.scenes.length>=new Set([...builtins,...additions].map(scene=>scene.id)).size)
+  }
   assert.equal(scenes.characters.length, 20)
   assert.equal(scenes.npcs.length, 9)
   assert.ok(scenes.scenes.every(scene => scene.ownerFoot?.length === 2))
-  assert.ok(scenes.scenes.every(scene => scene.description && scene.weight === 1))
+  assert.ok(scenes.scenes.every(scene => scene.description && Number.isFinite(scene.weight) && scene.weight>=0 && scene.weight<=1000))
   assert.ok(scenes.recommendation?.sceneId)
   assert.ok(scenes.selectionGuidance.includes('只下载最终选中的一张'))
 
@@ -320,7 +337,11 @@ try {
   checks.push('v2 公开故事、NPC 近况与故事/CG 同步更新')
 
   const remote = structuredClone(updated)
-  const remotePng = await readFile(path.join(root, 'assets', 'scenes', 'stage-west-winter-night.76798dd814.png'))
+  // This image may already be in the real content-addressed cache. Re-encode
+  // the fixture so its first transfer is independent of today's catalogue.
+  const sourcePng = await readFile(path.join(root, 'assets', 'scenes', 'stage-west-winter-night.76798dd814.png'))
+  const remotePng=PNG.sync.write(PNG.sync.read(sourcePng),{deflateLevel:1})
+  assert.notDeepEqual(shaOf(sourcePng),shaOf(remotePng))
   remote.scenes[0] = {
     ...remote.scenes[0],
     id: 'remote-winter-night',
@@ -591,18 +612,29 @@ try {
     if (diaryChoice) {
       assert.equal(publicToday.diary.date, publicToday.date)
     }
-    const assetRequestsBeforeMetadata = requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length
+    const imageCalls=()=>new Set(requests.filter(request=>request.url.includes('dsh-whale-town-content/') && request.url.includes('/assets/')).map(request=>new URL(request.url).pathname.split('/').pop())).size
+    const beforeSuccess=completedImages
+    const assetRequestsBeforeMetadata = imageCalls()
     const publicScenes = await publicTool('whale_travel_scenes').execute({}, {})
     if (diaryChoice) assert.ok(publicScenes.stories.some(story => story.id === publicToday.diary.id))
     assert.ok(publicScenes.scenes.length > 0 && publicScenes.scenes.length <= 120)
     assert.ok(publicScenes.scenes.every(scene => scene.url && scene.foregroundSafeRect && scene.description))
     assert.ok(publicScenes.recommendation?.sceneId)
-    const assetRequestsAfterMetadata = requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length
+    const assetRequestsAfterMetadata = imageCalls()
     assert.equal(assetRequestsAfterMetadata, assetRequestsBeforeMetadata)
     const publicCard = await publicTool('whale_travel_postcard').execute({
       characterName: '小洄', location: '林口', storyText: '小洄沿着公开内容里的林口慢慢散步。',
     }, {})
-    assert.equal(requests.filter(request => request.url.includes('dsh-whale-town-content/main/assets/')).length, assetRequestsAfterMetadata + 1)
+    const chosen=publicScenes.scenes.find(scene=>scene.id===publicCard.sceneId)
+    const {manifest}=JSON.parse(await readFile(path.join(temporary,'public-content-cache','manifest-v2.json'),'utf8'))
+    const art=[...manifest.scenes,...(manifest.conditionedScenes??[])].find(scene=>scene.id===chosen.id)
+    const digestList=JSON.parse(await readFile(path.join(root,'content/share-scenes.json'),'utf8')).scenes
+    const downloads=digestList.some(scene=>scene.pngSha256===art.sha256)?0:1
+    assert.equal(imageCalls(), assetRequestsAfterMetadata + downloads)
+    assert.equal(completedImages,beforeSuccess+downloads)
+    const rendered=await readFile(publicCard.svgPath,'utf8')
+    const images=Array.from(rendered.matchAll(/data:image\/png;base64,([a-zA-Z0-9+\/=]+)/g))
+    assert.ok(images.some(([,data])=>shaOf(Buffer.from(data,'base64'))===art.sha256))
     await assertPng(publicCard.pngPath)
     globalThis.fetch = async () => { throw new Error('模拟内容仓断网') }
     const cachedToday = await publicTool('whale_travel_today').execute({}, {})
@@ -615,7 +647,7 @@ try {
     await assertPng(cachedCard.pngPath)
     publicPreviews = {remote: publicCard.pngPath, offline: cachedCard.pngPath}
     globalThis.fetch = recordFetch
-    checks.push('真实内容仓 v2、当天故事、CG、Raw PNG 与断网磁盘缓存出图')
+    checks.push('真实内容仓 v2、当天故事、按哈希选图与断网出图')
   }
 
   globalThis.fetch = recordFetch

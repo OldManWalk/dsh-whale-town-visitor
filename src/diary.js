@@ -1,4 +1,5 @@
-import {mkdir, readFile, rename, writeFile} from 'node:fs/promises'
+import {readFile} from 'node:fs/promises'
+import {atomicJson} from './publication.js'
 import path from 'node:path'
 import {readJson} from './day-pack.js'
 
@@ -16,15 +17,13 @@ export async function readPublicDiary(source, {cacheDir, ...options} = {}) {
   if (!/^https:\/\//.test(source) || !cacheDir) return {diary: validatePublicDiary(await readJson(source, options)), cacheUsed: false}
   try {
     const diary = validatePublicDiary(await readJson(source, options))
-    await mkdir(cacheDir, {recursive: true})
-    const temporary = path.join(cacheDir, `diary.${process.pid}.tmp`)
-    await writeFile(temporary, JSON.stringify({source, diary}))
-    await rename(temporary, path.join(cacheDir, 'diary.json'))
+    await atomicJson(cacheDir,'diary.json',{source,diary,ref:options.publication?.ref}).catch(()=>{})
     return {diary, cacheUsed: false}
   } catch (error) {
+    if (options.signal?.aborted) throw error
     try {
       const cached = JSON.parse(await readFile(path.join(cacheDir, 'diary.json'), 'utf8'))
-      if (cached.source !== source) throw new Error('缓存来源不一致。')
+      if (cached.source !== source || (options.publication?.ref && cached.ref!==options.publication.ref)) throw new Error('缓存来源不一致。')
       return {diary: validatePublicDiary(cached.diary), cacheUsed: true, cacheError: error}
     } catch {
       throw error
