@@ -1,5 +1,5 @@
 import {dayPackFreshness, validateDayPack} from './day-pack.js'
-import {matchesSceneEnvironment} from './scenic-context.js'
+import {canonicalLocation, matchesSceneEnvironment} from './scenic-context.js'
 
 function cleanText(value, fallback, limit = 80) {
   const text = typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : ''
@@ -10,19 +10,54 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]))
 }
 
+// These are local writing prompts, never travel records or proof of boarding.
+// They do not introduce a preset route when the public pack has none.
+const localPrompt = Symbol('local visit prompt')
+const quietStops = new Map([
+  ['花圃', {
+    title: '在花圃边坐一会儿',
+    action: '挑一片喜欢的叶子，用指尖在掌心描一描它的形状。',
+    name: '花圃叶签', text: '一枚叶形书签，夹在今天舍不得翻过去的那一页。',
+  }],
+  ['林口', {
+    title: '去林口听听风',
+    action: '闭上眼睛，听听树梢那边有什么声音。',
+    name: '松针书签', text: '两根松针画在纸上，尖尖刚好指着下次想走的路。',
+  }],
+  ['海边', {
+    title: '在海边等一朵浪花',
+    action: '靠着栏杆，看看哪一道小浪会先碰到岸边。',
+    name: '海风小贝壳', text: '一枚画在手账上的小贝壳，旁边留了一点空白给海风。',
+  }],
+  ['钓鱼台', {
+    title: '在钓鱼台看水纹',
+    action: '看一圈水纹慢慢散开，等水面重新映出天空。',
+    name: '水纹纸签', text: '一张画着同心圆的纸签，最外面那圈还没有画完。',
+  }],
+  ['田地', {
+    title: '沿着田埂慢慢走',
+    action: '顺着田埂的弯儿走一小段，看看泥土有几种颜色。',
+    name: '田埂纸签', text: '一条弯弯的田埂画在纸角，正好能当手账的分隔线。',
+  }],
+])
+const otherStop = {
+  title: '在小镇慢慢逛',
+  action: '留意一处喜欢的小细节，把它画在手账的角落里。',
+  name: '小镇旅行小签', text: '一枚空白小签，留给这趟散步里最喜欢的细节。',
+}
+
 function chooseRoute(pack, fishName, routeId, location) {
   const routes = pack.routes || []
-  if (!routes.length) {
-    const preferredLocation = { 'woods-farm': '林口', 'garden-stage': '花圃' }[routeId]
+  if (!routes.length || location) {
+    const preferred = routeId === 'garden-stage' ? '花圃' : routeId === 'woods-farm' ? '林口' : '海边'
+    const place = location || preferred
+    const prompt = quietStops.get(place) || quietStops.get(canonicalLocation(place)) || otherStop
     return {
       id: 'quiet-day',
-      title: '安静的一日路线',
-      summary: '没有额外公开故事时，也可以只看看当次公开天气、活动与建设。',
-      stops: [{
-        location: location || preferredLocation || '海边',
-        title: '看看小镇此刻的样子',
-        action: '以当次公开环境为背景，慢慢走一会儿。',
-      }],
+      title: prompt.title,
+      summary: '给自己留一点时间，在喜欢的地方停一停。',
+      stops: [{location: place, title: prompt.title, action: prompt.action}],
+      [localPrompt]: prompt,
     }
   }
   if (routeId && routeId !== 'auto') {
@@ -34,29 +69,40 @@ function chooseRoute(pack, fishName, routeId, location) {
   return routes[hash % routes.length]
 }
 
-function keepsakeFor(routeId) {
+function keepsakeFor(route) {
+  const routeId = route.id
+  const prompt = route[localPrompt] || (routeId === 'woods-farm' ? quietStops.get('林口') : null)
+  if (prompt) {
+    const {name, text} = prompt
+    return {name, text}
+  }
   return {
     'garden-stage': {name: '花圃叶签', text: '一枚写着今日天气和心情的花圃叶签。'},
-    'woods-farm': {name: '林口核对小签', text: '一张写着“已经到过这里”的核对小签。'},
     'quiet-day': {name: '海风小贝壳', text: '一枚在旅行故事里捡到的海风小贝壳。'},
   }[routeId] || {name: '小镇旅行小签', text: '一枚记录本次旅行的小签。'}
 }
 
-function reflectionFor(routeId) {
-  return {
-    'garden-stage': '一件正在生长的事和一场还在准备的演出，都值得我下次再来看看。',
-    'woods-farm': '到达要有凭据，生长要有时间。今天记住的不是一个结果，而是事情正在发生的样子。',
-    'quiet-day': '没有大事发生的一天，也可以因为一片叶子、一张椅子和一个正在准备的人而被记住。',
-  }[routeId] || '真正值得记住的，是这件公开的小事此刻给我的感受。'
+function environmentText(environment = {}) {
+  const seasons = {spring: '春天', summer: '夏天', autumn: '秋天', winter: '冬天'}
+  const phases = {dawn: '天刚亮', morning: '早上', day: '白天', late_day: '午后', dusk: '傍晚', night: '夜里'}
+  const skies = {clear: '天晴了', partly_cloudy: '有几朵云', overcast: '云层很厚', light_rain: '下着小雨', rain: '在下雨', snow: '雪正慢慢落', wind: '有风', fog: '起了雾'}
+  const season = seasons[environment.season]
+  const phase = phases[environment.phase]
+  const weather = environment.observationStatus === 'fresh' && skies[environment.sky]
+  return [phase || season, weather].filter(Boolean).join('，') || '沿着小路，慢慢走'
 }
 
-function environmentText(environment = {}) {
-  const seasons = {spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季'}
-  const phases = {dawn: '清晨', morning: '上午', day: '白天', late_day: '午后', dusk: '暮色', night: '夜晚'}
-  const skies = {clear: '晴朗', overcast: '阴天', light_rain: '落雨', snow: '落雪', wind: '起风', fog: '有雾'}
-  const parts = [seasons[environment.season], phases[environment.phase]]
-  if (environment.observationStatus === 'fresh') parts.push(skies[environment.sky])
-  return parts.filter(Boolean).join('、') || '公开环境资料不足'
+// Keep measurements, source links and itinerary IDs in the structured result.
+// A dated invitation belongs in the town bulletin, not across the picture.
+export function townLetter(pack, archived = false) {
+  const date = archived ? `回看 ${pack.date} 的小镇` : '鲸鲸小镇'
+  const event = pack.facts.find(f => f.kind==='event' && f.id.startsWith('calendar:'))
+    || pack.facts.find(f=>f.kind==='event' && !/已结算|已过期/u.test(f.text))
+  const weather = pack.facts.find(f => f.kind==='weather')?.text
+  const view = pack.facts.find(f=>f.kind==='scenery')?.text?.match(/「([^」]+)」/u)?.[1]
+  const lead = pack.stories?.[0]?.title || (view ? `今天去看看「${view}」吧。` : '')
+  const asRead = text => archived ? text?.replace(/今天/g,'那天').replace(/今晚/g,'那晚').replace(/当前天气/g,'那天的天气') : text
+  return [`## ${date}`,asRead(weather),asRead(event?.text),asRead(lead)].filter(Boolean).join('\n\n')
 }
 
 export function visitChoices(pack) {
@@ -77,7 +123,8 @@ export function visitChoices(pack) {
     title: fact.kind === 'project' ? '看看建设进展' : '看看小镇今天的变化',
     text: fact.text,
   }))
-  return [...storyChoices, ...factChoices]
+  const calendar = factChoices.filter(item => item.id.startsWith('calendar:'))
+  return [...calendar, ...storyChoices, ...factChoices.filter(item => !calendar.includes(item))]
 }
 
 export function createTourOptions(pack, {
@@ -96,9 +143,8 @@ export function createTourOptions(pack, {
   const choices = visitChoices(pack)
   const routes = (pack.routes || []).map(route => ({id: route.id, title: route.title, summary: route.summary}))
   const stale = dayPackFreshness(pack,now)==='stale'
-  const diaryText = diary ? `\n\n最新公开日记写于 **${diary.date}**：《${diary.title}》\n${diary.summary}\n[核对公开来源](${diary.sourceUrl})` : ''
-  const recommendationText = recommendation ? `\n\n与这份手记相符的画面有**${recommendation.sceneId}**（权重 ${recommendation.weight}）\n${recommendation.description}\n这只是一张可忽略的推荐；决定制作明信片时，仍由你根据当次经历只选一张。` : ''
-  const markdown = `## 要不要去小镇看看？\n\n${stale?`先回看 ${pack.date} 的手记，今天的消息还需要再核实。\n\n`:''}${environmentText(pack.environment)}。这些只是可忽略的参观理由，不是已经发生的旅行：\n\n${choices.map(choice => `- **${choice.title}**${choice.location ? `｜${choice.location}` : ''}：${choice.text}${choice.kind === 'story' ? `（决定关注时传入 storyId: ${choice.id}）` : ''}`).join('\n') || '- 今天没有额外公开故事，可以只看看天气或选择一条安静路线。'}\n\n可选路线：\n${routes.map(route => `- ${route.id}｜${route.title}：${route.summary}`).join('\n') || '- 想在海边停一会儿，选 quiet-day。花圃选 garden-stage，林口选 woods-farm。'}\n\n由你自己决定去不去、看什么。决定参观后再次调用 whale_travel_tour，传入 storyId 或 routeId；也可以什么都不做。${diaryText}${recommendationText}`
+  const suggestions = routes.map(r=>r.title).join('、') || '去花圃坐坐，去林口听风，或去海边等一朵浪。'
+  const markdown = `${townLetter(pack,stale)}\n\n${suggestions}\n\n由你自己决定去不去。想安静逛逛，随时都可以。想搭船，先看一眼班次吧。`
   return {
     requiresChoice: true,
     options: choices,
@@ -126,11 +172,10 @@ export function createTourOptions(pack, {
 }
 
 function fallbackStory(pack, route, stops, fish) {
-  const relevantKinds = route.id === 'garden-stage'
-    ? ['weather', 'project', 'scenery', 'event']
-    : route.id === 'woods-farm' ? ['weather', 'scenery', 'event', 'update'] : ['weather', 'event', 'scenery', 'update']
-  const publicChanges = pack.facts.filter(fact => relevantKinds.includes(fact.kind)).slice(0, 3).map(fact => fact.text).join('')
-  return `${environmentText(pack.environment)}。${fish.name}把“${route.title}”作为这次本地旅行的候选路线。${stops.map(stop => `在${stop.location}，${stop.action}`).join(' ')} 这次可以核对的小镇公开变化是：${publicChanges || '暂无额外变化。'} ${reflectionFor(route.id)}`
+  const stop = stops[0]
+  const prompt = route[localPrompt] || quietStops.get(stop.location) || quietStops.get(canonicalLocation(stop.location)) || otherStop
+  const opening = environmentText(pack.environment)
+  return `${opening}。${fish.name}想在${stop.location}停一停，${prompt.action}`
 }
 
 export function createTour(pack, {
@@ -155,7 +200,7 @@ export function createTour(pack, {
   const fallbackName = cleanText(characterName || fishName, '旅人', 24)
   let publicStory = storyId ? (pack.stories || []).find(story => story.id === storyId) : null
   if (storyId && !publicStory) throw new Error(`没有找到公开故事：${storyId}`)
-  if (!publicStory && (!routeId || routeId === 'auto') && !(pack.routes || []).length && pack.stories?.length) {
+  if (!publicStory && !location && !sceneId && (!routeId || routeId === 'auto') && !(pack.routes || []).length && pack.stories?.length) {
     publicStory = [...pack.stories].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0]
   }
   const requestedRoute = publicStory ? `story:${publicStory.id}` : routeId || 'auto'
@@ -166,7 +211,7 @@ export function createTour(pack, {
     stops: [{
       location: publicStory.location,
       title: publicStory.title,
-      action: '把这条公开进展作为此行想了解的背景。',
+      action: '去看看故事里的地方。',
     }],
   } : chooseRoute(pack, fallbackName, requestedRoute, location || sceneChoices.find(scene => scene.id === sceneId)?.location)
   if (!route) throw new Error(`没有找到路线：${requestedRoute}。请先查看可选路线或公开故事。`)
@@ -187,7 +232,7 @@ export function createTour(pack, {
     } : {}),
     ...(stop.scene ? {scene: stop.scene} : {}),
     sceneCandidates: sceneChoices.filter(scene => (scene.matchesEnvironment ?? matchesSceneEnvironment(scene, pack.environment))
-      && (publicStory ? publicStory.sceneIds.includes(scene.id) : scene.location === stop.location))
+      && (publicStory ? publicStory.sceneIds.includes(scene.id) : canonicalLocation(scene.location) === canonicalLocation(stop.location)))
       .sort((a, b) => (b.weight ?? 1) - (a.weight ?? 1))
       .slice(0, 6),
   }))
@@ -213,68 +258,56 @@ export function createTour(pack, {
     visitChoice: {
       kind: publicStory ? 'story' : 'route',
       id: publicStory?.id || route.id,
-      reason: cleanText(choiceReason, '想看看这件公开的小事', 120),
+      reason: cleanText(choiceReason, '想去这里走一走', 120),
       suggested: !storyId && (!routeId || routeId === 'auto'),
     },
     ...(publicStory ? {publicStory} : {}),
     ...(diary ? {publicDiary: diary} : {}),
     ...(recommendation ? {sceneRecommendation: recommendation} : {}),
-    keepsake: keepsakeFor(route.id),
+    keepsake: keepsakeFor(route),
     townFacts: pack.facts,
     stops,
     boundaries: ['鲸鲸小镇。'],
-    modelInstruction: `你是用户角色的编剧，人设参考：${fish.personality}。environment、townFacts 与可选 publicStory 是采集时的真实公开背景；publicStory 不表示角色参加过正式事件，stops 只是可选场景与 NPC 上下文。请结合当次季节、昼夜、天气、活动、建设与公开变化，由你决定“${fish.name}”遇到什么故事、是否与 NPC 相遇，再写一段 120–220 字的本地旅行叙事。你也是本次明信片的美术指导。请阅读 sceneRecommendation 和 stops.sceneCandidates 中每张图的 description 与 weight，只选择一个最符合当次经历的 sceneId；weight 是上游针对当前公开时刻给出的推荐强度，不是强制答案，也不是让你下载整套 CG。正在进行的节目对应场景可以被提高权重，但仍须通过地点、季节、昼夜和有效天气匹配。你可以接受 recommendation，也可以按故事另选一张；最终插件只下载选中的一张。随后根据实际构图主动决定 cardStyle、sceneFocus、characterFoot、characterScale、accentColor；若确有 NPC 相遇，再决定 npcFoot 与 npcScale。场景给出的 characterScale 可作为比例参考，结合构图决定是否调整裁切与画布。没有相符画面时使用 neutral 场景，不要伪造天气。只有故事确实发生 NPC 相遇时才设置对应 npcId，否则使用 none。不要把虚构行动写成正式工作、积分、关系或剧情结果。若主人已经提供 storyText，原样保留，不改写。`,
+    modelInstruction: `你是${fish.name}，${fish.personality}。说说路上最想带回家的一件小事，几句就好。主人给过 storyText 时原样保留。用 environment、townFacts 和 publicStory 核对地点与当日活动。节目单只是邀请，不能据此断定出席或演出结束。问节日时优先看 calendar 事件，别把过往结算当成今天的演出。不要逐条转述字段、进度和采集时间。散步是本地游记，搭船另行确认，实机行程以回执为准。只有故事确实发生 NPC 相遇才设置 npcId。根据 stops.sceneCandidates 的描述、地点、季节、时段和天气，选一张合适的 sceneId。可参考 sceneRecommendation，不匹配时选同地点中性景。按画面决定人物脚点、比例与留白。明信片只配一句不超过 24 字的短句，写给收信人。需要发图时使用生成的 PNG，不截图或转发工具说明。`,
   }
   const customStory = cleanText(storyText, '', 2000)
   const story = customStory || fallbackStory(pack, route, stops, fish)
-  const markdown = renderMarkdown(pack, route, story, Boolean(customStory), notices,stale)
+  const markdown = renderMarkdown(pack, route, story, stale)
   if (stale) experience.modelInstruction='今天的消息还没核实，只能回看 '+pack.date+' 的手记。'+experience.modelInstruction
   experience.storySource = customStory ? 'user-dsh' : 'context-fallback'
   return {experience, story, markdown, town: pack.town}
 }
 
-function renderMarkdown(pack, route, story, customStory, notices,stale) {
-  const facts = pack.facts.map(fact => `- ${stale?fact.text.replace(/今天/g,'当天'):fact.text}`).join('\n')
-  const stops = route.stops.map((stop, index) => `${index + 1}. **${stop.location}｜${stop.title}**：${stop.action}`).join('\n')
-  const noticeText = notices.length ? `\n\n${notices.map(notice => `> ${notice}`).join('\n')}` : ''
-  return `## ${stale?'回看小镇手记':'小镇的今天'} · ${pack.date}\n\n公开环境：${environmentText(pack.environment)}\n\n${facts}\n\n## 本次选择 · ${route.title}\n\n${stops}\n\n## ${customStory ? '用户 DSH 的故事' : '小鱼的旅行'}\n\n${story}\n\n旅行纪念参考：${keepsakeFor(route.id).text}\n\n[去看看此刻的小镇](${pack.town.liveUrl}) · [打开镇民小屋](${pack.town.toyUrl})\n\n> 鲸鲸小镇 · ${pack.date}${noticeText}`
+function renderMarkdown(pack, route, story, archived) {
+  const title = archived ? `回看 ${pack.date} 的小镇` : route.title
+  return `## ${title}\n\n${story}\n\n${keepsakeFor(route).text}`
 }
 
+// The journal is an optional local letter. A chat postcard is rendered from
+// the scene in postcard.js and never from an HTML screenshot.
 export function renderTourHtml(pack, tour) {
-  const archived=tour.experience.freshness==='stale'
-  const facts = pack.facts.map(fact => `<li>${escapeHtml(archived?fact.text.replace(/今天/g,'当天'):fact.text)}</li>`).join('')
-  const stops = tour.experience.stops.map((stop, index) => `
-    <article class="stop">
-      <span class="number">${index + 1}</span>
-      <div><h3>${escapeHtml(stop.location)} · ${escapeHtml(stop.title)}</h3><p>${escapeHtml(stop.action)}</p>
-      ${stop.npc ? `<p class="npc">关于${escapeHtml(stop.npc.name)}：${escapeHtml(stop.npc.story)}</p>` : ''}
-      ${stop.scene ? `<figure class="scene"><img src="../assets/${escapeHtml(stop.scene.file)}" alt="${escapeHtml(stop.scene.alt)}" loading="lazy"><figcaption>${escapeHtml(stop.scene.alt)} · 公开 L1 场景图</figcaption></figure>` : ''}</div>
-    </article>`).join('')
+  const {route,keepsake,freshness} = tour.experience
+  const heading = escapeHtml(route.title)
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鲸鲸小镇·欢迎旅行的鲸鲸来访 · ${escapeHtml(pack.date)}</title>
+<title>${heading} · 鲸鲸小镇</title>
 <style>
-:root{color-scheme:light;--ink:#283b42;--muted:#6c7c7e;--paper:#fffaf0;--wood:#9c6945;--sea:#457e88;--line:#e6d9c5}*{box-sizing:border-box}body{margin:0;background:#e8eee9;color:var(--ink);font-family:ui-rounded,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.75}main{max-width:760px;margin:0 auto;padding:28px 16px 44px}.hero{padding:34px 28px;border-radius:24px;background:linear-gradient(145deg,#f9efd9,#d7e7df);border:1px solid #d4dfd3}.eyebrow{font-size:13px;letter-spacing:.12em;color:var(--wood);font-weight:700}h1{font-size:30px;line-height:1.25;margin:10px 0}h2{font-size:21px;margin:0 0 14px}h3{font-size:16px;margin:0 0 4px}p{margin:8px 0}.muted,small{color:var(--muted)}.card{margin-top:18px;padding:22px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px #314a4210}ul{padding-left:22px;margin:0}.facts li{margin:7px 0}.stop{display:flex;gap:14px;padding:15px 0;border-top:1px dashed var(--line)}.stop:first-of-type{border-top:0}.number{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#dce9e3;color:#35646a;font-weight:700}.scene{margin:14px 0 0}.scene img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);image-rendering:auto}.scene figcaption{margin-top:4px;font-size:12px;color:var(--muted)}.npc{font-size:14px;color:var(--muted)}.story{font-size:17px;line-height:1.95;padding:6px 0}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.actions a{display:inline-block;padding:10px 15px;border-radius:10px;text-decoration:none;font-weight:700}.primary{background:var(--sea);color:white}.secondary{border:1px solid var(--sea);color:var(--sea)}.notice{padding:12px 14px;border-left:3px solid var(--wood);background:#f6eddf;font-size:14px}.footer{margin-top:20px;font-size:13px;color:var(--muted)}@media(max-width:520px){.hero{padding:26px 20px}h1{font-size:26px}.card{padding:18px}}
+*{box-sizing:border-box}body{margin:0;color:#343d36;background:#e8ede6;font:18px/2 "Noto Serif CJK SC","Songti SC",serif;overflow-wrap:anywhere}
+main{max-width:36em;padding:clamp(1.4em,6vw,4em);margin:6vh auto;background:#fffbf0;box-shadow:0 15px 45px #27382310}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.45;margin:.65em 0 1.4em}h2{font-size:1.05em;margin:0;color:#996336}
+aside{margin-top:2em;border-top:1px dashed #d5c6a7;padding-top:1em;color:#566254;font-size:.9em}
+small,.notice{color:#686952;font-size:.8em;letter-spacing:.08em}.notice{margin-top:2em;text-align:right}
+@media(max-width:640px){main{margin:0;min-height:100vh}}
 </style>
 </head>
 <body><main>
-<section class="hero">
-  <div class="eyebrow">鲸鲸小镇 · 欢迎旅行的鲸鲸来访</div>
-  <h1>${archived?'那一天的小镇，<br>也有小鱼的故事。':'小镇的今天，<br>也是小鱼的一天。'}</h1>
-  <p>${escapeHtml(pack.date)} · ${escapeHtml(tour.experience.fish.name)} · ${escapeHtml(tour.experience.route.title)}</p>
-  <p>公开环境：${escapeHtml(tour.experience.environmentText)}</p>
-  <p class="muted">真实公开内容采集于 ${escapeHtml(pack.generatedAt)}</p>
-</section>
-<section class="card"><h2>${archived?'小镇手记':'小镇的今天'}</h2><ul class="facts">${facts}</ul></section>
-<section class="card"><h2>${escapeHtml(tour.experience.route.title)}</h2><p class="muted">${escapeHtml(tour.experience.route.summary)}</p>${stops}</section>
-<section class="card"><h2>${tour.experience.storySource === 'user-dsh' ? '用户 DSH 的故事' : '小鱼的旅行'}</h2><p class="story">${escapeHtml(tour.story)}</p>
-  <div class="actions"><a class="primary" href="${escapeHtml(pack.town.liveUrl)}">去看看此刻的小镇</a><a class="secondary" href="${escapeHtml(pack.town.toyUrl)}">打开镇民小屋</a></div>
-</section>
-<section class="card"><h2>旅行纪念 · ${escapeHtml(tour.experience.keepsake.name)}</h2><p>${escapeHtml(tour.experience.keepsake.text)}</p></section>
+<small>${freshness==='stale'?'旧日手记':'旅行手记'}</small>
+<h1>${heading}</h1>
+<p>${escapeHtml(tour.story)}</p>
+<aside><h2>${escapeHtml(keepsake.name)}</h2>${escapeHtml(keepsake.text)}</aside>
 <section class="card notice">鲸鲸小镇 · ${escapeHtml(pack.date)}</section>
-<footer class="footer"><p>鲸鲸来访由主人自己的 Agent 与模型按自定义人设完成个性化表达。</p><p>明知童话只是文字编织的美梦，我仍甘愿沉溺其中。</p></footer>
-</main></body></html>`.replace(/[ \t]+$/gm, '')
+</main></body></html>`
 }

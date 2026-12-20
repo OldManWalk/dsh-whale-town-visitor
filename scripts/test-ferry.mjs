@@ -174,3 +174,88 @@ test('CLI option values cannot double as public consent',async()=>{
  assert.equal(parseCrossing([...args,book.line,'--confirm-public']).approved,true)
  assert.equal(parseCrossing(['ferry','receipt','--ferry',id,'--confirm-public']),null)
 })
+
+test('checking the timetable remembers only this session and never confirms a landing from the clock',async t=>{
+ const {state,visit,profile,requests}=await fixture(t)
+ const status={action:'status'}
+ assert.equal((await visit()(status)).local_tickets,undefined)
+ assert.deepEqual(await readdir(profile),[])
+ await visit()(book)
+ const r=await visit()(status)
+ assert.equal(r.status,'schedule')
+ assert.equal(r.local_tickets[0].phase,'reserved')
+ assert.match(r.message,/已订.*05:00.*不用重复/)
+ assert(!JSON.stringify(r).includes(ticket))
+ assert(!JSON.stringify(r).includes(state.key.split(' ')[1]))
+ assert.equal((await visit('other')(status)).local_tickets,undefined)
+ assert.equal((await visit('')(status)).local_tickets,undefined)
+ const next=elapsed=>{
+  state.time=at+elapsed
+  state.schedule={...schedule,town_time:elapsed<0?'04:59':'05:'+String(Math.floor(elapsed/60)).padStart(2,'0'),
+    next_ferry:{...schedule.next_ferry,depart_ts:at+3600,planned_sail_ts:at+6300,depart_at:'06:00',
+      ferry_id:'20261217-0600',countdown_sec:3600-elapsed}}
+ }
+ next(-10)
+ assert.equal((await visit()(status)).local_tickets[0].ferry_id,id)
+ next(30)
+ const inTown=await visit()(status)
+ assert.equal(inTown.local_tickets[0].phase,'awaiting_receipt')
+ assert.match(inTown.message,/05:45/)
+ const before=await visit()(get)
+ assert.equal(before.status,'pending')
+ assert.match(before.message,/05:45/)
+ assert(!before.message.includes('已到镇'))
+ next(2700)
+ assert.equal((await visit()(status)).local_tickets,undefined)
+ assert(!requests.includes('receipt'))
+ state.metadata={...metadata,status:'unconfirmed',was_filmed:false}
+ assert.equal((await visit()(get)).status,'unconfirmed')
+ assert.equal(state.asks,1)
+ assert.equal(requests.filter(x=>x==='board').length,1)
+})
+test('lost confirmation on the current sailing stays uncertain in timetable',async t=>{
+ const {state,visit,requests}=await fixture(t)
+ state.drop=true
+ await visit()(book)
+ const status=await visit()({action:'status'})
+ assert.equal(status.local_tickets[0].phase,'uncertain')
+ assert(!status.message.includes('已订'))
+ assert.equal(requests.filter(x=>x==='board').length,1)
+})
+
+test('a paused pier preserves this session’s confirmed or uncertain slip without offering any seat',async t=>{
+ const {state,visit,requests}=await fixture(t)
+ await visit()(book)
+ state.schedule={...schedule,accepting:false,next_ferry:{...schedule.next_ferry,seats_left:0}}
+ const closed=await visit()({action:'status'})
+ assert.equal(closed.status,'not_accepting')
+ assert.equal(closed.local_tickets?.[0]?.phase,'reserved')
+ assert.equal(closed.seats_left,undefined)
+ assert(!JSON.stringify(closed).includes(ticket))
+ assert(!JSON.stringify(closed).includes(state.key.split(' ')[1]))
+ assert.match(closed.message,/暂|未开放/)
+ assert.doesNotMatch(closed.message,/坐满|个座位|已经到镇/)
+ assert.equal((await visit('other')({action:'status'})).local_tickets,undefined)
+ assert.equal((await visit('other')(book)).status,'not_accepting')
+ assert.equal(requests.filter(x=>x==='board').length,1)
+ assert.equal(state.asks,1)
+ state.time=at+60
+ state.schedule={...state.schedule,town_time:'05:01',next_ferry:{...state.schedule.next_ferry,depart_ts:at+3600,
+   planned_sail_ts:at+6300,depart_at:'06:00',ferry_id:'20261217-0600',countdown_sec:3540}}
+ const visiting=await visit()({action:'status'})
+ assert.equal(visiting.local_tickets[0].phase,'awaiting_receipt')
+ assert.equal(visiting.status,'not_accepting')
+ assert.doesNotMatch(visiting.message,/下一班船预计|已经到镇/)
+})
+
+test('a lost booking reply followed by a pause cannot look like a lost ticket',async t=>{
+ const {state,visit,requests}=await fixture(t)
+ state.drop=true
+ assert.equal((await visit()(book)).status,'unavailable')
+ state.schedule={...schedule,accepting:false,next_ferry:{...schedule.next_ferry,seats_left:0}}
+ const reply=await visit()({action:'status'})
+ assert.equal(reply.status,'not_accepting')
+ assert.equal(reply.local_tickets?.[0]?.phase,'uncertain')
+ assert.match(reply.message,/先别另订/)
+ assert.equal(requests.filter(x=>x==='board').length,1)
+})

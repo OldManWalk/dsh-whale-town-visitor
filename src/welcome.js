@@ -28,15 +28,21 @@ function topic(text) {
       /好消息|开心|高兴|考过了|通过了|终于完成|做好了/.test(text)) return 'glad'
   if (/第一次来|初次来|头一回来|没来过|初来/.test(text) &&
       !/不是|并非|算不上|第一次来[的了]?[吗？?]/.test(text)) return 'first'
+  if (programmeTopics.has(subject(text))) return 'look'
   if (/想[看听去]|想逛|怎么样了|什么天气|下雨吗|今天冷吗|你们那边/.test(text)) return 'look'
-  if (subject(text) && /说说|聊聊|讲讲|有什么|亮了|亮着|亮没亮|有长椅|有航灯/.test(text)) return 'look'
+  if (subject(text) && /说说|聊聊|讲讲|有什么|亮了|亮着|亮没亮|有长椅|有航灯|装串灯|装好了吗/.test(text)) return 'look'
   if (/还记得|接着|继续|上次|我又来|回来啦|我回来了|昨天/.test(text)) return 'return'
   if (/^(第一次|初次|头一回)[呀啊！!。 ]*$/.test(text)) return 'first'
   if (!text || /^(嗨|你好|哈[啰喽]|在吗|鲸鲸|镇长|早上好|晚上好|我来了)[！!。，？?～~ ]*$/.test(text)) return 'hello'
   return 'listen'
 }
 
+const programmeTopics=new Set(['圣诞','节目','小麦演唱','节目互动'])
 function subject(text){
+  if (/(?:小麦|麦麦).*(?:唱|休演|演出|歌会)|(?:唱歌|休演).*小麦/u.test(text)) return '小麦演唱'
+  if (/(?:点赞|送礼|弹幕).*(?:正片|节目|飘|雪花|星光|变成)|(?:正片|节目|感谢祭).*(?:点赞|弹幕|送礼)/u.test(text)) return '节目互动'
+  if (/圣诞|感谢祭|点亮.{0,4}星|树下集合|装饰.{0,4}树/u.test(text)) return '圣诞'
+  if (/什么活动|有活动|节目|特别演出|有演出|大事件|几点开演|几点集合/u.test(text)) return '节目'
   if (/舞台|串灯/.test(text)) return '舞台'
   if (/林口|小屋|森林/.test(text)) return '林口'
   if (/花圃|花园/.test(text)) return '花圃'
@@ -56,7 +62,49 @@ function requestedPlace(text){
   return ''
 }
 
-function detail(pack,asked,mode,variant) {
+// Only a dated editorial event can answer a programme question. Strings
+// about stage construction and old settlement receipts cannot stand in.
+function programme(pack, asked, words, now) {
+  const festival = asked==='圣诞'
+  const noDate = /明天|明晚|昨天|昨晚|上周|下周|后天/u.test(words)
+  if (noDate) return null
+  for (const fact of pack.facts) {
+    if (fact.kind!=='event' || !fact.id.startsWith('calendar:')) continue
+    const date=fact.id.match(/(\d{8})$/u)?.[1]
+    if (date && date!==pack.date.replaceAll('-','')) continue
+    const text=fact.text
+    if (festival && !/圣诞|树下感谢祭/u.test(text)) continue
+    if (asked==='小麦演唱' && !/小麦.*(?:演唱|休演|唱歌|歌会)/u.test(text)) continue
+    if (asked==='节目互动' && !/点赞|弹幕|礼物/u.test(text)) continue
+    const reply=line=>({id:fact.id,place:asked,line})
+    if (/取消|暂停|延期|改期|改到|改为|推迟|待定|未确认|不再/u.test(text)) return reply('节目单上写着，'+text)
+    // Only quote the invitation carried by this very pack. Opening time is
+    // a schedule, never proof that the client played a particular frame.
+    const invite=text.match(/北京时间\s*(\d\d:\d\d)\s*在(.{1,24}?)集合，(\d\d:\d\d)\s*跟鲸鲸一起装饰圣诞树/u)
+    if (invite && text.includes('树下感谢祭')) {
+      const [,meet,place,show]=invite
+      const starts=Date.parse(`${pack.date}T${show}:00+08:00`)
+      const before=now<starts
+      if (asked==='小麦演唱' && text.includes('小麦今晚休演')) {
+        return reply(`小麦今晚休演。${show} 排的是树下感谢祭，讲我们一起点亮圣诞星的故事。`)
+      }
+      if (asked==='节目互动') {
+        const line=text.split('。').find(part=>/点赞|礼物|弹幕/u.test(part))
+        return reply('节目单上说，'+line+'。')
+      }
+      if (!before) return reply(`今晚的圣诞节目是树下感谢祭，节目单上写的是北京时间 ${show}。播到哪儿了，得看直播间的画面。`)
+      if (/几点亮|何时亮|几点点亮/u.test(words)) {
+        return reply(`树下感谢祭是北京时间 ${show} 开演。星星在哪一刻亮起来，节目单里没写。`)
+      }
+      return reply(`镇上要过圣诞啦！北京时间 ${meet} 在${place}集合，${show} 开始树下感谢祭。我们一起装饰圣诞树吧。`)
+    }
+    return reply('今天的节目单上写着，'+text)
+  }
+  return null
+}
+
+function detail(pack,asked,mode,variant,words,now) {
+  if (programmeTopics.has(asked)) return programme(pack,asked,words,now)
   const parts=[]
   for (const f of pack.facts) {
     const add=(place,line)=>parts.push({place,line,id:f.id})
@@ -141,12 +189,13 @@ export function reception() {
     }
     let message=openers[mode]
     const offer=!direct.has(mode) && mode!=='listen' && (mode!=='return'||recent) && (mode!=='new'||asked)
-    const entry=offer && live && detail(pack,asked,mode,turn)
+    const entry=offer && live && detail(pack,asked,mode,turn,text,now)
     if (entry) message+=entry.line
     else if (offer && !live && mode!=='return') message=(mode==='look'?'':message)+'今天的消息还没核实，等会儿再来看看吧。'
     else if (mode==='look' || (['new','first','tired'].includes(mode) && asked)) {
       const name=asked==='航灯'?'小航灯':asked
-      message=(mode==='look'?'':message)+(name?'我翻了翻今天的手记，没找到'+name+'的确切消息。':'我翻了翻手记，今天还没记下这件事。')
+      const anotherDay=programmeTopics.has(asked) && /明天|明晚|昨天|昨晚|上周|下周|后天/u.test(text)
+      message=(mode==='look'?'':message)+(anotherDay?'我手边只有今天的节目单，别的日子还没核实。':name?'我翻了翻今天的手记，没找到'+name+'的确切消息。':'我翻了翻手记，今天还没记下这件事。')
     }
     return {mode,message,usedChoice:!!recent,factIds:entry?[entry.id]:[],
       guidance:direct.has(mode)?'只回应刚才这件事，说到这里就好。':

@@ -1,173 +1,204 @@
 import {mkdir, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {dayPackFreshness, readDayPackWithCache, readPublicDayPack, validateDayPack} from './day-pack.js'
-import {readPublicDiary} from './diary.js'
-import {mergePackWithManifest, readCgManifest} from './cg-library.js'
-import {createTour, createTourOptions, renderTourHtml} from './tour.js'
-import {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from './public-sources.js'
+import {dayPackFreshness} from './day-pack.js'
+import {reception} from './welcome.js'
+import {contentReader} from './visit-content.js'
+import {createTourOptions, renderTourHtml, townLetter, visitChoices} from './tour.js'
+import {sceneList, selectedTour, tourOptions, cardOptions} from './visit-plan.js'
+import {choose, customPng, localCache, localScope, preferences, publicSettings, readSettings,
+  resetSettings, saveSettings, toggle} from './skill-settings.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const args = process.argv.slice(2)
-const command = args[0]
-const option = (name, fallback) => {
-  const index = args.indexOf(name)
-  return index >= 0 && args[index + 1] ? args[index + 1] : fallback
-}
-const usage = `鲸鲸来访 · 通用 Agent Skill CLI
+const usage = [
+  '鲸鲸来访 · OpenClaw 和通用 Agent Skill',
+  'node src/skill-cli.js today [--words-stdin]',
+  'node src/skill-cli.js scenes [--location 花圃] [--available]',
+  'node src/skill-cli.js tour [--name 旅人] [--route auto|garden-stage|woods-farm|quiet-day] [--story 编号] [--out 文件.html]',
+  'node src/skill-cli.js postcard [--location 花圃] [--scene 编号] [--character V046] [--caption 短句] [--out 文件.png|文件.svg 或 --out-dir 目录]',
+  'node src/skill-cli.js settings show|reset',
+  'node src/skill-cli.js settings set [--character V046] [--change-character] [--custom 小人.png|none] [--style auto|scenic|postmark|midnight] [--qr on|off] [--ambient on|off] [--probability 0.2] [--ferry ask|on|off]',
+  'node src/skill-cli.js invitation',
+  'node src/skill-cli.js ferry owner --stdin|--status|--clear',
+  'node src/skill-cli.js ferry status',
+  'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] --confirm-public',
+  'node src/skill-cli.js ferry receipt --ferry 原班次 [--photo]',
+  '查询、选景、旅行和制图可以指定 --pack 每日包 和 --format json|markdown。构图与设置见 SKILL.md。',
+].join('\n')
 
-node src/skill-cli.js today [--pack <路径或HTTPS地址>] [--format json|markdown]
-node src/skill-cli.js tour [--pack <路径或HTTPS地址>] [--name <称呼>] [--route auto|garden-stage|woods-farm|quiet-day] [--story <公开故事ID>] [--personality <性格>] [--story-text <旅行故事>] [--format json|markdown] [--out <旅行页路径>]
-
-node src/skill-cli.js ferry status
-node src/skill-cli.js ferry book --ferry <完整班次> --name <公开昵称> --line <公开的一句话> [--spot flowerbed] [--mood 🌊] --confirm-public
-node src/skill-cli.js ferry receipt --ferry <原班次> [--photo]
-
-默认读取公开内容仓；--pack 优先于 WHALE_TOWN_PACK_URL。
-本地一日游未选路线时返回选项。用 --out 保存旅行册。轮渡订票会另存私有凭据，取件时用 --photo 另存照片。`
-
-if (args.includes('--help') || !command) {
-  console.log(usage)
-  process.exit(command ? 0 : 2)
-}
-if (command === 'ferry') {
-  const {ferryCommand} = await import('./ferry-cli.js')
-  await ferryCommand(args)
-  process.exit(process.exitCode || 0)
-}
-if (!['today', 'tour'].includes(command)) {
-  console.error(`未知命令：${command}\n${usage}`)
-  process.exit(2)
-}
-const format = option('--format', 'json')
-if (!['json', 'markdown'].includes(format)) {
-  console.error('--format 只支持 json 或 markdown。')
-  process.exit(2)
-}
-
-function companionSource(source, name, fallback) {
-  if (!/^https:\/\//.test(source || '')) return ''
-  if (source===DEFAULT_PACK_URL || source===DEFAULT_PUBLIC_STATE_URL) return fallback
-  return new URL(name, source).href
-}
-
-async function enrich(pack, source, contentSource, options) {
-  const notices = []
-  let merged = pack
-  let diary = null
-  const manifestSource = companionSource(source, 'cg-manifest.json', DEFAULT_CG_MANIFEST_URL)
-  const diarySource = companionSource(source, 'diary.json', DEFAULT_DIARY_URL)
-  if (manifestSource) {
-    try {
-      const result = await readCgManifest(manifestSource, options)
-      merged = mergePackWithManifest(merged, result.manifest)
-      validateDayPack(merged)
-      notices.push(...result.notices)
-    } catch (error) {
-      notices.push(`CG 清单暂时不可用：${error.message}`)
+const lookup='pack cg-manifest diary'
+const art='character change-character custom style qr'
+const tour=lookup+' '+art+' name route story reason personality story-text location scene caption keepsake npc focus scale foot npc-scale npc-foot accent out out-dir'
+const allowed={today:lookup+' words-stdin',scenes:lookup+' location available',tour,postcard:tour,
+  settings:art+' ambient probability ferry',invitation:''}
+function fields(command,args) {
+  if(!Object.hasOwn(allowed,command))throw new Error(usage)
+  const keys=new Set([...allowed[command].split(' '),'format'])
+  const result=Object.create(null)
+  for(let i=0;i<args.length;i++) {
+    const token=args[i]
+    const key=token.slice(2)
+    if(!token.startsWith('--')||!key||!keys.has(key)||Object.hasOwn(result,key)) throw new Error('请检查参数和重复项，详见 --help。')
+    if(['change-character','available','words-stdin'].includes(key)) result[key]=true
+    else {
+      const value=args[++i]
+      if(!value?.trim() || value.startsWith('--')) throw new Error(token+' 还需要一个值。')
+      result[key]=value
     }
   }
-  if (diarySource) {
-    try {
-      diary = (await readPublicDiary(diarySource, options)).diary
-    } catch (error) {
-      notices.push(`公开日记暂时不可读：${error.message}`)
-    }
-  }
-  return {
-    pack: merged,
-    diary,
-    contentSource,
-    notices,
-    sources: {pack:source,cgManifest:manifestSource||null,diary:diarySource||null,
-      ...(options.publication?.ref?{commit:options.publication.ref,transport:options.publication.mirror?'github-api':'github-raw'}:{})},
-  }
+  if(result.format && !['json','markdown'].includes(result.format))throw new Error('--format 只支持 json 或 markdown。')
+  return result
 }
 
-async function loadPack() {
-  const configured = option('--pack', process.env.WHALE_TOWN_PACK_URL || '')
-  const options = {publication:{}}
-  if (configured) {
-    const result = await readDayPackWithCache(configured, options)
-    return enrich(result.pack, configured, 'custom', options)
-  }
-  let lastKnown = null
-  let indexError = null
-  try {
-    const result = await readDayPackWithCache(DEFAULT_PACK_URL, options)
-    if (dayPackFreshness(result.pack) === 'current-day') {
-      return enrich(result.pack, DEFAULT_PACK_URL, 'public-index', options)
-    }
-    lastKnown = result.pack
-  } catch (error) {
-    indexError = error
-  }
-  try {
-    const pack = await readPublicDayPack(DEFAULT_PUBLIC_STATE_URL, options)
-    return enrich(pack, DEFAULT_PUBLIC_STATE_URL, 'public-state', options)
-  } catch (error) {
-    if (lastKnown) return enrich(lastKnown, DEFAULT_PACK_URL, 'public-cache', options)
-    const fallback = path.join(root, 'examples', 'day-pack.json')
-    try {
-      const result = await readDayPackWithCache(fallback, options)
-      return enrich(result.pack, fallback, 'bundled-example', options)
-    } catch (fallbackError) {
-      throw new Error(`公开内容与随包示例都无法读取：${fallbackError.message}；静态索引：${indexError?.message || '不可用'}`)
-    }
-  }
+function point(value) {
+  if(value===undefined)return
+  const pair=value.split(',')
+  if(pair.length!==2||pair.some(n=>!n.trim()||!Number.isFinite(Number(n))||Number(n)<0||Number(n)>1))
+    throw new Error('脚点请用两个 0 到 1 之间的数字，用英文逗号隔开。')
+  return pair.map(Number)
 }
 
-const content = await loadPack()
-const {pack} = content
-if (command === 'today') {
-  const result = {
-    schemaVersion: 'whale-town-visit-today.v1',
-    date: pack.date,
-    generatedAt: pack.generatedAt,
-    validUntil: pack.validUntil,
-    freshness: dayPackFreshness(pack),
-    facts: pack.facts,
-    environment: pack.environment || {},
-    stories: pack.stories || [],
-    routes: pack.routes || [],
-    town: pack.town,
-    contentSource: content.contentSource,
-    sources: content.sources,
-    notices: content.notices,
-    ...(content.diary ? {diary: content.diary} : {}),
+async function wordsFromStdin() {
+  let text=''
+  process.stdin.setEncoding('utf8')
+  for await (const chunk of process.stdin) {
+    text+=chunk
+    if (text.length>182) throw new Error('请用不超过 180 字的非私密问题。')
   }
-  if (format === 'markdown') {
-    if(result.freshness==='stale')console.log('手记已过期，以下只供回看。恢复连接后请重试。')
-    console.log(`## 鲸鲸小镇 · ${pack.date}\n\n${pack.facts.map(fact => `- ${fact.text}`).join('\n')}\n\n采集于 ${pack.generatedAt}`)
-  } else {
-    console.log(JSON.stringify(result, null, 2))
-  }
-  process.exit(0)
+  if(text.trim().length>180) throw new Error('请用不超过 180 字的非私密问题。')
+  return text.trim()
 }
 
-const shared = {
-  characterName: option('--name', ''),
-  routeId: option('--route', ''),
-  storyId: option('--story', ''),
-  personality: option('--personality', '温柔、好奇，不急着把一天过完'),
-  storyText: option('--story-text', ''),
-  contentSource: content.contentSource,
-  notices: content.notices,
-  sceneChoices: pack.scenes || [],
-  diary: content.diary,
-}
-const routeId = option('--route', '')
-const storyId = option('--story', '')
-const result = routeId || storyId ? createTour(pack, shared) : createTourOptions(pack, shared)
-const outputArg = option('--out', '')
-if (outputArg) {
-  if (result.requiresChoice) {
-    console.error('请先通过 --route 或 --story 选择本次参观内容，再生成 HTML。')
-    process.exit(2)
+async function main([command,...args]) {
+  if(!command || args.includes('--help') || command==='--help') {
+    console.log(usage)
+    if (!command) process.exitCode=2
+    return
   }
-  const output = path.resolve(outputArg)
-  await mkdir(path.dirname(output), {recursive: true})
-  await writeFile(output, renderTourHtml(pack, result))
-  result.htmlOutput = output
+  if(command==='ferry') {
+    const {ferryCommand}=await import('./ferry-cli.js')
+    if (args[0]==='book' && (await readSettings()).ferry==='off') throw new Error('本机已关闭订票，仍可查班次和取回信。')
+    return ferryCommand([command,...args],localScope)
+  }
+  const action=command==='settings' ? (args.shift()||'show') : ''
+  const flags=fields(command,args)
+  const emit=(value,line)=>console.log(flags.format==='markdown' && line ? line : JSON.stringify(value,null,2))
+  if (command==='settings') {
+    const changes=Object.keys(flags).filter(key=>key!=='format')
+    if(!['show','reset','set'].includes(action) || (action==='set')!==Boolean(changes.length))
+      throw new Error('用 settings show 查看，settings set 保存指定偏好，settings reset 恢复默认。')
+    if (action==='reset') return emit(publicSettings(await resetSettings()))
+    const previous=await readSettings()
+    if (action==='show') return emit(publicSettings(previous))
+    const next=await preferences(previous,flags)
+    await saveSettings(next)
+    return emit(publicSettings(next))
+  }
+  if (command==='invitation') {
+    const {shouldOfferVisit,visitInvitation}=await import('./ambient.js')
+    const prefs=await readSettings()
+    const date=new Date(Date.now()+8*3600000).toISOString().slice(0,10)
+    let offered=false
+    if(prefs.ambient && shouldOfferVisit(localScope,date,prefs.visitProbability)) {
+      const {firstOffer}=await import('./skill-settings.js')
+      offered=await firstOffer(date)
+    }
+    return emit({date,offered,...(offered?{suggestion:visitInvitation(true)}:{})})
+  }
+
+  const host=reception()
+  const question=flags['words-stdin'] ? await wordsFromStdin() : ''
+  const local=host.localReply(null,question)
+  if (local) return emit({welcome:local,contentSource:'local-reply',facts:[],stories:[],visitReasons:[],notices:[]},local.message)
+  const packUrl=flags.pack || process.env.WHALE_TOWN_PACK_URL
+  const cacheDir=packUrl && !/^https:/i.test(packUrl) && !flags['cg-manifest'] && !flags.diary
+    ? undefined : await localCache()
+  const load=contentReader({packUrl,cgManifestUrl:flags['cg-manifest'],diaryUrl:flags.diary},{
+    cacheDir,fallbackPack:path.join(root,'examples','day-pack.json'),
+  })
+  const content=await load()
+  const {pack,notices,contentSource,sources,diary,cgGeneratedAt,recommendation}=content
+  const freshness=dayPackFreshness(pack)
+  if(command==='today') {
+    const welcome=host.welcome(null,question,pack,contentSource)
+    return emit({
+      schemaVersion:'whale-town-visit-today.v1',date:pack.date,generatedAt:pack.generatedAt,validUntil:pack.validUntil,
+      freshness,worldRevision:pack.worldRevision,visitReasons:visitChoices(pack),welcome,
+      facts:pack.facts,environment:pack.environment||{},stories:pack.stories||[],routes:pack.routes||[],
+      town:pack.town,contentSource,sources,cgGeneratedAt,recommendation,notices,...(diary?{diary}:{}),
+    },question ? welcome.message : townLetter(pack,freshness==='stale'))
+  }
+  if(command==='scenes') {
+    const {canonicalLocation}=await import('./scenic-context.js')
+    const result=sceneList(content)
+    const all=result.scenes
+    result.scenes=all.filter(row=>(!flags.available||row.matchesEnvironment) &&
+      (!flags.location||canonicalLocation(flags.location)===canonicalLocation(row.location)))
+    if (flags.location) {
+      const {recommendPostcardScene}=await import('./postcard-choices.js')
+      result.recommendation=recommendPostcardScene(pack,{location:flags.location})
+    }
+    if(!result.scenes.some(row=>row.id===result.recommendation?.sceneId)) result.recommendation=null
+    return emit({...result,total:all.length,contentSource,freshness,date:pack.date},
+      [...result.scenes.map(r=>[r.id,r.description,r.matchesEnvironment?'可选':'留到另一天'].join(' · ')),
+       '小人 '+result.characters.map(r=>r.id).join('、'),'相遇 '+result.npcs.map(r=>r.name+' '+r.id).join('、')].join('\n'))
+  }
+
+  const output=flags.out ? path.resolve(flags.out) : ''
+  const ext=path.extname(output).toLowerCase()
+  const image=command==='postcard'||['.png','.svg'].includes(ext)||Boolean(flags['out-dir'])
+  if (output && (flags['out-dir']||!(image?['.png','.svg']:['.html','.htm']).includes(ext)))
+    throw new Error('明信片用 .png 或 .svg，文字旅行册用 .html。单图与双份输出请任选一种。')
+  const routeId=flags.route || (flags.location || flags.scene || command==='postcard' ? 'auto':'')
+  if((image||output) && !routeId && !flags.story) throw new Error('请先选这次想去的地方。')
+  const prefs=await readSettings()
+  const character=choose(prefs,flags)
+  const params={
+    characterName:flags.name,routeId,storyId:flags.story,location:flags.location,sceneId:flags.scene,
+    choiceReason:flags.reason,personality:flags.personality,storyText:flags['story-text'],
+    memoryLine:flags.caption,keepsakeName:flags.keepsake,npcId:flags.npc,cardStyle:flags.style,
+    sceneFocus:flags.focus,characterFoot:point(flags.foot),npcFoot:point(flags['npc-foot']),accentColor:flags.accent,
+    characterScale:flags.scale ? Number(flags.scale):undefined,npcScale:flags['npc-scale']?Number(flags['npc-scale']):undefined,
+    includeQRCodes:flags.qr ? toggle(flags.qr):undefined,
+  }
+  const selected=routeId||flags.story
+  const result=selected ? selectedTour(content,params,character) : createTourOptions(pack,{
+    ...tourOptions(params,character),contentSource,notices,diary,recommendation,
+  })
+  const remember=async()=>{
+    if(character.id!==prefs.characterId)await saveSettings({...prefs,characterId:character.id})
+  }
+  if (image) {
+    const picture=await import('./postcard.js')
+    const customCharacterData=flags.custom ? await customPng(flags.custom) : prefs.customCharacterData
+    const files=output ? (ext==='.svg'?{svgFile:output}:{pngFile:output}):{outDir:path.resolve(flags['out-dir']||'media')}
+    if(!output && !picture.chineseGlyphsVisible())throw new Error('中文字体暂时不可用，请恢复随包字体，或先导出 .svg。')
+    const card=await picture.createPostcard(pack,result,{
+      ...cardOptions(params,{...prefs,customCharacterData,customCharacterPath:null}),
+      ...files,cacheDir:cacheDir||await localCache(),
+    })
+    await remember()
+    return emit({
+      ...(card.pngPath?{pngOutput:card.pngPath,pngPath:card.pngPath}:{}),
+      ...(card.svgPath?{svgOutput:card.svgPath,svgPath:card.svgPath}:{}),
+      sceneId:card.sceneId,requestedSceneId:card.requestedSceneId,caption:card.caption,characterId:character.id,
+      customCharacter:card.customCharacter,npcId:card.npcId,cardStyle:card.cardStyle,styleSource:card.styleSource,
+      includeQRCodes:card.includeQRCodes,fusion:card.fusion,keepsakeName:card.keepsakeName,
+      selectionReason:card.selectionReason,freshness,notices:[...new Set([...notices,...card.notices])],
+    },card.caption)
+  }
+  if (output) {
+    await mkdir(path.dirname(output),{recursive:true})
+    await writeFile(output,renderTourHtml(pack,result),{encoding:'utf8',mode:0o600,flag:'wx'})
+    result.htmlOutput=output
+  }
+  await remember()
+  return emit(result,result.markdown)
 }
-console.log(format === 'markdown' ? result.markdown : JSON.stringify(result, null, 2))
+
+try { await main(process.argv.slice(2)) }
+catch(error) {
+  const missing=error.code==='ERR_MODULE_NOT_FOUND'||error.code==='MODULE_NOT_FOUND'
+  console.error(missing?'请在鲸鲸来访的独立目录执行 npm ci --omit=dev --ignore-scripts 后再制作图片。':error.message)
+  process.exitCode=2
+}

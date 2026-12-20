@@ -4,17 +4,15 @@
 
 [安装](#一键安装) · [怎么玩](#怎么玩) · [Desktop 设置](#desktop-设置页推荐) · [更新日志](CHANGELOG.md)
 
-想去小镇散个步吗？挑个喜欢的小人，看看海边的长椅，顺便问问鲸鲸，舞台的灯装到哪儿啦。
+今天想去哪儿？去花圃那边绕一点远路吧。等太阳落到海面上，把最后一点橘子色捎回来。
 
-![小洄在冬季阴天的林口旅行，实际生成的鲸鲸来访明信片](examples/postcard-forest-winter.png)
+![鲸鲸小镇花圃的晚霞与旅人](examples/postcard-postmark.png)
 
-*本地一日游的明信片。画面选用 2026 年 12 月 4 日的冬季林口情境画和公开角色 V046。*
+*「最后一点橘子色，给你留着。」冬日黄昏的明信片样例，使用小镇公开场景和 V046。*
 
-## 0.7.6 使用说明
+## 0.7.8 使用说明
 
-明信片只取你选中的那一张。随包已有完全相同的背景时，在本机核对后就能用。上次下载不完整时，联网重试会重新获取并校验这张图。若缺少对应图片，等联网再试，保留原有照片和设置即可。
-
-这一版在原来的四个旅行工具上增加了可选的旧港轮渡。首次打开按原来的方式旅行即可。小镇的公开手记、图片和本地一日游不需要船票。
+问问鲸鲸今天有什么节目，选个地方散步，再挑一句想寄回家的话。OpenClaw 和 DSH 都可以生成横向 PNG 与 SVG。想去逛逛随时可以，想搭船再查班次。
 
 ### 第一次来
 
@@ -28,9 +26,7 @@
 
 ### 安装和回退
 
-Windows 使用 [0.7.6 安装包](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.7.6/WhaleTravel-0.7.6.zip)。先关闭 DSH Web，解压整个目录，双击 `Install-0.7.6.cmd`。脚本核对文件后只更新 web 配置。首次联网获取 DSH 和依赖可能需要几分钟。按平常的方式重开 DSH，在插件详情确认 **0.7.6**。如果仍显示 0.6.3，先核对打开的配置和解压位置。其他系统和原 GitHub 入口见下方[一键安装](#一键安装)。
-
-需要退回 0.6.3 时，先取回尚未领取的回信，保留原配置和旅行纪念。关闭 DSH Web，运行同一目录的 `Restore-0.6.3.cmd`，再重开原配置。旧版不提供轮渡取信工具。如果还需取信，请在七天有效期内恢复 0.7.6 并打开原会话。
+使用 Windows 配套包时，请先关闭 DSH Web。完整解压 `WhaleTravel-0.7.8.zip`，双击 `Install-0.7.8.cmd`，完成后重开原配置。脚本会检查压缩包内容。可以在同一目录使用 `Restore-0.7.6.cmd` 恢复旧版，保留原会话和船票凭据。也可以从[上一个公开版](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.7.6)下载原件。
 
 ### 旧港轮渡
 
@@ -46,17 +42,26 @@ Windows 使用 [0.7.6 安装包](https://github.com/OldManWalk/dsh-whale-town-vi
 
 | 你的情况 | 建议选择 | 入口 |
 | --- | --- | --- |
-| 不使用 DSH，希望其他 Agent 按需读取公开内容并完成一日游 | **通用 Agent Skill** | 根目录 `SKILL.md` + `node src/skill-cli.js` |
-| 已使用 DSH，需要完整 CG 明信片、Desktop 设置与已有回合可选邀请 | **DSH 插件** | 下方一键安装，保留原四个工具 |
+| 已在 OpenClaw 或其他 Agent 中用 Skill | **通用 Agent Skill** | 完整解压 whale-town-visit，阅读 SKILL.md |
+| 日常使用 DSH | **DSH 插件** | 在插件设置页保存偏好 |
 
-两种方式共用公开内容、路线、故事与旅行逻辑。仅使用通用 Skill 时，不需要升级已有老 DSH；完整的角色固定、自定义 PNG、PNG/SVG 合成和 Desktop 设置仍由原 DSH 插件提供。通用 `today` / `tour` 入口不需要 DSH，也不需要执行 `npm install`。
+两边看到同一份 CG 目录，能选相同的小人、故事、NPC 和构图。各自保存本机偏好。用一边就可以完成旅行、寄明信片和查船取信。完整的[旅行画和偏好说明](docs/skill-art.md)列出了两种入口的对应参数。
 
-```bash
-node src/skill-cli.js today --format json
-node src/skill-cli.js tour --name 小洄 --route quiet-day --format json
-```
+通用 Skill 在自己的目录执行下列命令。随包附有 [Noto Serif SC](assets/fonts/NOTICE.md)。图片保存在本机。把 media 换成聊天客户端允许使用的目录。
 
-详细参数见 [SKILL.md](SKILL.md)。
+~~~sh
+npm ci --omit=dev --ignore-scripts
+node scripts/validate-skill.mjs --pictures
+node src/skill-cli.js scenes --location 花圃 --available
+node src/skill-cli.js settings show
+node src/skill-cli.js postcard --location 花圃 --out media/flower.png
+~~~
+
+发图时取 pngOutput。想要原稿时用 .svg。两份都要可选 --out-dir media。想读旅行手记再用 tour --route auto --out media/journal.html。
+
+### 同行设置
+
+若希望在直播里遇到来访的朋友，可以私下把自己的 B 站数字 UID 告诉自己的 Agent，请它记住同行设置。偏好保存在本机。DSH 从启用后的旧港轮渡工具操作，通用 Skill 读 [SKILL.md](SKILL.md) 中的标准输入步骤。查船时只有当班支持同行且这张票已获同意，才带上同行标记。旧版渡口继续办理普通船票。设置本身不会订票，也不能证明见过面。需要忘记时只清掉同行设置即可。
 
 ## 当前能力
 
@@ -83,7 +88,7 @@ node src/skill-cli.js tour --name 小洄 --route quiet-day --format json
 
 在 Windows 上准备 Node.js 24.9 或更新版本和配套的 npm。首次安装需要联网取得运行环境。使用已下载的安装包时，将整个文件夹解压到本机并保留。
 
-- **Windows 安装包**　运行上面的 `Install-0.7.6.cmd`，成功后重开原来的 DSH Web。首次使用时可在终端运行 `npx -y @deepseek-ai/dsh@0.2.2-rc.5 web`。
+- **Windows 安装包**　运行上面的 `Install-0.7.8.cmd`，成功后重开原来的 DSH Web。首次使用时可在终端运行 `npx -y @deepseek-ai/dsh@0.2.2-rc.5 web`。
 - **源码安装**　[下载 GitHub 主分支](https://github.com/OldManWalk/dsh-whale-town-visitor/archive/refs/heads/main.zip) 并解压，Windows 可运行 `install.cmd`。macOS 或 Linux 可运行 `bash install.sh`。桌面版使用其自带的插件管理器，本文的安装脚本只操作 web 配置。
 
 已在使用 DSH 和匹配的 pnpm 时，也可通过原来的插件管理命令安装 GitHub 公开版本。
@@ -98,7 +103,7 @@ dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor --ignore-s
 
 1. 退出使用这个配置的 DSH Web。把需要长期保存的照片和单独放在旧版 `runtime/` 里的文件另存一份。
 2. 保留原有配置，在新版目录执行与首次安装相同的入口。安装器先识别本机已有的依赖目录，使用和它相配的工具。识别不了时停止。请沿用原来的 DSH 包管理器，保留整个目录。
-3. 重开 DSH，在插件页核对版本、小人、二维码、邀请和版式。自定义小人建议通过设置页保存。回退到 0.6.3 后，旧港轮渡入口会隐藏。
+3. 重开 DSH，在插件页核对版本、小人、二维码、邀请和版式。自定义小人建议通过设置页保存。回退到 0.7.6 后恢复旧版明信片与旅行册。
 4. 查看当天的天气、建设、日记和新图片时，直接重新发起一次旅行即可。插件会核对来源和有效期，选定的图片按原始哈希缓存。
 
 ## 怎么玩
@@ -162,24 +167,15 @@ DSH 会使用 `whale_travel_tour` 形成旅行，并用 `whale_travel_postcard` 
 
 ### 明信片与二维码
 
-画面包含：
+一张 960 × 640 的卡片里，风景占据大半张纸，旅人站在画中的路上。纸边只留给收信人的一句话。`memoryLine` 可以指定 24 字以内的短句。旅人的姓名、日期和纪念物留在手记里。遇到 NPC 时可选对应的正式立绘。
 
-- 符合地点、季节、时段和天气的公开情境画；
-- 按 `ownerFoot` 站位的固定或自定义镇民；
-- 仅在相遇时出现的 NPC 正式立绘；
-- 一句符合角色人设的短句，可用 `memoryLine` 指定；
-- 日期、角色名和一件旅行小纪念；
-- 默认不带二维码；主动开启后，才有分别前往 Toy 与直播间的两个小二维码。
+- `scenic` 用暖白纸边，适合不加装饰的风景。
+- `postmark` 在边角留一枚贝壳邮戳。
+- `midnight` 用夜蓝色的纸和暖金色的小星星。
 
-需要推广入口时，可在 Desktop 设置页打开“生成明信片时包含二维码”，也可对 DSH 说“生成一张带 Toy 和直播间二维码的明信片”，让本次调用使用 `includeQRCodes: true`。不想带时关闭开关即可。二维码在本地生成，只打开真实公开入口，不包含账户信息。
+需要推广入口时，可在设置页开启二维码，或显式传入 `includeQRCodes: true`。两枚二维码只放在纸边，分别前往镇民小屋与 B 站直播间。默认关闭。
 
-DSH 把本地一日游的文件分会话保存在当前 profile 的 `.whale-town-visit/visits/<会话摘要>/postcards/`。独立调用库时默认放在 `runtime/postcards/`。每次同时生成 **960×960 PNG** 和可编辑的 SVG。PNG 可直接保存并分享到 QQ，不需要再自行转换。仓库提供一张[示例明信片](examples/postcard.png)；它是公开情境与角色的本地合成图，不是直播截图或实机到场证明。
-
-三种版式都保持角色进入风景，不把公开事实做成报表：
-
-- `scenic`：风景典藏。按地点使用海蓝、花圃绿、舞台紫等克制配色，大画幅、细分隔线和旅行纪念戳，适合大多数白天 CG。
-- `postmark`：小镇邮戳。邮票、日期邮戳和左右分栏更像真正寄回的明信片，适合安静路线与送给主人的卡片。
-- `midnight`：夜色电影。深青纸面、暖金文字和更紧凑的画面框，适合夜景、灯光和雨景。
+DSH 本地按会话把文件放在当前 profile 的 `.whale-town-visit/visits/<会话摘要>/postcards/` 目录，直接调用库时默认在 `runtime/postcards/`。聊天使用 PNG。SVG 是本地可选的矢量原件。
 
 实际示例：[风景典藏](examples/postcard.png) · [小镇邮戳](examples/postcard-postmark.png) · [夜色电影](examples/postcard-midnight.png)。
 
@@ -191,7 +187,7 @@ DSH 把本地一日游的文件分会话保存在当前 profile 的 `.whale-town
 - `accentColor`：按故事与画面选择 `#RRGGBB` 强调色。
 - `cardStyle`：选择本次画布；未提供时才使用 Desktop 固定偏好或通用兜底。
 
-默认 5 倍、中央裁切、CG 脚点和 `scenic` 都只是缺省兜底。返回值中的 `styleSource` 会区分 `agent`、`preference` 与 `fallback`，不会把插件兜底冒充她的美术选择。主动自定义构图带短指纹，多张方案不会互相覆盖。长句也会根据二维码和装饰戳的可用宽度缩小字号。
+日常近景默认 5 倍，冬日远景按脚点远近调整，指定像素倍数时遵循个人选择。返回值中的 `styleSource` 会区分 `agent`、`preference` 与 `fallback`，不会把插件兜底冒充她的美术选择。主动自定义构图带短指纹，多张方案不会互相覆盖。长句也会根据二维码和装饰戳的可用宽度缩小字号。
 
 ## 每日公开内容
 
@@ -222,7 +218,7 @@ DSH 把本地一日游的文件分会话保存在当前 profile 的 `.whale-town
 
 同一个 `sceneId` 在清单里更新后，以**新清单的原始描述符、URL 和 SHA-256** 为准，不会被插件里同编号的旧兼容素材覆盖。清单使用 ETag 检查更新；PNG 校验成功后才写入本机哈希文件名缓存，新素材发布后下次读取即可采用。下载哈希不符会明确失败，不会悄悄使用另一张旧图。
 
-**18 张 CG 是可选目录，不是下载任务。** `whale_travel_scenes` 只返回 `description` / `alt`、`weight`、环境描述符和构图元数据，不下载图片，并给出一张当前 `recommendation`。安装用户的 DSH 根据当次故事只选择一个 `sceneId`：可以接受推荐，也可以忽略推荐另选一张。`whale_travel_postcard` 只下载最终选中的 PNG。
+**随包有 18 张基础场景，内容仓可追加当季的画面。** `whale_travel_scenes` 只返回 `description` / `alt`、`weight`、环境描述符和构图元数据，不下载图片，并给出一张当前 `recommendation`。安装用户的 DSH 根据当次故事只选择一个 `sceneId`：可以接受推荐，也可以忽略推荐另选一张。`whale_travel_postcard` 只下载最终选中的 PNG。
 
 内容发布方可以在节目、活动或特殊时刻提高对应场景的 `weight`，让它更容易成为当前推荐。权重只负责在已匹配候选中排序，不能绕过天气安全规则；没有差异化权重时默认为 1。故事关联仍只在已匹配候选内提高优先级。
 
@@ -276,16 +272,19 @@ DSH 把本地一日游的文件分会话保存在当前 profile 的 `.whale-town
 | `storyId` | 大肥鱼决定关注的公开故事；优先于路线，并关联对应 CG。 |
 | `choiceReason` | 她为什么想看这件小事，供自己的故事保留参观动机。 |
 | `routeId` | 她选择的路线；`auto` 只是插件建议。未提供路线或故事时只返回选项。 |
-| `packUrl` / `WHALE_TOWN_PACK_URL` | 可选的 v1/v2 每日包或 `latest.json` 地址。 |
+| `packUrl` / `WHALE_TOWN_PACK_URL` | 可选的 v2 每日包或 `latest.json` 地址。 |
 
 ## 出问题怎么办
+
+- **图片发不出去**　先确认收到的是 `pngOutput` 路径里的 PNG，再检查客户端是否允许该图片目录。不要截图文字旅行册。OpenClaw 如果只复制了 `SKILL.md`，请先恢复完整的代码和素材目录。
+- **今天的节目没显示**　更新手记后看日期与节目单。旧日记与昨天结算的演出都不能证明今天在播什么。
 
 - **安装前退出**：确认 Node.js 为 24.9 或更新版本，再运行安装命令。版本检查失败不会改动现有 DSH 数据。
 - **看不到今天的天气或活动**：先看工具返回的采集时间、有效期、来源与提示。插件会依次尝试内容仓、已校验缓存和公开快照；全部网络来源失败且无缓存时才使用随包示例，过期内容会明确标记。恢复网络后重新发起旅行即可，不用手改 JSON。
 - **自定义地址失效**：检查 `packUrl` 是否为可访问的 HTTPS 每日包或索引；清除该自定义地址可恢复默认来源。显式地址失败不会悄悄换成其他内容。
 - **PNG 小人不被接受**：使用带透明通道、宽高不超过 1024 像素的 PNG。设置页限制 512 KB；白底 JPG 改扩展名不算透明 PNG。
 - **小人或二维码设置不对**：在插件设置页修改后点“保存设置”；“恢复默认 V046”会清除自定义图片。工具里明确选择的新小人也会保留，不会在下一次旅行被默认值顶掉。
-- **PNG 生成失败**：错误信息会保留已生成 SVG 的位置；重新安装依赖并确认系统有中文字体后重试。不要把只有文件存在当作图片验收。
+- **PNG 生成失败**：错误信息会保留已生成 SVG 的位置；重新安装依赖并确认随包的 `assets/fonts` 完整后重试。不要把只有文件存在当作图片验收。
 
 旧版 `ambient`、`visitProbability` 配置会继续生效，但只控制已有回合的可选邀请，不会自动旅行。若不想收到邀请，在 Desktop 设置中关闭即可。
 
@@ -298,7 +297,7 @@ DSH 把本地一日游的文件分会话保存在当前 profile 的 `.whale-town
 ## 开发与验证
 
 ```bash
-npm install
+npm ci --ignore-scripts
 node scripts/build-day-pack.js
 node scripts/validate-pack.js
 node scripts/test-default-source.mjs

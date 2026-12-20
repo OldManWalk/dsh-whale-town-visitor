@@ -3,6 +3,10 @@ import {harbour} from './ferry.js'
 
 export function parseCrossing(args) {
   const action=args[1]
+  if (action==='owner') {
+    const modes={'--stdin':'owner_set','--status':'owner_status','--clear':'owner_clear'}
+    return args.length===3 && Object.hasOwn(modes,args[2])?{values:{action:modes[args[2]]},approved:false}:null
+  }
   const options={status:[],book:['--ferry','--name','--line','--spot','--mood','--confirm-public'],receipt:['--ferry','--photo']}
   if (!Object.hasOwn(options,action)) return null
   const fields=new Map()
@@ -23,15 +27,24 @@ export function parseCrossing(args) {
   return {values,approved:fields.get('--confirm-public')===true}
 }
 
-export async function ferryCommand(args) {
+export async function ferryCommand(args,scope='local-cli') {
   const command=parseCrossing(args)
   if (!command || command.values.action==='book' && !command.approved) {
     process.exitCode=2
     console.log(JSON.stringify({status:'declined',message:'请核对船期和参数。订票要先同意公开展示昵称和这句话，再单独传入 --confirm-public。'}))
     return
   }
-  const visit=harbour({profile:os.homedir(),scope:'local-cli',ask:()=>command.approved})
+  if (command.values.action==='owner_set') {
+    let value=''
+    process.stdin.setEncoding('utf8')
+    for await (const block of process.stdin) {
+      value+=block
+      if (value.length>24) {value='';break}
+    }
+    command.values.owner_uid=value.replace(/\r?\n$/,'')
+  }
+  const visit=harbour({profile:os.homedir(),scope,ask:()=>command.approved})
   const result=await visit(command.values)
   console.log(JSON.stringify(result,null,2))
-  if (!['schedule','booked','departed','pending','unconfirmed'].includes(result.status)) process.exitCode=2
+  if (!['schedule','booked','departed','pending','unconfirmed','owner_saved','owner_cleared','owner_status'].includes(result.status)) process.exitCode=2
 }

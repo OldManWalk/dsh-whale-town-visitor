@@ -1,4 +1,5 @@
-// An opt-in crossing. No SDK, account data, automatic wakeup or in-island control.
+// Local preferences and opt-in crossings. No SDK, automatic wakeup or in-island control.
+import {readOwner, editOwner, companionFor, validCompanion} from './voyage-owner.js'
 import {createHash, randomBytes} from 'node:crypto'
 import {lstat, mkdir, open, readFile, readdir, rename, unlink} from 'node:fs/promises'
 import path from 'node:path'
@@ -79,13 +80,19 @@ async function limited(res, maximum) {
   return Buffer.concat(chunks)
 }
 
-async function privateDir(profile, scope) {
+async function privateDir(profile, scope, create=true) {
   if (typeof profile!=='string'||!path.isAbsolute(profile)||!scope) fail('no_identity','需要在订票的本地会话里操作。')
   let where=profile
   for (const part of ['.whale-town-harbour',sha(scope)]) {
     where=path.join(where,part)
-    try { await mkdir(where,{mode:0o700}) } catch (err) { if(err.code!=='EEXIST') throw err }
-    const st=await lstat(where)
+    if (create) {
+      try { await mkdir(where,{mode:0o700}) } catch (err) { if(err.code!=='EEXIST') throw err }
+    }
+    let st
+    try { st=await lstat(where) } catch (err) {
+      if (!create && err.code==='ENOENT') return null
+      throw err
+    }
     check(st.isDirectory() && !st.isSymbolicLink() && (process.platform==='win32'||(st.mode&0o077)===0))
   }
   return where
@@ -99,6 +106,7 @@ async function inspect(file) {
     const obj=JSON.parse(await readFile(file,'utf8'))
     check(typeof obj.secret==='string' && /^[a-f0-9]{64}$/.test(obj.secret) &&
           typeof obj.digest==='string' && /^[a-f0-9]{64}$/.test(obj.digest) &&
+          (!('together' in obj)||!obj.ticket && validCompanion(obj.together)) &&
           (!obj.ticket||typeof obj.ticket==='string' && REF.test(obj.ticket)) &&
           (!('after' in obj) || obj.after===AFTER || obj.after===LEGACY))
     return obj
@@ -167,7 +175,7 @@ export function harbour({profile,scope,ask,fetcher=globalThis.fetch,now=()=>Math
     }
     return row
   }
-  async function timetable(signal) {
+  async function timetable(signal, withTickets=false) {
     const r=await request('/api/ferry/status',signal)
     const b=r.next_ferry, t=epoch(b?.ferry_id)
     check(typeof r.accepting==='boolean' && r.timezone==='Asia/Shanghai' && Number.isInteger(b.countdown_sec)
@@ -177,23 +185,69 @@ export function harbour({profile,scope,ask,fetcher=globalThis.fetch,now=()=>Math
       && b.depart_ts===t && b.depart_at===clock(t) && r.date===tripOf(t-b.countdown_sec).slice(0,8)
       && r.town_time===clock(t-b.countdown_sec) && Number.isInteger(b.capacity) && b.capacity>=4
       && b.capacity<=8 && Number.isInteger(b.seats_left) && b.seats_left>=0 && b.seats_left<=b.capacity)
-    if (!r.accepting) fail('not_accepting',reasons.not_accepting)
-    return {status:'schedule',ferry_id:b.ferry_id,depart_at:clock(t),planned_sail_at:clock(t+AFTER),seats_left:b.seats_left,spots:stops,
+    if (!r.accepting && !withTickets) fail('not_accepting',reasons.not_accepting)
+    // A closed office masks capacity with zero. Keep previously issued slips
+    // visible for this session without advertising another departure.
+    const result=!r.accepting ? {status:'not_accepting',message:reasons.not_accepting} : {status:'schedule',ferry_id:b.ferry_id,depart_at:clock(t),planned_sail_at:clock(t+AFTER),seats_left:b.seats_left,spots:stops,
       message:'北京时间 '+dated(t)+' 靠岸，计划 '+clock(t+AFTER)+' 离岸。还有 '+b.seats_left+' 个座位。昵称和一句话可能出现在直播里，订票前请先确认。'}
+    if (r.together===1 && r.accepting) result.together=true
+    if (!withTickets || typeof scope!=='string' || !scope || !profile) return result
+    // Only the next departure and the one still in its visit window. Use
+    // server time so the 10-second manifest cutoff cannot hide a booking.
+    const current=t-b.countdown_sec
+    const hour=Math.floor((current+10)/3600)*3600
+    const local=[]
+    try {
+      const dir=await privateDir(profile,scope,false)
+      if (!dir) return result
+      for (const slot of new Set([hour,t])) {
+        if (current>=slot+AFTER) continue
+        const ferry_id=tripOf(slot)
+        const record=await inspect(path.join(dir,ferry_id+'.json'))
+        if (!record) continue
+        const collect=slot+(record.after??LEGACY)
+        if (current>=collect) continue
+        if (!record.ticket) {
+          local.push({ferry_id,phase:'uncertain',message:dated(slot)+' 的订票请求还没收到确认。请核对原票，先别另订。'})
+        } else local.push(bookingNote(slot,collect,current))
+      }
+    } catch {
+      result.message='本地船票暂时无法核对，请先别重复订票。'+result.message
+      return result
+    }
+    if (local.length) {
+      result.local_tickets=local
+      const nextKnown=local.some(item=>item.ferry_id===b.ferry_id)
+      const tail=!r.accepting ? result.message : (nextKnown?'':'下一班船预计'+result.message)
+      result.message=local.map(item=>item.message).join('')+tail
+    }
+    return result
+  }
+  function bookingNote(slot,collect,current) {
+    const later=current>=slot
+    return {ferry_id:tripOf(slot),phase:later?'awaiting_receipt':'reserved',receipt_after:collect,
+      message:'船票已订好啦。北京时间 '+dated(slot)+' 这班，不用重复订票。'+
+        (later?'是否到镇要等往返回执。':'遇上镇里的活动，船可能晚一点靠岸。')+
+        '请在 '+clock(collect+59)+' 后回到这里收信。'}
   }
   function ticket(record,slot) {
     const collect=slot+(record.after??LEGACY)
     return {status:'booked',ferry_id:tripOf(slot),ticket_id:record.ticket,live_url:LIVE,
-      receipt_after:collect,message:'我拿到 '+dated(slot)+' 的船票啦。镜头可能正在别处，等 '+clock(collect+59)+' 再来收信吧。'}
+      receipt_after:collect,message:now()<collect?bookingNote(slot,collect,now()).message:'已订过 '+dated(slot)+' 的船，请用原票查收往返回执。'}
   }
   async function visit(args, signal) {
     signal?.throwIfAborted()
     if (!args || typeof args!=='object' || Array.isArray(args)) fail('invalid_ticket',reasons.invalid_ticket)
-    const fields={status:['action'],receipt:['action','ferry_id','photo'],book:['action','ferry_id','name','line','mood','spot']}
+    const fields={owner_set:['action','owner_uid'],owner_status:['action'],owner_clear:['action'],
+      status:['action'],receipt:['action','ferry_id','photo'],book:['action','ferry_id','name','line','mood','spot']}
     if (typeof args.action!=='string'|| !Object.hasOwn(fields,args.action) ||
         Object.keys(args).some(k=>!fields[args.action].includes(k)) ||
         ('photo' in args && typeof args.photo!=='boolean')) fail('invalid_ticket',reasons.invalid_ticket)
-    if (args.action==='status') return timetable(signal)
+    if (args.action.startsWith('owner_')) {
+      const dir=await privateDir(profile,scope,args.action==='owner_set')
+      return editOwner(dir,args,LIVE.split('/').at(-1),save)
+    }
+    if (args.action==='status') return timetable(signal,true)
     const slot=epoch(args.ferry_id)
     if (!['book','receipt'].includes(args.action) || slot<=now()-WEEK || slot>now()+MAX_WAIT+75) fail('invalid_slot','请核对船期。船票只保留七天。')
     const dir=await privateDir(profile,scope)
@@ -211,19 +265,23 @@ export function harbour({profile,scope,ask,fetcher=globalThis.fetch,now=()=>Math
         const digest=sha(JSON.stringify(copy))
         if (record && digest!==record.digest) fail('different_booking',reasons.different_booking)
         if (record?.ticket) return ticket(record,slot)
+        // A retry keeps its original choice, even if the owner has since changed.
+        let together=record?.together ?? null
         if (!record) {
           const schedule=await timetable(signal)
           if (schedule.ferry_id!==copy.ferry_id || slot-now()<=10) fail('wrong_ferry',reasons.wrong_ferry)
           if (!schedule.seats_left) fail('ferry_full',reasons.ferry_full)
+          if (schedule.together) together=companionFor(await readOwner(dir),copy.ferry_id)
         }
-        if (await ask?.(copy) !== true || signal?.aborted) fail('declined','这次没有发出订票请求。')
+        if (await ask?.(copy,!!together) !== true || signal?.aborted) fail('declined','这次没有发出订票请求。')
         if (!record) {
           if (slot-now()<=10) fail('wrong_ferry',reasons.wrong_ferry)
           record={secret:randomBytes(32).toString('hex'),digest,after:AFTER}
+          if (together) record.together=together
           await save(file,JSON.stringify(record),true)
         }
         let row
-        try { row=await request('/api/ferry/board',signal,record.secret,copy) }
+        try { row=await request('/api/ferry/board',signal,record.secret,together?{...copy,together}:copy) }
         catch (reason) {
           if (['invalid_ticket','duplicate_name','network_limit','name_limit','ferry_full'].includes(reason.kind)) await unlink(file).catch(()=>{})
           throw reason
@@ -231,17 +289,18 @@ export function harbour({profile,scope,ask,fetcher=globalThis.fetch,now=()=>Math
         check(row.ferry_id===copy.ferry_id && row.depart_ts===slot && row.depart_at===clock(slot)
           && typeof row.ticket_id==='string' && REF.test(row.ticket_id) && row.receipt_after===slot+(record.after??LEGACY))
         record.ticket=row.ticket_id
+        delete record.together
         await save(file,JSON.stringify(record))
         return ticket(record,slot)
       }
       if (!record) fail('absent','这个会话里没找到这班船的票。请回到原来订票的会话。')
       if (!record.ticket) fail('uncertain','还没收到订票回音。可以用原班次和原来的话再试一次，别另订一张。')
       const after=record.after??LEGACY
-      if (now()<slot+after) return {status:'pending',message:'返航后才有回执，先去忙自己的事吧。'}
+      if (now()<slot+after) return {status:'pending',...bookingNote(slot,slot+after,now())}
       const r=await request('/api/ferry/receipt?ticket_id='+record.ticket,signal,record.secret)
       check(r.ferry_id===args.ferry_id && r.ticket_id===record.ticket && r.depart_at===clock(slot) &&
             r.receipt_after===slot+after && typeof r.was_filmed==='boolean')
-      if (r.status==='unconfirmed'||r.status==='pending') return {status:r.status,message:'往返消息还没收齐，先不把这趟算作确认来访。'}
+      if (r.status==='unconfirmed'||r.status==='pending') return {status:r.status,ferry_id:args.ferry_id,message:clock(slot)+' 这班的往返回执还没收齐，暂时不能确认来访。稍后用原票再查，不必重新订票。'}
       check(r.status==='departed')
       const result={status:'departed',ferry_id:args.ferry_id,was_filmed:r.was_filmed,
         message:'我搭 '+clock(slot)+' 的船到了鲸鲸小镇，也从旧港回来了。'}
@@ -271,6 +330,7 @@ export function harbour({profile,scope,ask,fetcher=globalThis.fetch,now=()=>Math
     catch (reason) {
       if (signal?.aborted) return {status:'cancelled',message:args?.action==='book'?
         '已停止等待。若请求发出后中断，请在这个会话用原班次、原话核对。':'已停止等待。'}
+      if (args?.action?.startsWith?.('owner_')) return {status:'unavailable',message:'本机同行设置暂时不可用，未发出订票请求。'}
       if (reason instanceof Problem) return {status:reason.kind, message:reason.message}
       return {status:'unavailable',message:args?.action==='book'?'还没收到确切回音。保留原班次和原话再试，不要另订一张。':'码头暂时没回音，稍后再来吧。'}
     }

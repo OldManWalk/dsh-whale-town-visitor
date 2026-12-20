@@ -60,8 +60,19 @@ async function assertPng(filename) {
   const bytes = await readFile(filename)
   assert.ok(bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
   assert.equal(bytes.readUInt32BE(16), 960)
-  assert.equal(bytes.readUInt32BE(20), 960)
-  assert.ok(bytes.length > 100000, 'PNG should contain the rendered scene, not a blank fallback')
+  assert.equal(bytes.readUInt32BE(20), 640)
+  // Encoded size scales with the pixels' compressibility. Check the actual
+  // image in all four quadrants, including the sky and the ground.
+  const {data, width} = PNG.sync.read(bytes)
+  for (const x0 of [24,480]) for (const y0 of [24,276]) {
+    const shades = new Set()
+    for(let y=y0;y<y0+240;y+=3) for(let x=x0;x<x0+450;x+=3) {
+      const i=4*(y*width+x)
+      assert.equal(data[i+3],255)
+      shades.add(data.readUInt32BE(i))
+    }
+    assert.ok(shades.size>12, 'The card has a blank quadrant')
+  }
 }
 
 try {
@@ -204,8 +215,12 @@ try {
   assert.equal(midnight.cardStyle, 'midnight')
   await Promise.all([assertPng(postmark.pngPath), assertPng(midnight.pngPath)])
   const postmarkSvg = await readFile(postmark.svgPath, 'utf8')
-  assert.ok(postmarkSvg.includes('POSTCARD'))
-  assert.ok(postmarkSvg.includes('style="font-size:22px"'))
+  assert.match(postmarkSvg, /<circle r="30"/)
+  assert.equal(postmarkSvg.match(/<text\b/g).length,1)
+  assert.ok(!postmarkSvg.includes(longLine))
+  assert.ok(postmark.caption.length>0 && [...postmark.caption].length<=24)
+  assert.ok(postmarkSvg.includes(postmark.caption))
+  assert.doesNotMatch(postmarkSvg,/POSTCARD|公开环境|世界修订|采集于/)
   await assert.rejects(tool('whale_travel_postcard').execute({cardStyle: 'unknown'}, {}), /未知明信片版式/)
   checks.push('风景/邮戳/夜色三种版式与长句留白')
 
@@ -576,14 +591,16 @@ try {
   globalThis.fetch = async (url, init) => {
     if (String(url) === DEFAULT_PACK_URL) return new Response(JSON.stringify(latestPointer(cacheFixture, fixtureJson)))
     if (String(url) === fixtureSource) return new Response(fixtureJson)
-    return recordFetch(url, init)
+    throw new Error('此用例只提供校验过的每日包，不混用公开 CG 和日记')
   }
-  const cachePrime = await tool('whale_travel_today').execute({}, {})
+  const isolatedCache = path.join(temporary, 'prime-only')
+  const fixtureTool = register({contentCacheDir: isolatedCache})
+  const cachePrime = await fixtureTool('whale_travel_today').execute({}, {})
   assert.equal(cachePrime.contentSource, 'public-index')
   globalThis.fetch = async () => { throw new Error('模拟断网') }
-  const cachedOffline = await tool('whale_travel_today').execute({}, {})
+  const cachedOffline = await fixtureTool('whale_travel_today').execute({}, {})
   assert.ok(cachedOffline.contentSource.startsWith('public-cache'))
-  const cachedDocument = JSON.parse(await readFile(path.join(temporary, 'content-cache', 'day-pack.json'), 'utf8'))
+  const cachedDocument = JSON.parse(await readFile(path.join(isolatedCache, 'day-pack.json'), 'utf8'))
   assert.equal(cachedOffline.date, cachedDocument.pack.date)
   const offlineTool = register({contentCacheDir: path.join(temporary, 'empty-offline-cache')})
   const offline = await offlineTool('whale_travel_today').execute({}, {})

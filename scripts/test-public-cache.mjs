@@ -126,7 +126,7 @@ test('a verified local scene renders without a first network fetch, and a change
   assert.equal(original.sceneId,scene.id);
   const image=readFileSync(original.pngPath);
   assert.equal(image.readUInt32BE(16),960);
-  assert.equal(image.readUInt32BE(20),960);
+  assert.equal(image.readUInt32BE(20),640);
   assert.equal(calls.length,0);
   scene.url='https://invalid@example.invalid/scene.png';
   await assert.rejects(createPostcard(day,tour,options), /无凭据/u);

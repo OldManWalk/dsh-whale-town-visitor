@@ -1,3 +1,14 @@
+const locationAliases = {
+  '花圃': '花圃', '晚风舞台': '晚风舞台', '林口': '林口',
+  '田地': '田地', '米妮农场': '田地', '农场': '田地', '农田': '田地', '田园': '田地',
+  '海边': '海边', '沙滩': '海边', '钓鱼台': '海边',
+  '工地': '工地', '工地小路': '工地',
+}
+
+export function canonicalLocation(value) {
+  return Object.hasOwn(locationAliases, value) ? locationAliases[value] : value || '海边'
+}
+
 const mainlandOffset = 8 * 60 * 60 * 1000
 const phaseMap = {
   dawn: ['dawn', 'morning'],

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const temp = await mkdtemp(path.join(os.tmpdir(), 'whale-town-skill-'))
-const run = (cwd, args) => spawnSync(process.execPath, args, {cwd, encoding: 'utf8'})
+const run = (cwd, args) => spawnSync(process.execPath, args, {cwd, encoding: 'utf8',env:{...process.env,HOME:temp,USERPROFILE:temp}})
 const succeed = (cwd, args) => {
   const result = run(cwd, args)
   assert.equal(result.status, 0, `${args.join(' ')}\n${result.stderr}`)
@@ -48,9 +48,11 @@ try {
   const install = path.join(temp, 'whale-town-visit')
   await mkdir(path.join(install, 'src'), {recursive: true})
   await mkdir(path.join(install, 'examples'), {recursive: true})
-  for (const file of ['skill-cli.js', 'day-pack.js', 'tour.js', 'public-sources.js', 'diary.js', 'cg-library.js', 'scenic-context.js', 'publication.js','ferry.js','ferry-cli.js']) {
+  for (const file of ['skill-cli.js', 'day-pack.js', 'tour.js', 'public-sources.js', 'diary.js', 'cg-library.js', 'scenic-context.js', 'publication.js','ferry.js','ferry-cli.js','voyage-owner.js','visit-content.js','visit-plan.js','postcard-choices.js','identity.js','skill-settings.js','ambient.js','welcome.js']) {
     await cp(path.join(root, 'src', file), path.join(install, 'src', file))
   }
+  await cp(path.join(root,'content'),path.join(install,'content'),{recursive:true})
+  await cp(path.join(root,'package.json'),path.join(install,'package.json'))
   await cp(path.join(root, 'examples', 'day-pack.json'), path.join(install, 'examples', 'day-pack.json'))
   await cp(path.join(root, 'SKILL.md'), path.join(install, 'SKILL.md'))
   const installed = JSON.parse(succeed(install, ['src/skill-cli.js', 'today', '--pack', path.join(install, 'examples', 'day-pack.json')]))
@@ -68,7 +70,24 @@ try {
   assert.notEqual(secret.status, 0)
   assert.match(secret.stderr, /禁止公开/)
 
-  console.log(JSON.stringify({ok: true, skill: 'whale-town-visit', todayFacts: today.facts.length, route: tour.experience.route.id, minimalInstall: true, negativeCases: ['http', 'secret-field']}, null, 2))
+  const pictures=process.argv.includes('--pictures')
+  if (pictures) {
+    const call=(...args)=>JSON.parse(succeed(root,['src/skill-cli.js',...args]))
+    const scenes=call('scenes','--pack',packPath)
+    assert.ok(scenes.scenes.length>=18 && scenes.characters.length===20 && scenes.npcs.length===9)
+    call('settings','set','--character','V108','--style','postmark')
+    const both=call('postcard','--location','花圃','--pack',packPath,'--out-dir',temp)
+    assert.equal(both.characterId,'V108')
+    assert.equal(both.cardStyle,'postmark')
+    const png=await readFile(both.pngOutput)
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+    assert.equal(png.readUInt32BE(16),960)
+    assert.equal(png.readUInt32BE(20),640)
+    const svg=await readFile(both.svgOutput,'utf8')
+    assert.ok(svg.includes('<svg') && svg.includes(both.caption) && !svg.includes('<!doctype html>'))
+    assert.equal(call('ferry','owner','--status').configured,false)
+  }
+  console.log(JSON.stringify({ok: true, pictures, skill: 'whale-town-visit', todayFacts: today.facts.length, route: tour.experience.route.id, minimalInstall: true, negativeCases: ['http', 'secret-field']}, null, 2))
 } finally {
   await rm(temp, {recursive: true, force: true})
 }

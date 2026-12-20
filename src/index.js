@@ -4,14 +4,13 @@ import {fileURLToPath} from 'node:url'
 import {reception} from './welcome.js'
 import {addFerryTool} from './ferry-tool.js'
 import z from '@deepseek-ai/schemastery'
-import {dayPackFreshness, readDayPackWithCache, readPublicDayPack, validateDayPack} from './day-pack.js'
-import {readPublicDiary} from './diary.js'
-import {mergePackWithManifest, readCgManifest} from './cg-library.js'
-import {createTour, createTourOptions, visitChoices} from './tour.js'
+import {dayPackFreshness} from './day-pack.js'
+import {createTourOptions, visitChoices, townLetter} from './tour.js'
 import {registerVisitInvitations} from './ambient.js'
-import {createPostcard, postcardSceneChoices, postcardNpcChoices, recommendPostcardScene} from './postcard.js'
-import {resolveCharacter, characterChoices} from './identity.js'
-import {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from './public-sources.js'
+import {createPostcard} from './postcard.js'
+import {resolveCharacter} from './identity.js'
+import {contentReader} from './visit-content.js'
+import {tourOptions, selectedTour, sceneList, cardOptions} from './visit-plan.js'
 
 export const name = 'whale-travel'
 export const inject = ['tools', 'agents']
@@ -41,28 +40,7 @@ const travelProperties = {
   storyText: {type: 'string', description: '用户 DSH 按自己角色人设写好的旅行故事，原样使用，不由插件改写'},
 }
 
-function tourOptions(args, character) {
-  return {
-    characterName: args.characterName,
-    fishName: args.fishName,
-    character,
-    routeId: args.routeId,
-    storyId: args.storyId,
-    choiceReason: args.choiceReason,
-    personality: args.personality,
-    storyText: args.storyText,
-    sceneId: args.sceneId,
-    location: args.location,
-  }
-}
-
 export {DEFAULT_CG_MANIFEST_URL, DEFAULT_DIARY_URL, DEFAULT_PACK_URL, DEFAULT_PUBLIC_STATE_URL} from './public-sources.js'
-
-function companionSource(source, name, override) {
-  if (override) return override
-  if (source===DEFAULT_PUBLIC_STATE_URL) return new URL(name,DEFAULT_PACK_URL).href
-  return /^https:\/\//.test(source || '') ? new URL(name, source).href : ''
-}
 
 // DSH keeps a stable reference for each volatile field. Read its current value
 // every time, including after a user has answered the booking question.
@@ -100,110 +78,7 @@ export function apply(ctx, config = {}) {
       outDir:baseConfig.postcardDir??path.join(privateDir,'postcards'),
     }
   }
-  const configuredSource = baseConfig.packUrl || process.env.WHALE_TOWN_PACK_URL
-
-  async function enrich(pack, source, contentSource, notices, exec, publication={dir:cacheDir}) {
-    const options = {signal:exec?.signal,cacheDir,publication}
-    const manifestSource = companionSource(source, 'cg-manifest.json', baseConfig.cgManifestUrl || (source === DEFAULT_PACK_URL ? DEFAULT_CG_MANIFEST_URL : ''))
-    const diarySource = companionSource(source, 'diary.json', baseConfig.diaryUrl || (source === DEFAULT_PACK_URL ? DEFAULT_DIARY_URL : ''))
-    let merged = pack
-    let diary = null
-    let cgManifest = null
-    if (manifestSource) {
-      try {
-        const result = await readCgManifest(manifestSource, options)
-        const candidate = mergePackWithManifest(pack, result.manifest)
-        validateDayPack(candidate)
-        merged = candidate
-        cgManifest = result.manifest
-        contentSource = result.source === 'manifest-cache' ? `${contentSource}+cg-cache` : contentSource
-        notices.push(...result.notices)
-      } catch (error) {
-        exec?.signal?.throwIfAborted()
-        notices.push(`CG 清单暂时不可用：${error.message}。本次仅使用每日包中已校验的场景；没有匹配画面时会明确提示。`)
-      }
-    }
-    if (diarySource) {
-      try {
-        const result = await readPublicDiary(diarySource, options)
-        diary = result.diary
-        if (result.cacheUsed) notices.push(`公开日记暂时不可更新：${result.cacheError.message}。正在展示上一次校验成功的日记，所属日期仍为 ${diary.date}。`)
-      } catch (error) {
-        exec?.signal?.throwIfAborted()
-        notices.push(`公开日记暂时不可读：${error.message}。天气、活动与建设仍可查看，不会用旧日记冒充今天的故事。`)
-      }
-    }
-    exec?.signal?.throwIfAborted()
-    return {
-      pack: merged,
-      diary,
-      contentSource,
-      notices,
-      sources: {pack:source,cgManifest:manifestSource||null,diary:diarySource||null,
-        ...(publication.ref?{commit:publication.ref,transport:publication.mirror?'github-api':'github-raw'}:{})},
-      cgGeneratedAt: cgManifest?.generatedAt || null,
-      recommendation: recommendPostcardScene(merged),
-    }
-  }
-
-  const load = async exec => {
-    exec?.signal?.throwIfAborted()
-    const options = {signal: exec?.signal, cacheDir}
-    if (configuredSource) {
-      try {
-        const result = await readDayPackWithCache(configuredSource, options)
-        const notices = result.cacheUsed
-          ? [`指定内容源暂时不可读：${result.cacheError.message}。正在使用同一地址上一次校验成功的内容，并保留原有效期。`]
-          : []
-        return enrich(result.pack, configuredSource, (result.cacheUsed || result.publication?.cachedIndex) ? 'custom-cache' : 'custom', notices, exec,result.publication)
-      } catch (error) {
-        exec?.signal?.throwIfAborted()
-        throw new Error(`无法读取指定的小镇内容：${error.message} 请检查 packUrl 与网络，或清除自定义地址恢复默认来源。`)
-      }
-    }
-
-    let indexError
-    let lastKnown = null
-    try {
-      const result = await readDayPackWithCache(DEFAULT_PACK_URL, options)
-      if (dayPackFreshness(result.pack) === 'current-day') {
-        const notices = result.cacheUsed
-          ? [`公开内容仓暂时不可更新：${result.cacheError.message}。正在使用上一次校验成功且仍在有效期内的每日包。`]
-          : []
-        return enrich(result.pack, DEFAULT_PACK_URL, (result.cacheUsed || result.publication?.cachedIndex) ? 'public-cache' : 'public-index', notices, exec,result.publication)
-      }
-      lastKnown = result
-      indexError = new Error(`每日包日期为 ${result.pack.date}，已过有效期 ${result.pack.validUntil}`)
-    } catch (error) {
-      exec?.signal?.throwIfAborted()
-      indexError = error
-    }
-
-    try {
-      const pack = await readPublicDayPack(DEFAULT_PUBLIC_STATE_URL, options)
-      return enrich(pack, DEFAULT_PUBLIC_STATE_URL, 'public-state', dayPackFreshness(pack) === 'stale'
-        ? ['公开快照也已过有效期；可以查看本地故事素材，但不要把它当作今天的实况。']
-        : [], exec)
-    } catch (liveError) {
-      exec?.signal?.throwIfAborted()
-      if (lastKnown) {
-        return enrich(lastKnown.pack, DEFAULT_PACK_URL, 'public-cache', [
-          `公开快照也不可用：${liveError.message}`,
-          '正在使用上一次校验成功的真实每日包；它已经过期，只能作为本地叙事素材，不能当作今天的实况。',
-        ], exec,lastKnown.publication)
-      }
-      try {
-        const pack = await readDayPackWithCache(fallbackPack, options)
-        return enrich(pack.pack, fallbackPack, 'bundled-example', [
-          `暂时无法更新小镇内容：${liveError.message}`,
-          `静态每日包也不可用：${indexError.message}`,
-          '正在使用随包示例。恢复网络后重试；示例过期时不会冒充今天的小镇实况。',
-        ], exec)
-      } catch (fallbackError) {
-        throw new Error(`公开内容与随包示例都无法读取：${fallbackError.message} 请重新安装插件，或设置可用的 packUrl。`)
-      }
-    }
-  }
+  const load = contentReader(baseConfig,{cacheDir,fallbackPack})
 
   if (typeof ctx.on === 'function') {
     registerVisitInvitations(ctx, baseConfig)
@@ -225,15 +100,8 @@ export function apply(ctx, config = {}) {
         if (value.contentSource==='local-reply') {
           return [{type:'text',text:w.message}]
         }
-        const when=value.freshness==='stale'
-          ? '这份手记已经过期，只能回看当天内容。换个时间重试就能再看看今天的消息。'
-          : '手记采集于 '+value.generatedAt+'。此刻实况以小屋和直播为准。'
-        const opening=args?.visitorWords ? [w.message,w.guidance] : []
-        const facts=value.facts.map(f=>'· '+(value.freshness==='stale'?f.text.replace(/今天/g,'当天'):f.text))
-        const diary=value.diary?['最新公开日记（'+value.diary.date+'）','《'+value.diary.title+'》',
-          value.diary.summary,value.diary.sourceUrl]:[]
-        return [{type:'text',text:[...opening,'鲸鲸小镇 · '+value.date,when,...facts,...diary,
-          ...value.notices,'看直播 '+value.town.liveUrl,'去小屋 '+value.town.toyUrl].join('\n')}]
+        const reply=args?.visitorWords?.trim() ? w.message : townLetter(value,value.freshness==='stale')
+        return [{type:'text',text:reply}]
       },
     },
     async execute(args, exec) {
@@ -273,18 +141,7 @@ export function apply(ctx, config = {}) {
       render: (_args, value) => [{type: 'text', text: `${value.recommendation ? `当前推荐一张：${value.recommendation.sceneId}｜${value.recommendation.description}｜权重 ${value.recommendation.weight}\n可以接受，也可以按当次经历另选。\n\n` : ''}公开 CG 共 ${value.scenes.length} 张，其中 ${value.scenes.filter(scene => scene.matchesEnvironment).length} 张符合当次公开观测：\n${value.scenes.map(scene => `- ${scene.id}｜${scene.description}｜${scene.matchesEnvironment ? "可选" : "当前条件不符"}｜权重 ${scene.weight}`).join('\n')}\n\n镇民编号：${value.characters.map(item => item.id).join(', ')}\nNPC：${value.npcs.map(item => `${item.id}(${item.name})`).join(', ')}\n\n在标为可选的画面中只选择一个 sceneId；最终明信片只下载那一张。`}],
     },
     async execute(_args, exec) {
-      const {pack, sources, cgGeneratedAt, notices, recommendation} = await load(exec)
-      return {
-        scenes: postcardSceneChoices(pack),
-        characters: characterChoices(),
-        npcs: postcardNpcChoices(),
-        stories: pack.stories || [],
-        recommendation,
-        selectionGuidance: '先按地点与当次经历，在 matchesEnvironment 为 true 的 CG 中选一个 sceneId。recommendation 是当前公开时刻的一张推荐，可接受或忽略；插件不会下载整套 CG，whale_travel_postcard 只下载最终选中的一张。',
-        sources,
-        cgGeneratedAt,
-        notices,
-      }
+      return sceneList(await load(exec))
     },
   })
 
@@ -311,14 +168,7 @@ export function apply(ctx, config = {}) {
           recommendation: content.recommendation,
         })
       }
-      const result=createTour(content.pack, {
-        ...tourOptions(args, character),
-        contentSource: content.contentSource,
-        notices: content.notices,
-        diary: content.diary,
-        recommendation: content.recommendation,
-        sceneChoices: postcardSceneChoices(content.pack),
-      })
+      const result=selectedTour(content, args, character)
       host.remember(exec,result)
       return result
     },
@@ -357,40 +207,12 @@ export function apply(ctx, config = {}) {
       const files=localFiles(exec)
       const character=await resolveCharacter({characterId:args.characterId,changeCharacter:args.changeCharacter===true,
         defaultCharacterId:baseConfig.characterId,storePath:files.storePath})
-      const tour = createTour(content.pack, {
-        ...tourOptions(args, character),
-        contentSource: content.contentSource,
-        notices: content.notices,
-        diary: content.diary,
-        recommendation: content.recommendation,
-        sceneChoices: postcardSceneChoices(content.pack),
-      })
-      const preferredStyle = ['scenic', 'postmark', 'midnight'].includes(baseConfig.cardStyle) ? baseConfig.cardStyle : null
-      const cardStyle = args.cardStyle ?? preferredStyle ?? 'scenic'
+      const tour = selectedTour(content, args, character)
       const postcard = await createPostcard(content.pack, tour, {
-        signal: exec?.signal,
-        outDir: files.outDir,
-        includeQRCodes: args.includeQRCodes ?? baseConfig.includeQRCodes ?? false,
-        cardStyle,
-        styleSource: args.cardStyle ? 'agent' : preferredStyle ? 'preference' : 'fallback',
-        sceneFocus: args.sceneFocus,
-        characterScale: args.characterScale,
-        characterFoot: args.characterFoot,
-        npcScale: args.npcScale,
-        npcFoot: args.npcFoot,
-        accentColor: args.accentColor,
-        sceneId: args.sceneId,
-        location: args.location,
-        npcId: args.npcId,
-        storyText: args.storyText,
-        memoryLine: args.memoryLine,
-        keepsakeName: args.keepsakeName,
-        customCharacterPath: baseConfig.customCharacterPath,
-        customCharacterData: baseConfig.customCharacterData,
-        cacheDir,
+        ...cardOptions(args,baseConfig), signal:exec?.signal, outDir:files.outDir, cacheDir,
       })
       if (args.routeId || args.storyId) host.remember(exec,tour)
-      return {...postcard, sources: content.sources, cgGeneratedAt: content.cgGeneratedAt, publicDiary: content.diary, recommendation: content.recommendation}
+      return {...postcard, sources: content.sources, cgGeneratedAt: content.cgGeneratedAt, publicDiary: content.diary, recommendation: tour.experience.sceneRecommendation || null}
     },
   })
 }

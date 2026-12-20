@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import {mkdtemp, readFile, writeFile, readdir, rm} from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import {PNG} from 'pngjs'
+import {createPostcard} from '../src/postcard.js'
 import {apply, Config, DEFAULT_PACK_URL, DEFAULT_CG_MANIFEST_URL, DEFAULT_PUBLIC_STATE_URL} from '../src/index.js'
 import {readDayPackWithCache,readPublicDayPack,dayPackFreshness,latestPointer} from '../src/day-pack.js'
 import {readCgManifest} from '../src/cg-library.js'
 import {registerVisitInvitations} from '../src/ambient.js'
+import {chineseGlyphsVisible} from '../src/postcard.js'
 import {createTour,createTourOptions} from '../src/tour.js'
 const read=async name=>JSON.parse(await readFile(new URL(name,import.meta.url),'utf8'))
 const example=await read('../examples/day-pack.json')
@@ -526,4 +529,78 @@ test('a recovered official route avoids repeated slow probes only in this cache 
  assert.equal(probes(),3)
  await read(path.join(dir,'other'))
  assert.equal(probes(),4)
+})
+
+test('no preset routes: DSH recommendation and the rendered card follow the same stop', async t=>{
+ const {tools,init,dir,packUrl,count}=await mock(t)
+ const fixture=fresh()
+ fixture.routes=[]
+ fixture.scenes=[]
+ await writeFile(packUrl,JSON.stringify(fixture))
+ init({includeQRCodes:false,identityStorePath:path.join(dir,'identity.json'),postcardDir:path.join(dir,'cards'),
+   contentCacheDir:path.join(dir,'cache'),customCharacterPath:path.join(dir,'none.png')})
+ const seen=new Set()
+ for (const [routeId,location,gift] of [
+   ['garden-stage','花圃','花圃叶签'],['woods-farm','林口','松针书签'],['quiet-day','海边','海风小贝壳'],
+ ]) {
+   const viewer=session('fixture-'+routeId)
+   const args={routeId,characterName:'纸上旅人'}
+   const {experience:v}=await tools.whale_travel_tour.execute(args,viewer)
+   assert.equal(v.route.id,'quiet-day')
+   assert.equal(v.stops[0].location,location)
+   assert.equal(v.keepsake.name,gift)
+   assert.equal(v.sceneRecommendation?.location,location)
+   const selected=v.sceneRecommendation.sceneId
+   assert.ok(v.stops[0].sceneCandidates.some(c=>c.id===selected && c.matchesEnvironment))
+   seen.add(selected)
+   const card=await tools.whale_travel_postcard.execute(args,viewer)
+   assert.equal(card.sceneId,selected)
+   assert.equal(card.recommendation?.sceneId,selected)
+   assert.equal(card.npcId,'none')
+   if (chineseGlyphsVisible()) {
+     assert.ok(card.markdown.includes(card.pngUrl))
+   } else {
+     assert.ok(card.markdown.includes(card.url))
+     assert.ok(!card.markdown.includes(card.pngUrl))
+     assert.ok(card.notices.some(n=>n.includes('中文字体')))
+   }
+   const svg=await readFile(card.svgPath,'utf8')
+   assert.equal(card.keepsakeName,gift)
+   assert.ok(!svg.includes(gift),gift)
+   assert.equal(svg.match(/<text\b/g).length,1)
+   assert.ok(svg.includes(card.caption))
+   assert.deepEqual([...(await readFile(card.pngPath)).subarray(0,4)],[137,80,78,71])
+ }
+ assert.equal(seen.size,3)
+ const custom=await tools.whale_travel_postcard.execute({routeId:'garden-stage',sceneId:'shore-walk-quiet',
+   storyText:'在海边翻开一本书。',keepsakeName:'半页诗'},session('other-stop'))
+ assert.equal(custom.sceneId,'shore-walk-quiet')
+ assert.equal(custom.story,'在海边翻开一本书。')
+ assert.equal(custom.keepsakeName,'半页诗')
+ assert.ok(!(await readFile(custom.svgPath,'utf8')).includes('半页诗'))
+ assert.equal(count(),0)
+})
+
+test('do not recommend sharing a PNG if the renderer lacks Chinese glyphs', () => {
+  assert.equal(chineseGlyphsVisible({loadSystemFonts:false}), false)
+})
+
+test('custom pixel art stays sharp in the exported postcard PNG',async t=>{
+  const outDir=await mkdtemp(path.join(os.tmpdir(),'travel-pixel-'))
+  t.after(()=>rm(outDir,{recursive:true,force:true}))
+  const sprite=new PNG({width:24,height:26})
+  const ink=0xff00faff
+  // Six one-pixel stripes of each colour leave no flat interior after smoothing.
+  for(let y=7;y<19;y++)for(let x=6;x<18;x++)
+    sprite.data.writeUInt32BE(x%2?ink:0x00ffe5ff,4*(y*24+x))
+  const [character]=await read('../content/characters.json')
+  const tour=createTour(example,{character,location:'花圃',routeId:'garden-stage'})
+  const card=await createPostcard(example,tour,{
+    sceneId:'garden',characterScale:6,characterFoot:[0.5,0.75],outDir,
+    customCharacterData:'data:image/png;base64,'+PNG.sync.write(sprite).toString('base64'),
+  })
+  const {data}=PNG.sync.read(await readFile(card.pngPath))
+  let exact=0
+  for(let i=0;i<data.length;i+=4)if(data.readUInt32BE(i)===ink)exact++
+  assert.ok(exact>=6*12*6*6,'Expected all six stripes in the original colour, without interpolation')
 })

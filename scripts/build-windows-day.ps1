@@ -1,6 +1,6 @@
 param(
   [string]$SnapshotUrl = 'https://toy.oldmanwalk.top/api/toy/public-state',
-  [string]$OutputRoot = 'E:\WhaleTown-Isolated\WhaleTravel',
+  [string]$OutputRoot = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'WhaleTravel'),
   [string]$FishName = '小洄',
   [string]$Route = 'quiet-day'
 )

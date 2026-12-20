@@ -74,7 +74,7 @@ async function run(){
     return
   }
   const {pnpm,cli}=tools(tool)
-  const archive=path.join(import.meta.dirname,'dsh-whale-travel-0.7.6.tgz')
+  const archive=path.join(import.meta.dirname,'dsh-whale-travel-0.7.8.tgz')
   const source=process.env.WHALE_TRAVEL_SOURCE||(existsSync(archive)?archive:'github:OldManWalk/dsh-whale-town-visitor')
   if(source.startsWith('-')||/[\r\n]/.test(source))throw Error('Invalid package name.')
   const {runCli}=await import(pathToFileURL(realpathSync.native(cli)))

@@ -82,3 +82,10 @@ export function resolveCharacter(options = {}) {
 export function characterChoices() {
   return catalog.map(({id, label, appearance}) => ({id, label, appearance}))
 }
+
+// The one-shot Skill must not alter an installed Desktop profile.
+export function postcardCharacter(id='V046') {
+  const entry = catalog.find(x=>x.id===cleanId(id))
+  if (!entry) throw new Error('未知旅行外观。')
+  return {...entry}
+}

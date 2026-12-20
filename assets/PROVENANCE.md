@@ -6,7 +6,7 @@
 
 `characters/open_visitors.png` 来自：
 
-`D:\whale-town\release-20261122\v2\packages\assets_open\avatars\open_visitors.png`
+`release-20261122/v2/packages/assets_open/avatars/open_visitors.png`
 
 - SHA-256：`76918ae15541214d21946eee6f24b0beeb9b48761ba04e290c5208365dd5ad61`
 - 图集：384×234，16 列 × 9 行，每格 24×26，RGBA 透明背景。
@@ -50,6 +50,12 @@
 | 小千 | v027/xiaoqian.png | `f3a77097721971b1ef71c94b4cd307091c2e50d921ca7b61836ac97386dcd577` |
 
 这些是来自项目内 Yunqiao 设定与审阅流程的角色立绘；v027 为 384×512，奶豆 v028 为 384×432。`v027/provenance.json` 将其标为 `portrait_only_not_animation`，因此这里只用于静态相遇插画，不当作地图动作帧或实机出场证据。用户在本次任务中明确允许游戏基座 CG 与 NPC 立绘用于插件明信片。
+
+## 明信片字体与画面样例
+
+- [Noto Serif SC Regular 2.003](fonts/NOTICE.md) © 2017-2024 Adobe，采用 [SIL Open Font License 1.1](fonts/OFL.txt)。原文件随包保存，绘图时在进程内加载。不会安装到系统。
+- 冬日样张来自鲸鲸小镇 L1 公开场景，均配公开旅人 V046。花圃雪边、花圃晚霞、海湾蓝调、林口晨霜分别对应 `garden-snow-borders`、`garden-thaw-sunset`、`bay-winter-blue`、`forest-hoarfrost`，清单编号均以 `postcard-winter-cg-` 开头。仅展示虚构构图示例。
+- 场景与公开旅人署名为鲸鲸小镇（Whale Town）。公开旅人素材沿用 WhaleTown Original CC-BY-4.0。
 
 ## 不包含的内容
 
