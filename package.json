@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-travel",
-  "version": "0.7.8",
+  "version": "0.8.0",
   "description": "鲸鲸小镇通用 Agent Skill 与 DSH 旅行插件：真实公开日常、自定义角色、符合人设的故事与 CG 明信片。",
   "type": "module",
   "main": "src/index.js",
@@ -46,7 +46,7 @@
     "validate:pack": "node scripts/validate-pack.js",
     "test": "node scripts/test-default-source.mjs && node scripts/test-empty-routes.mjs",
     "test:skill": "node scripts/validate-skill.mjs",
-    "test:offline": "node --test scripts/test-public-cache.mjs scripts/test-empty-routes.mjs scripts/test-visit.mjs scripts/test-postcard-note.mjs scripts/test-ferry.mjs scripts/test-installer.mjs scripts/test-parity.mjs && node scripts/validate-skill.mjs",
+    "test:offline": "node --test scripts/test-public-cache.mjs scripts/test-empty-routes.mjs scripts/test-visit.mjs scripts/test-postcard-note.mjs scripts/test-ferry.mjs scripts/test-visit-gifts.mjs scripts/test-installer.mjs scripts/test-parity.mjs scripts/test-photo-walk.mjs && node scripts/validate-skill.mjs",
     "postcard": "node scripts/make-postcard.mjs",
     "tour": "node src/cli.js"
   },

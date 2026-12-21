@@ -20,9 +20,10 @@ const usage = [
   'node src/skill-cli.js settings set [--character V046] [--change-character] [--custom 小人.png|none] [--style auto|scenic|postmark|midnight] [--qr on|off] [--ambient on|off] [--probability 0.2] [--ferry ask|on|off]',
   'node src/skill-cli.js invitation',
   'node src/skill-cli.js ferry owner --stdin|--status|--clear',
+  'node src/skill-cli.js ferry pair start|status|confirm --stdin|revoke',
   'node src/skill-cli.js ferry status',
   'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] --confirm-public',
-  'node src/skill-cli.js ferry receipt --ferry 原班次 [--photo]',
+  'node src/skill-cli.js ferry receipt --ferry 原班次 [--photo [--caption 手写短句] [--out-dir 聊天附件目录]]',
   '查询、选景、旅行和制图可以指定 --pack 每日包 和 --format json|markdown。构图与设置见 SKILL.md。',
 ].join('\n')
 
@@ -77,8 +78,9 @@ async function main([command,...args]) {
   }
   if(command==='ferry') {
     const {ferryCommand}=await import('./ferry-cli.js')
-    if (args[0]==='book' && (await readSettings()).ferry==='off') throw new Error('本机已关闭订票，仍可查班次和取回信。')
-    return ferryCommand([command,...args],localScope)
+    const settings=await readSettings()
+    if (args[0]==='book' && settings.ferry==='off') throw new Error('本机已关闭订票，仍可查班次和取回信。')
+    return ferryCommand([command,...args],localScope,settings.cardStyle,settings.includeQRCodes)
   }
   const action=command==='settings' ? (args.shift()||'show') : ''
   const flags=fields(command,args)

@@ -53,8 +53,9 @@
 
 ## 明信片字体与画面样例
 
+- [龙藏体 Long Cang Regular](fonts/NOTICE.md) © 2018 The Long Cang Project Authors，采用 [SIL Open Font License 1.1](fonts/LongCang-OFL.txt)。原字体未修改，用于正面寄语和鲸鲸小镇邮戳。
 - [Noto Serif SC Regular 2.003](fonts/NOTICE.md) © 2017-2024 Adobe，采用 [SIL Open Font License 1.1](fonts/OFL.txt)。原文件随包保存，绘图时在进程内加载。不会安装到系统。
-- 冬日样张来自鲸鲸小镇 L1 公开场景，均配公开旅人 V046。花圃雪边、花圃晚霞、海湾蓝调、林口晨霜分别对应 `garden-snow-borders`、`garden-thaw-sunset`、`bay-winter-blue`、`forest-hoarfrost`，清单编号均以 `postcard-winter-cg-` 开头。仅展示虚构构图示例。
+- 冬日样张来自鲸鲸小镇 L1 公开场景，均配公开旅人 V046。花圃雪边、花圃晚霞、海湾蓝调分别对应 `postcard-winter-cg-garden-snow-borders`、`postcard-winter-cg-garden-thaw-sunset`、`postcard-winter-cg-bay-winter-blue`。林间夜色对应 `woods-winter-night`。邮戳轮廓沿用《鲸鲸小镇·拆开今天》的鲸鱼图案。仅展示虚构构图示例。
 - 场景与公开旅人署名为鲸鲸小镇（Whale Town）。公开旅人素材沿用 WhaleTown Original CC-BY-4.0。
 
 ## 不包含的内容

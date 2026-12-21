@@ -1,11 +1,13 @@
+import {travelTile} from './traveller-light.js'
 import {createHash, randomUUID} from 'node:crypto'
 import {mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
-import QRCode from 'qrcode'
+import {xml,publicCodes,paperFor} from './postcard-public.js'
 import {Resvg} from '@resvg/resvg-js'
 import {PNG} from 'pngjs'
-import {postcardFonts, renderPostcardLayout} from './postcard-layouts.js'
+import {renderPostcardLayout} from './postcard-layouts.js'
+import {postcardFonts,pen as systemFont} from './postcard-ink.js'
 import {cacheRemoteAsset, checkedImageUrl} from './cg-library.js'
 import {canonicalLocation} from './scenic-context.js'
 import {sceneCatalogue,npcPortraits,postcardScale,selectPostcardScene} from './postcard-choices.js'
@@ -27,11 +29,6 @@ function customContact(uri, scale) {
   const drawn = Math.min(26*scale,24*scale*png.height/png.width)
   return 1-(1-bottomFraction(png))*drawn/(26*scale)
 }
-function xml(value, limit = 90) {
-  const text = String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
-  return [...text].slice(0, limit).join('').replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'}[char]))
-}
-
 function safeName(value) {
   return String(value || '旅人').replace(/[^A-Za-z0-9\u4e00-\u9fff_-]+/g, '-').slice(0, 32)
 }
@@ -62,22 +59,12 @@ function pixelCharacter(atlas, character, scale, scene) {
   const width = Math.round(tileWidth * scale)
   const height = Math.round(tileHeight * scale)
   const png = new PNG({width, height})
-  const light = {
-    night: [.65, .74, .94],
-    blue_hour: [.74, .82, .97],
-  }[scene.sourcePeriod] || (scene.sky === 'after_rain' && scene.sourcePeriod ? [.88, .94, .97] : null)
-  for (let row = 0; row < height; row++) {
-    const fromY = y + Math.floor(row * tileHeight / height)
-    for (let col = 0; col < width; col++) {
-      const fromX = x + Math.floor(col * tileWidth / width)
-      const offset = 4 * (fromY * source.width + fromX)
-      const pixel = 4 * (row * width + col)
-      source.data.copy(png.data, pixel, offset, offset + 4)
-      if (light && png.data[pixel + 3] > 0) {
-        for (let channel = 0; channel < 3; channel++) {
-          png.data[pixel + channel] = Math.round(png.data[pixel + channel] * light[channel])
-        }
-      }
+  const dressed = travelTile(source, character.tile, scene)
+  for(let row=0;row<height;row++){
+    const line=dressed[Math.floor(row*52/height)]
+    for(let col=0;col<width;col++){
+      const pixel=line[Math.floor(col*48/width)]
+      if(pixel)png.data.set(pixel,4*(row*width+col))
     }
   }
   return {width, height, ground:bottomFraction(png), url: `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`}
@@ -110,14 +97,6 @@ async function sceneDataUri(scene, signal, cacheDir) {
   if (bundled) return assetDataUri('scenes', {file: bundled.pngFile, sha256: bundled.pngSha256}, 'image/png')
   if (scene.file && scene.mime === 'image/png') return assetDataUri('scenes', {file: scene.file, sha256: scene.sha256}, 'image/png')
   throw new Error(`公开 CG ${scene.id} 没有可用的本地文件或 HTTPS 地址。`)
-}
-
-async function qrDataUri(url) {
-  const svg = await QRCode.toString(url, {
-    type: 'svg', margin: 0, errorCorrectionLevel: 'M',
-    color: {dark: '#283b42', light: '#fffaf0'},
-  })
-  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 }
 
 function validateTransparentPng(bytes) {
@@ -185,13 +164,6 @@ async function customCharacterDataUri(filename) {
   }
 }
 
-// An isolated Agent home need not share the desktop's installed fonts.
-// Resvg loads this font only for rendering. No system-wide installation.
-const systemFont = {
-  loadSystemFonts: true,
-  fontFiles: [path.join(root,'assets','fonts','NotoSerifSC-Regular.otf')],
-  defaultFontFamily: 'Noto Serif SC',
-}
 let systemGlyphsVerified = false
 
 // Missing Chinese fonts can yield a perfectly valid PNG full of identical boxes.
@@ -242,6 +214,7 @@ export async function createPostcard(pack, tour, {
   includeQRCodes = false,
   cardStyle = 'scenic',
   styleSource = 'fallback',
+  autoPaper = false,
   sceneFocus = 'xMidYMid',
   characterScale: requestedScale,
   characterFoot,
@@ -273,15 +246,15 @@ export async function createPostcard(pack, tour, {
   if (accentColor && !/^#[0-9a-fA-F]{6}$/.test(accentColor)) throw new Error('accentColor 必须是 #RRGGBB。')
   if (!['scenic', 'postmark', 'midnight'].includes(cardStyle)) throw new Error(`未知明信片版式：${cardStyle}。可选 scenic、postmark、midnight。`)
   const {stop, scene, selectionReason, requestedSceneId, notices: sceneNotices} = selectPostcardScene(pack, tour, {sceneId, location, npcId})
+  if(autoPaper && styleSource==='fallback')cardStyle=paperFor(scene)
   const sceneScale = postcardScale(scene)
   const characterScale = requestedScale ?? sceneScale
   if (!Number.isFinite(sceneScale) || sceneScale < 1 || sceneScale > 8) throw new Error('场景镇民比例必须为 1–8。')
-  const [background, atlas, portrait, toyQr, liveQr, customImage] = await Promise.all([
+  const [background, atlas, portrait, {toyQr,liveQr}, customImage] = await Promise.all([
     sceneDataUri(scene, signal, cacheDir),
     assetDataUri('characters', {file: 'open_visitors.png'}, 'image/png', atlasHash),
     npc ? assetDataUri('npc-portraits', npc, 'image/png') : '',
-    includeQRCodes ? qrDataUri(pack.town.toyUrl) : '',
-    includeQRCodes ? qrDataUri(pack.town.liveUrl) : '',
+    publicCodes(includeQRCodes),
     customCharacterData ? configuredCharacterDataUri(customCharacterData) : customCharacterPath ? customCharacterDataUri(customCharacterPath) : '',
   ])
   const place = xml(stop.location, 16)
@@ -341,7 +314,7 @@ export async function createPostcard(pack, tour, {
   try {
     const renderer = new Resvg(svg, {
       fitTo: {mode: 'width', value: 960},
-      font: systemFont,
+      font: {loadSystemFonts:false},
     })
     const rendered = renderer.render().asPng()
     signal?.throwIfAborted()

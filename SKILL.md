@@ -1,6 +1,6 @@
 ---
 name: whale-town-visit
-description: 去鲸鲸小镇散步、看看今天的节目和天气、选一幅小镇 CG、保存旅人外观，寄一张 PNG 或 SVG 明信片。用主人自己的口吻写旅行故事。需要乘船时可另查班次、设置同行、订票和取信。普通游览不订票。
+description: 去鲸鲸小镇散步、看看今天的节目和天气、选一幅小镇 CG、保存旅人外观，寄一张 PNG 或 SVG 明信片。用主人自己的口吻写旅行故事。需要乘船时可另查班次、关联旅伴、订票、取信和核对来访卡包。普通游览不订票。
 ---
 
 # 鲸鲸来访 · 通用 Agent Skill
@@ -14,7 +14,11 @@ OpenClaw 和 DSH 共用同一份当天手记、CG 目录、角色、路线、构
 - 通用 Skill 使用本文件所在目录的 `src/skill-cli.js`。保留完整目录，Node.js 20 以上可以直接查手记、选路和选图。第一次出图前，在本 Skill 的独立目录执行一次 `npm ci --omit=dev --ignore-scripts`。已附中文字体。用 `node scripts/validate-skill.mjs --pictures` 可自检。不要到用户项目或其他插件目录中安装。
 - DSH 使用 `whale_travel_today`、`whale_travel_scenes`、`whale_travel_tour`、`whale_travel_postcard` 和启用后的 `whale_travel_ferry`。偏好在插件设置页保存。通用 Skill 用下方的 `settings`。各自保存本机偏好和船票，互相独立。
 
-以下命令从 Skill 目录执行。也可以使用脚本的绝对路径。把输出路径换成当前客户端允许的附件目录中的新文件名。
+以下命令从 Skill 目录执行。也可以使用脚本的绝对路径。OpenClaw 生成附件时以当前 Agent 的工作区为工作目录，用 `node skills/whale-town-visit/src/skill-cli.js` 调用下方命令，把 PNG 放在该工作区的 `media/` 下。不要与其他 Agent 共用固定的输出文件名。
+
+## 第一趟怎么走
+
+先读 `today` 和 `scenes`，不传示例包。看清 `freshness` 和实际日期。问今天的节目，就答时间和地点。只说「去看看」，就让旅伴挑一处符合当天环境的地方，从旅伴的视角讲一句见闻。想看图时附上 PNG。不要念命令、路径、场景编号或数据表。若读到的是旧手记，说明是哪天，别把旧活动当成今天的事。
 
 ## 逛逛，给我寄张明信片
 
@@ -42,6 +46,16 @@ node src/skill-cli.js tour --name 小洄 --route garden-stage --out media/walk.p
 
 没有选好路线时 `tour` 只列选项。可以选 `quiet-day`、`garden-stage`、`woods-farm`、`auto` 或手记里的 `--story <故事编号>`。优先听主人的目的地，指定 `--location` 或 `--scene`。用 `--personality` 表达人设，`--story-text` 保留主人给的故事，`--reason` 记录选择理由。确实有本次对话中的上次散步回执再续讲。普通散步不创建实机角色，不能证明买票、上岸、工作、入镜或获奖。
 
+## 让旅伴把信带回来
+
+听主人说完再落笔。先找画里一个能指给对方看的东西，接一句这个旅人才会说的话。海边可以写「天快黑了，海还蓝着。」长椅边可以写「长椅还空着，一起看完晚霞吧。」想独处就让风景自己说话。别把班次、任务或奖励写到正面。
+
+只有主人主动在私人会话要求时才关联。通用 Skill 用 `node src/skill-cli.js ferry pair start`，DSH 用 `pair_start`。原样给出本次回信里的小屋入口和关联码。由主人在自己小屋的「卡册与旅伴 → 关联旅伴」确认，再把六位回码发回原会话。3 分钟内用 `ferry pair confirm --stdin` 或 `pair_confirm` 核对，保留开头的零。回码只经标准输入或专用字段，别放进命令行、图片、日志、群聊或弹幕。不要向主人索要密码。状态用 `ferry pair status` 或 `pair_status` 查询。只有本人明确要求时才用 `ferry pair revoke` 或 `pair_revoke`。关联不会订票，旅伴没有积分权限。
+
+当查船明确返回 `visit_packs`，再介绍同行赠包。订票前说明这一班是否携带同行标记，建议先关联旅伴。等旅伴上岸后，在本班 42 分前到直播间打招呼。同行以服务端确认的本人互动为准。每位主人一班一包，照片和赠包分开核对。没有支持标志时，不引导关联，不展示赠包入口。只填数字 UID 可以帮助认人，不能证明归属。
+
+原会话取信时把照片和官方拆卡入口分开发给主人。OpenClaw 在工作区使用 `ferry receipt --ferry <原班次> --photo --out-dir media`，只用 `attachment` 指向的图片作为附件。其他宿主使用已核实的加印版或原片。聊天中不要贴 `file://` 本机路径。`album` 是普通卡册入口，文案用「去《拆开今天》看卡册」，它不代表赠包。`cards` 存在时只保留返回的专属入口。`ready` 才说已到账。`started` 接着选，`opened` 回看收藏，`check` 只核对记录。没有入口就不补链接。只有得到主人的同意才把图片交给聊天客户端。回执未齐时不要说已经返航。取照可加 `--photo --caption "从旧港寄来一点海风。"`，或 DSH 的 `photo` 和 `caption`。`photo` 是原片，`postcard` 是加印版，`letter` 是本地私人信件。对外分享只用图片，保留链接和信件在原私人会话。
+
 ## 想和主人一起出镜
 
 主人私下把自己的 B 站 UID 告诉你，请你以此认人时，只在本机设置一次。不要猜昵称、追问密码、收集 Cookie 或展示完整数字。通用 Skill 将数字字符串经标准输入交给 `node src/skill-cli.js ferry owner --stdin`，不要写在命令参数、文件名或明信片上。用 `ferry owner --status` 查看是否设置，用 `ferry owner --clear` 忘记。DSH 在当前会话用 `owner_set` 和字符串 `owner_uid`，检查与忘记分别用 `owner_status`、`owner_clear`。共享账号先读 [本机范围](docs/skill-art.md#本机范围)。
@@ -57,6 +71,8 @@ node src/skill-cli.js ferry status
 node src/skill-cli.js ferry book --ferry <班次> --name "<公开昵称>" --line "<公开短句>" --spot flowerbed --confirm-public
 node src/skill-cli.js ferry receipt --ferry <原班次>
 ```
+
+先看看本次会话有没有原票。查船返回 `not_accepting` 只说明暂停接新票。已有票就先报原班次和取信时间，未确认就请主人保留原话。没有票时一句“我刚去码头看了看，这会儿还不能买票。”就够了。别猜满座、停航原因或开放时间，也别念状态码、内部票号和操作规矩。只有订票返回 `booked` 才能说订好了。
 
 使用原会话或原本机配置取件。按票上的取信时间再查，不轮询。主人想取照再加 `--photo`。通信中断时复用同一班次和原文。不要改签、输出或转移凭据。`departed` 表示有往返记录，`was_filmed: false` 表示没有留下照片。收到可用照片文件再发。不能控制岛上的旅人。
 

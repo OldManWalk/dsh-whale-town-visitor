@@ -1,11 +1,11 @@
-// The reverse of the postcard lives in the local travel journal.
-// Keep the picture at its game aspect ratio and its note on one line.
-export const postcardFonts = '"Noto Serif SC","STKaiti","KaiTi","Songti SC","Noto Serif CJK SC","SimSun","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei","PingFang SC",serif'
+import {shadow} from './traveller-light.js'
+import {seal,inscription} from './postcard-ink.js'
+export {postcardFonts} from './postcard-ink.js'
 
 const paper = {
-  scenic:   {stock:'#fffbf0', ink:'#3f463b', mark:'#947a4b'},
-  postmark: {stock:'#fff2dd', ink:'#563e33', mark:'#b04f3c'},
-  midnight: {stock:'#16243a', ink:'#fff1cd', mark:'#edc880'},
+  scenic:   {stock:'#fff8e9', ink:'#273e44', mark:'#246263', spot:'#e79648'},
+  postmark: {stock:'#fff3db', ink:'#4e3c38', mark:'#b44632', spot:'#df9b39'},
+  midnight: {stock:'#192a43', ink:'#fff0cd', mark:'#fed590', spot:'#8bcfc6'},
 }
 
 const picture = {x:16, y:16, width:928, height:522}
@@ -35,8 +35,7 @@ function characters(data) {
     // Derive the contact point from the sprite silhouette. Transparent rows
     // at the bottom of a tile must not create a gap above its shadow.
     const bottom = Math.round(height*(ground ?? 1))
-    actors.push({at:y, body:`<ellipse cx="${x}" cy="${y}" rx="${6.6*scale}" ry="${1.06*scale}" fill="#292634" opacity=".22"/>
-      <ellipse cx="${x}" cy="${y-1}" rx="${4.6*scale}" ry="${.48*scale}" fill="#302e2f" opacity=".18"/>
+    actors.push({at:y, body:`${shadow(scene,x,y,scale,Boolean(customImage))}
       <image href="${url}" x="${x-Math.round(width/2)}" y="${y-bottom}" width="${width}" height="${height}" preserveAspectRatio="xMidYMax meet" style="image-rendering:pixelated;image-rendering:optimizeSpeed"/>`})
   }
   return actors.sort((a,b)=>a.at-b.at).map(a=>a.body).join('\n')
@@ -44,46 +43,79 @@ function characters(data) {
 
 function codes(data) {
   if (!data.includeQRCodes) return ''
-  return [[data.toyQr,778,'镇民小屋二维码'],[data.liveQr,866,'B站直播间二维码']]
-    .map(([src,x,title])=>`<g role="img" aria-label="${title}"><title>${title}</title>
-      <rect x="${x-5}" y="547" width="82" height="82" fill="#fff" rx="2"/>
-      <image href="${src}" x="${x}" y="552" width="72" height="72" style="image-rendering:optimizeSpeed"/></g>`).join('')
+  return [[data.toyQr,771,82,'镇民小屋二维码'],[data.liveQr,863,74,'B站直播间二维码']]
+    .map(([src,x,size,title])=>`<g role="img" aria-label="${title}"><title>${title}</title>
+      <rect x="${x-(82-size)/2}" y="547" width="82" height="82" fill="#fff" rx="2"/>
+      <image href="${src}" x="${x}" y="${588-size/2}" width="${size}" height="${size}" style="image-rendering:optimizeSpeed"/></g>`).join('')
 }
 
-function detail(style, color) {
-  if (style==='scenic') return ''
-  if (style==='postmark') {
-    // A small shell cancellation in the margin, with no printed address.
-    return `<g transform="translate(890 589) rotate(-11)" fill="none" stroke="${color}" stroke-width="2" opacity=".72">
-     <circle r="30"/><circle r="26" stroke-width="1"/>
-     <path stroke-linejoin="round" d="M-4 10Q-23 0-14-7Q-12-13-7-12Q0-18 7-12Q13-13 15-7Q22 1 4 10L5 14H-5Z M-2 9L-12-6M0 9V-12M2 9L12-6"/>
-     <path d="M-68-9q12-6 24 0t21 1m-45 7q12-6 24 0t21 1m-45 7q12-6 24 0t21 1"/>
-    </g>`
+// A torn paper lip below the horizon. Don't shrink the view or change foot
+// coordinates to make space for copy. Local photos keep their entire frame.
+function paperEdge(stock,photo,style){
+  if(photo)return ''
+  if(style==='midnight') {
+    // The sky spills into the margin. Do this behind the actors, never over a face.
+    return `<defs><linearGradient id="blue-hour" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="${stock}" stop-opacity="0"/><stop offset=".53" stop-color="${stock}" stop-opacity=".3"/><stop offset="1" stop-color="${stock}"/>
+      </linearGradient></defs><rect x="16" width="928" y="438" height="100" fill="url(#blue-hour)"/>`
   }
-  return `<g fill="${color}"><path d="M55 578q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11M905 578q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11"/><circle cx="68" cy="581" r="1.8"/><circle cx="892" cy="597" r="1.8"/></g>`
+  let d='M16 535'
+  for(let i=1;i<=232;i++) {
+    const x=i*4+16
+    const y=Math.floor(534+Math.sin(i*.145)*1.7+Math.sin(i*.71)*1.2+Math.sin(i*17.3)*.85)
+    d+='L'+x+' '+y
+  }
+  return `<g fill="${stock}"><path d="${d}V540H16Z" opacity=".6" transform="translate(0 -3)"/><path d="${d}V541H16Z"/></g>`
+}
+
+function airmail(ink){
+  // Printed airmail binding. The two inks echo the house colours.
+  return `<defs><pattern id="ribbon" patternUnits="userSpaceOnUse" width="56" height="12">
+    <path d="M1 12L10 0H27L18 12Z" fill="${ink}"/><path d="M29 12L38 0H55L46 12Z" fill="#316671"/>
+  </pattern></defs><path d="M16 8H944" stroke="url(#ribbon)" stroke-width="5" opacity=".76"/>`
+}
+
+function stars(ink,left){
+  return `<g fill="${ink}" opacity=".91" transform="translate(${left?762:40} 504)">
+    <path d="M12 -9Q13 0 19 1Q13 2 12 11Q11 2 5 1Q11 0 12 -9M68 20Q69 25 73 26Q69 27 68 32Q67 27 63 26Q67 25 68 20"/>
+    <circle cx="28" cy="16" r="1.5"/><circle cx="112" cy="8" r="2"/><circle cx="96" cy="14" r="1"/>
+    <circle cx="144" cy="31" r="1.8"/><circle cx="31" cy="36" r="1"/>
+  </g>`
 }
 
 export function renderPostcardLayout(style, data) {
   if (!Object.hasOwn(paper,style)) throw new Error('未知明信片版式。')
-  const {stock,ink,mark} = paper[style]
+  const {stock,ink,mark,spot} = paper[style]
   const {x,y,width,height} = picture
-  const margin = data.includeQRCodes ? 752 : (style==='postmark' ? 812 : 896)
-  const center = data.includeQRCodes || style==='postmark' ? (margin+24)/2 : 480
-  const maxWidth = margin-(style==='midnight' && !data.includeQRCodes ? 100 : 44)
-  const length = [...data.line.replace(/&(amp|lt|gt|quot|apos);/g,'x')].length
-  const size = Math.min(34, Math.floor(maxWidth/Math.max(length,1))-1)
-  const accent = data.accentColor || mark
-  const note = `${data.place}${data.npcName ? '，与'+data.npcName+'相遇' : ''}`
+  const qr=!!data.includeQRCodes
+  const note=`${data.place}${data.npcName ? '，与'+data.npcName+'相遇' : ''}`
+  const photo=!!data.photo
+  const accents=data.accentColor||spot
+  const foot=data.characterFoot||data.scene?.ownerFoot
+  const guest=data.portrait && (data.npcFoot||data.scene?.npcFoot||data.scene?.petFoot||[foot[0]+(foot[0]>.5?-.22:.22),foot[1]])
+  const subjects=photo?[]:[[foot,12*data.characterScale],[guest,75*data.npcScale]]
+  const clear=atX=>subjects.every(([p,r])=>!p||at(p)[1]<470||Math.abs(at(p)[0]-atX)>r+76)
+  // The real camera reserves the final 77 source rows for its time signature.
+  const rightX=qr?682:855
+  const left=photo || (qr?clear(92):!clear(rightX))
+  const badgeX=left?92:rightX
+  const compact=!clear(badgeX)
+  const badge=seal({x:badgeX,y:compact?586:552,angle:left?-9:-13,scale:compact?.60:qr?.92:1,
+    paper:stock,ink:mark,spot:accents,waves:!left&&!qr&&!compact})
+  const line=inscription(data.line,{left:left?182:42,right:qr?(left?753:600):left?915:678,ink,spot:accents})
   return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-labelledby="place">
-  <title id="place">${note}</title>
+  <title id="place">鲸鲸小镇 · ${note}</title>
   <defs><clipPath id="scene-clip"><rect x="${x}" y="${y}" width="${width}" height="${height}"/></clipPath></defs>
   <rect width="960" height="640" fill="${stock}"/>
   <g clip-path="url(#scene-clip)">
     <image href="${data.background}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="${data.sceneFocus} slice" style="image-rendering:pixelated;image-rendering:optimizeSpeed"/>
-    ${characters(data)}
+    ${paperEdge(stock,photo,style)}
+    ${photo?'':characters(data)}
   </g>
-  ${data.accentColor ? `<path stroke="${accent}" stroke-width="3" d="M16 540H944"/>` : ''}
-  ${data.includeQRCodes ? codes(data) : detail(style,accent)}
-  <text x="${center}" y="${Math.round(587+size*.33)}" text-anchor="middle" fill="${ink}" style='font-family:${postcardFonts};font-size:${size}px;letter-spacing:1px'>${data.line}</text>
+  ${style==='postmark'?airmail(mark):''}
+  ${style==='midnight'&&!photo?stars(mark,left):''}
+  ${badge}
+  ${line}
+  ${codes(data)}
 </svg>`
 }

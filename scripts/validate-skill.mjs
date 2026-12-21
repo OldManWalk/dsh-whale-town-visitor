@@ -48,7 +48,7 @@ try {
   const install = path.join(temp, 'whale-town-visit')
   await mkdir(path.join(install, 'src'), {recursive: true})
   await mkdir(path.join(install, 'examples'), {recursive: true})
-  for (const file of ['skill-cli.js', 'day-pack.js', 'tour.js', 'public-sources.js', 'diary.js', 'cg-library.js', 'scenic-context.js', 'publication.js','ferry.js','ferry-cli.js','voyage-owner.js','visit-content.js','visit-plan.js','postcard-choices.js','identity.js','skill-settings.js','ambient.js','welcome.js']) {
+  for (const file of ['skill-cli.js', 'day-pack.js', 'tour.js', 'public-sources.js', 'diary.js', 'cg-library.js', 'scenic-context.js', 'publication.js','ferry.js','ferry-cli.js','voyage-owner.js','visit-gifts.js','visit-content.js','visit-plan.js','postcard-choices.js','identity.js','skill-settings.js','ambient.js','welcome.js']) {
     await cp(path.join(root, 'src', file), path.join(install, 'src', file))
   }
   await cp(path.join(root,'content'),path.join(install,'content'),{recursive:true})

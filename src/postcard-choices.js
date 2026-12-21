@@ -36,6 +36,17 @@ function byCurrentWeight(a, b) {
   return sceneWeight(b) - sceneWeight(a)
 }
 
+// The first 18 paintings predate requiredFacts. Their remote PNG descriptors
+// omitted the original art fact, even when the bytes were unchanged. Bind this
+// information to the image, never just its reusable scene ID.
+const legacyArt = new Map(sceneCatalogue.filter(row=>row.fact)
+  .flatMap(row=>[row.pngSha256,row.webSha256].map(hash=>[hash,row])))
+function bindArtwork(scene) {
+  const known=legacyArt.get(scene.sha256)
+  if(!known)return {...scene,fact:scene.fact||''}
+  return {...scene,location:sceneLocations[known.site],period:known.period,
+    neutral:false,season:known.season,sky:known.sky,fact:known.fact}
+}
 function scenesFor(pack) {
   const scenes = new Map(sceneCatalogue.map(scene => [scene.id, {
     ...scene,
@@ -53,7 +64,7 @@ function scenesFor(pack) {
     if (preview) {
       scenes.set(scene.id,{...original,alt:scene.alt,storyIds:scene.storyIds||[],weight:scene.weight})
     } else {
-      scenes.set(scene.id,{...scene,fact:scene.fact||''})
+      scenes.set(scene.id,bindArtwork(scene))
     }
   }
   return [...scenes.values()]
@@ -61,7 +72,7 @@ function scenesFor(pack) {
 
 function generalScene(catalogue, environment) {
   const eligible = catalogue.filter(scene => sceneMatches(scene, canonicalLocation(scene.location), environment))
-  return eligible.filter(item => !item.neutral && !item.fact).sort(byCurrentWeight)[0]
+  return eligible.filter(item => !item.neutral).sort(byCurrentWeight)[0]
     || eligible.filter(item => item.neutral).sort(byCurrentWeight)[0]
 }
 
@@ -80,8 +91,7 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
   const place = canonicalLocation(requestedPlace)
   const candidates = catalogue.filter(scene => canonicalLocation(scene.location) === place)
   const contextual = candidates.filter(scene => sceneMatches(scene, place, environment))
-  const neutral = candidates.filter(item => item.neutral && !item.fact).sort(byCurrentWeight)[0]
-    || candidates.filter(item => item.neutral).sort(byCurrentWeight)[0]
+  const neutral = contextual.filter(item => item.neutral && !item.fact).sort(byCurrentWeight)[0]
   const notices = []
   let scene
   let selectionReason
@@ -91,13 +101,13 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
     selectionReason = 'explicit'
   } else if (!sceneId && publicStory) {
     const related = contextual.filter(item => publicStory.sceneIds.includes(item.id)).sort(byCurrentWeight)
-    scene = related.find(item => !item.neutral && !item.fact) || related[0]
+    scene = related.find(item => !item.neutral) || related[0]
     selectionReason = scene ? 'story' : undefined
     if (publicStory.sceneIds.length && !scene) notices.push('故事关联 CG 与本次地点、季节、昼夜或天气不符，未强行使用。')
   }
 
   if (!scene && !sceneId && !(publicStory && publicStory.sceneIds.length)) {
-    scene = contextual.filter(item => !item.fact && !item.neutral).sort(byCurrentWeight)[0]
+    scene = contextual.filter(item => !item.neutral).sort(byCurrentWeight)[0]
     selectionReason = scene ? 'contextual' : selectionReason
   }
   if (!scene && neutral) {
@@ -106,7 +116,7 @@ export function selectPostcardScene(pack, tour, {sceneId, location, npcId = 'non
     selectionReason = 'neutral-fallback'
   }
   if (!scene && sceneId) {
-    scene = contextual.find(item => !item.neutral && !item.fact)
+    scene = contextual.find(item => !item.neutral)
     selectionReason = scene ? 'contextual-fallback' : selectionReason
   }
   if (!scene && townWideStory && !location && !sceneId && npcId === 'none') {

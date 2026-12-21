@@ -77,6 +77,12 @@ export function matchesSceneConditions(scene, environment) {
 }
 
 export function matchesSceneEnvironment(scene, environment = {}) {
+  // A sunny day alone cannot prove a plant has reached a particular stage.
+  // Explicit choices, story recommendations and the available list share this rule.
+  if (scene.fact) {
+    const required=scene.fact==='tomato_ripening'?'front:tomato:ripening':scene.fact
+    if(!scene.requiredFacts?.includes(required))return false
+  }
   if (scene.season && scene.season !== 'any' && scene.season !== environment.season) return false
   const morningDaylight = scene.sourcePeriod === 'day_am' && scene.period === 'morning' && environment.phase === 'day'
   if (scene.period && scene.period !== 'any' && !morningDaylight && !phaseMap[environment.phase]?.includes(scene.period)) return false

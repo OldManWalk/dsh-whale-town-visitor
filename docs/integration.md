@@ -88,3 +88,9 @@ WHALE_TRAVEL_PUBLIC_TEST=1 node scripts/test-default-source.mjs
 ```
 
 参考[场景清单](../content/share-scenes.json)、[画面来源](../content/share-scenes-lineage.json)、[原画与人物授权](../assets/PROVENANCE.md)及[字体授权](../assets/fonts/NOTICE.md)。
+
+## 0.8.0 的返程信
+
+- 通用入口 `ferry receipt --ferry <原班次> --photo --out-dir media` 只把核对过的图片输出到宿主目录。`attachment` 是可以交付的图片，`letter` 和原船票留在原会话。实拍获取失败时仍可核对独立的卡册回执。不会用本地旅行画冒充实拍。
+- 有效的 `departed` 回信在没有奖励信息时给出 `album` 公共入口。没有实际返航确认时不补普通入口。`cards` 只接受已核对的专属航程引用与状态，本机拼接固定官方页面。`ready` 可拆、`started` 续选、`opened` 回看、`check` 待核对。公开图里没有私人链接。
+- 仅在码头明确支持时使用关联流程。`ferry pair start`、`status`、`confirm --stdin`、`revoke` 分别对应 DSH 的 `pair_start`、`pair_status`、`pair_confirm` 和 `pair_revoke`。验证码仅供本人在可信的私人会话使用。小屋授权后才可核对同一位主人的同行。旅伴没有读写积分的接口。

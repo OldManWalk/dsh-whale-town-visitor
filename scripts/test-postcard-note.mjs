@@ -147,13 +147,23 @@ test('three paper finishes keep one caption and no footer in every rendered imag
     assert.doesNotMatch(result.caption,forbidden)
     const image=PNG.sync.read(await readFile(result.pngPath))
     assert.deepEqual([image.width,image.height],[960,640])
+    assert.match(svg,/aria-label="鲸鲸小镇"/u)
+    assert.match(svg,/stroke-width="1\.55"/)
+    assert.ok(svg.includes('<path transform="translate('))
     const paper=image.data.readUInt32BE(4*(image.width*639+5))
     const content=[]
-    for(let y=550;y<632;y++)for(let x=0;x<755;x++){
+    // Check the writing lane separately. The new stamp intentionally overlaps
+    // the photograph on the left when two public QR codes reserve the right.
+    for(let y=550;y<632;y++)for(let x=includeQRCodes?168:0;x<(includeQRCodes?763:700);x++){
       if(image.data.readUInt32BE(4*(image.width*y+x))!==paper) content.push([x,y])
     }
     if(chineseGlyphsVisible()) assert.ok(content.length>360)
-    assert.ok(content.every(([x,y])=>x>=14 && y>=558 && y<=624))
+    assert.ok(content.every(([x,y])=>x>=(includeQRCodes?179:30) && y>=558 && y<=624 && x<(includeQRCodes?758:690)))
+    const sealX=includeQRCodes?92:855
+    let print=0
+    for(let y=552;y<626;y++)for(let x=sealX-65;x<sealX+65;x++)
+      print+=image.data.readUInt32BE(4*(image.width*y+x))!==paper
+    assert.ok(print>1000)
   }
 })
 

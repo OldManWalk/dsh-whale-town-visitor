@@ -215,7 +215,8 @@ try {
   assert.equal(midnight.cardStyle, 'midnight')
   await Promise.all([assertPng(postmark.pngPath), assertPng(midnight.pngPath)])
   const postmarkSvg = await readFile(postmark.svgPath, 'utf8')
-  assert.match(postmarkSvg, /<circle r="30"/)
+  assert.match(postmarkSvg, /aria-label="鲸鲸小镇"/u)
+  assert.match(postmarkSvg, /<pattern id="ribbon"/)
   assert.equal(postmarkSvg.match(/<text\b/g).length,1)
   assert.ok(!postmarkSvg.includes(longLine))
   assert.ok(postmark.caption.length>0 && [...postmark.caption].length<=24)
@@ -285,7 +286,15 @@ try {
   const legacyV1 = structuredClone(example)
   legacyV1.schemaVersion = 'town-day-pack.v1'
   assert.throws(() => validateDayPack(legacyV1), /只支持 town-day-pack.v2/)
-  assert.deepEqual((await readdir(path.join(root, 'docs'))).sort(), ['latest.json', 'today.json'])
+  const docsRoot=path.join(root,'docs')
+  const files=await readdir(docsRoot,{withFileTypes:true})
+  const guides=new Set(['installation.md','integration.md','skill-art.md','visit.md'])
+  assert.ok(files.every(file=>file.isFile()))
+  assert.deepEqual(files.map(file=>file.name).sort(),[...guides,'latest.json','today.json'].sort())
+  const pointer=JSON.parse(await readFile(path.join(docsRoot,'latest.json'),'utf8'))
+  assert.equal(pointer.path,'today.json')
+  assert.equal(pointer.sha256,shaOf(await readFile(path.join(docsRoot,'today.json'))))
+
   checks.push('秘密字段、未知 NPC 与单日公开文件边界')
 
   const v2Source = path.join(root, 'fixtures', 'town-day-pack-v2.json')

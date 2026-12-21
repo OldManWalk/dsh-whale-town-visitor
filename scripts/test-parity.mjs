@@ -6,7 +6,7 @@ import {mkdir,mkdtemp,readFile,rm,writeFile,readdir} from 'node:fs/promises'
 import {promisify} from 'node:util'
 import path from 'node:path'
 import os from 'node:os'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 import {PNG} from 'pngjs'
 import {apply} from '../src/index.js'
 import {harbour,publicCopy} from '../src/ferry.js'
@@ -41,6 +41,40 @@ async function fixture(t) {
   }
   return {dir,api,cli,config}
 }
+
+test('the CLI distinguishes a closed pier, a rejected booking and a lost connection',async t=>{
+  const {dir}=await fixture(t)
+  const response={accepting:false,timetable:'bj-05-22-hourly-45',timezone:'Asia/Shanghai',
+    date:'20261217',town_time:'04:59',next_ferry:{ferry_id:trip,depart_ts:tick,
+      planned_sail_ts:tick+2700,countdown_sec:60,depart_at:'05:00',capacity:6,seats_left:0}}
+  const mock=path.join(dir,'closed.mjs')
+  await writeFile(mock,`
+    Date.now=()=>${(tick-60)*1000}
+    globalThis.fetch=async (url,options)=>{
+      if (!url.endsWith('/api/ferry/status') || options.method!=='GET') process.exit(71)
+      if (process.env.TEST_OFFLINE==='yes') throw new Error('offline')
+      return Response.json(${JSON.stringify(response)})
+    }
+  `)
+  async function check(args,offline,code,status) {
+    let r
+    try {
+      r=await exec(process.execPath,['--import',pathToFileURL(mock).href,src,'ferry',...args],{
+        cwd:dir,encoding:'utf8',env:{...process.env,HOME:dir,USERPROFILE:dir,
+          WHALE_TOWN_PACK_URL:'',TEST_OFFLINE:offline?'yes':'no'}})
+    } catch (e) {r=e}
+    assert.equal(r.code??0,code)
+    const output=JSON.parse(r.stdout)
+    assert.equal(output.status,status)
+    assert.equal(output.seats_left,undefined)
+    assert.equal(output.ticket_id,undefined)
+    assert.equal(output.together,undefined)
+  }
+  await check(['status'],false,0,'not_accepting')
+  await check(['book','--ferry',trip,'--name',book.name,'--line',book.line,
+    '--spot',book.spot,'--mood',book.mood,'--confirm-public'],false,2,'not_accepting')
+  await check(['status'],true,2,'unavailable')
+})
 
 test('same scenes, stories, filters, characters, NPC and option-only tour on both entries',async t=>{
   const {api,cli}=await fixture(t)

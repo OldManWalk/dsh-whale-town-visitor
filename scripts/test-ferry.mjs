@@ -55,6 +55,24 @@ async function fixture(t){
  return {state,profile,requests,visit}
 }
 
+test('the response keeps the booking reference private before and after a restart',async t=>{
+ const {state,requests,visit}=await fixture(t)
+ for(const attempt of [visit(),visit()]) {
+   const result=await attempt(book)
+   assert.equal(result.status,'booked')
+   assert.equal(result.ferry_id,id)
+   assert.equal(result.receipt_after,at+2700)
+   assert(!Object.hasOwn(result,'ticket_id'))
+   assert(!JSON.stringify(result).includes(ticket))
+   assert(!JSON.stringify(result).includes(state.key.split(' ')[1]))
+ }
+ assert.equal(requests.filter(v=>v==='board').length,1)
+ state.time=at+2700
+ const reply=await visit()({...get,photo:false})
+ assert.equal(reply.status,'departed')
+ assert(!JSON.stringify(reply).includes(ticket))
+})
+
 test('first departure starts at five; private fields, in-visit instructions and unstable schedule refused',async t=>{
  const {state,requests,visit}=await fixture(t)
  const run=visit()

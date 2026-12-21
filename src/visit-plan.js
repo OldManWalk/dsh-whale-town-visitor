@@ -53,6 +53,7 @@ export function cardOptions(args,baseConfig) {
   return {
     includeQRCodes: args.includeQRCodes ?? baseConfig.includeQRCodes ?? false,
     cardStyle,
+    autoPaper:!args.cardStyle && !preferredStyle,
     styleSource: args.cardStyle ? 'agent' : preferredStyle ? 'preference' : 'fallback',
     sceneFocus: args.sceneFocus,
     characterScale: args.characterScale,
