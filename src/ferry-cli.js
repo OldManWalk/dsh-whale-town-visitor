@@ -16,13 +16,13 @@ export function parseCrossing(args) {
     const modes={'--stdin':'owner_set','--status':'owner_status','--clear':'owner_clear'}
     return args.length===3 && Object.hasOwn(modes,args[2])?{values:{action:modes[args[2]]},approved:false}:null
   }
-  const options={status:[],book:['--ferry','--name','--line','--spot','--mood','--confirm-public'],receipt:['--ferry','--photo','--caption','--out-dir']}
+  const options={status:[],book:['--ferry','--name','--line','--spot','--mood','--solo','--confirm-public'],receipt:['--ferry','--photo','--caption','--out-dir','--met-in-live']}
   if (!Object.hasOwn(options,action)) return null
   const fields=new Map()
   for(let i=2;i<args.length;i++) {
     const key=args[i]
     if (!options[action].includes(key)||fields.has(key)) return null
-    if (key==='--photo'||key==='--confirm-public') fields.set(key,true)
+    if (['--photo','--confirm-public','--solo','--met-in-live'].includes(key)) fields.set(key,true)
     else {
       const value=args[++i]
       if (!value || value.startsWith('--')) return null
@@ -34,7 +34,7 @@ export function parseCrossing(args) {
   fields.delete('--out-dir')
   const values={action}
   for (const [key,val] of fields) {
-    if (key!=='--confirm-public') values[key==='--ferry'?'ferry_id':key.slice(2)]=val
+    if (key!=='--confirm-public') values[key==='--ferry'?'ferry_id':key.slice(2).replaceAll('-','_')]=val
   }
   return {values,approved:fields.get('--confirm-public')===true,...(out?{out}:{})}
 }
@@ -66,7 +66,7 @@ export async function ferryCommand(args,scope='local-cli',cardStyle,includeQRCod
     process.stdin.setEncoding('utf8')
     for await (const block of process.stdin) {
       value+=block
-      if (value.length>24) {value='';break}
+      if (value.length>34) {value='';break}
     }
     command.values[command.values.action==='owner_set'?'owner_uid':'answer']=value.replace(/\r?\n$/,'')
   }

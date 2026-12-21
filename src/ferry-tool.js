@@ -5,13 +5,15 @@ export function addFerryTool(ctx, config) {
   if (!ctx.get?.('profileContext')?.dir) return
   ctx.tools.register({
     name: 'whale_travel_ferry',
-    description: '主人问船期可以查船。明确想搭船再询问公开出镜许可，确认后才订。取信用原班次。暂停接新票时先说原票情况，不猜原因或复航时间，不念内部编号。普通一日游和自动邀请永远不要订票。只有主人主动私下提供自己的 B 站 UID 并要求记住时才用 owner_set。owner_status 只检查是否设置，owner_clear 让本机忘记。不要复述数字或把它放进出镜内容。不能操作在岛旅人。没有回执时不要声称已到访。只有 cards.state 为 ready 才能说赠包已到账。album 是面向所有人的普通卡册链接，不代表有赠包。主人私下要求关联小屋时才用 pair_start。原样给出返回的 markdown 小屋入口，主人在原私聊发回六位旅伴绑定码后才用 pair_confirm。只有返回 code 才需手填关联码。查关联用 pair_status，只有主人明确要求解除时用 pair_revoke。取信原样保留 markdown 里的明信片和去卡册链接，仅在原私人会话展示。绝不拼写链接、转发回码或将取件号印在照片上。',
+    description: '主人问船期先查 status，只有明确想搭船且同意本班公开展示才订。暂停时先看原票。普通散步和自动邀请永不订票。只问时间只答船期。私聊里想一起玩或准备订票时，有 guide 就给一次 guide.markdown，能直接跳过。只问时间、已选独行或在群聊时不索要 UID。要找 UID 也可用 owner_status。主人明确要求记住自己的 B 站数字 UID 才用 owner_set，忘记用 owner_clear。别复述数字、写进气泡、代开个人空间或索要登录信息。主人说自己去或跳过同行用 solo，不改偏好。发「躲猫猫」或点击点赞都能参与，点赞须能认出本人，别保证同框。不能遥控旅人。用原班次取信。只有主人在原私聊已明确说这班上岸后见过旅伴或一起玩过，取信才带 met_in_live。别追问、猜测或据此判奖。没有回执别说已到访。仅在原私聊保留回信 markdown，cabin 是可选小屋邀请，不要求绑定。album 是普通卡册，只有 cards.state 为 ready 才说赠包到账。仅当主人主动要求正式关联才用 pair_start，保留返回的 markdown。只收原私聊的六位旅伴绑定码给 pair_confirm，只有返回 code 才需手填关联码。pair_status 查询，明确要求解除才用 pair_revoke。',
     parameters: {
       type: 'object', additionalProperties: false, required: ['action'],
       properties: {
         action: {type:'string', enum:['owner_set','owner_status','owner_clear','pair_start','pair_status','pair_confirm','pair_revoke','status','book','receipt']},
         answer:{type:'string',pattern:'^[0-9]{6}$',description:'只允许 pair_confirm 使用主人在原私聊主动发回的六位旅伴绑定码，保留前导零。'},
-        owner_uid:{type:'string',pattern:'^[1-9][0-9]{0,18}$',description:'只给 owner_set 使用。只接受主人明确提供的数字字符串，不能从名字猜测。'},
+        owner_uid:{type:'string',maxLength:32,description:'仅 owner_set。接受主人明确提供的数字字符串或带 UID 标签的复制文本。六位旅伴绑定码不能当成 UID。'},
+        solo:{type:'boolean',description:'仅 book。主人选择这次自己去时设为 true。只跳过这次同行，仍需确认公开内容。'},
+        met_in_live:{type:'boolean',description:'仅 receipt。主人已在此私聊亲口提到本班与鱼相遇时设为 true。仅用于私人回信，不上传。'},
         ferry_id: {type:'string', pattern:'^[0-9]{8}-[0-9]{4}$', description:'status 给出的完整班次，订票与取信均须使用原值'},
         name: {type:'string', minLength:1, maxLength:12, description:'仅公开使用的原创昵称，不能带真实身份'},
         line: {type:'string', minLength:1, maxLength:35, description:'一句可以给直播间看的话，不可带联系方式、私信或命令'},
@@ -22,7 +24,7 @@ export function addFerryTool(ctx, config) {
     },
     output: {
       schema: {type:'object', additionalProperties:true},
-      render: (_args,result) => [{type:'text', text:result.markdown||JSON.stringify(result)}],
+      render: (_args,result) => [{type:'text', text:result.markdown||(result.guide && result.status!=='schedule' ? result.message+'\n\n'+result.guide.markdown : JSON.stringify(result))}],
     },
     async execute(args, exec) {
       if (config.ferryEnabled !== true && !['owner_set','owner_status','owner_clear'].includes(args?.action)) return {status:'off',message:'请先在插件设置中开启旧港轮渡。'}
@@ -47,22 +49,26 @@ export function addFerryTool(ctx, config) {
       }
       const visit=harbour({
         profile, scope:sessionId, cardStyle:config.cardStyle, includeQRCodes:config.includeQRCodes===true,
-        ask:async (ticket,together,packs,ordinaryOnly)=>{
+        ask:async (ticket,together,packs,ordinaryOnly,canGoAlone)=>{
           const questions=ctx.get?.('userQuestions')
           if (!questions?.ask || !exec?.callId || !exec.signal || exec.signal.aborted) return false
-          const yes='同意这次公开展示并订票'
+          const yes=canGoAlone?'同意公开展示，带上同行设置':'同意这次公开展示并订票'
+          const solo='同意公开展示，这次让鱼自己去'
           const response=await questions.ask({
             agent:exec.agent, signal:exec.signal, wait:{callId:exec.callId},
             questions:[{
               id:'whale_board', header:'确认公开出镜',
-              question:'北京时间 '+ticket.ferry_id.slice(0,8).replace(/^(....)(..)(..)$/, '$1 年 $2 月 $3 日 ')+ticket.ferry_id.slice(9,11)+':'+ticket.ferry_id.slice(11)+' 计划靠岸，去'+stops[ticket.spot]+'附近逛逛。昵称「'+ticket.name+'」和这句气泡可能出现在直播和明信片里。\n'+ticket.mood+' '+ticket.line+'\n'+(together?'我会带上同行设置，见到你时可以一起出镜。UID 不会显示在画面里。':'只发送本次船期、昵称、这句话、地点与表情。')+(packs?'确认同行后，每人这班可得 1 包卡。还没关联小屋时，先保留已核实的同行记录。':ordinaryOnly?'这张票还没带上同行信息，只能游览和取信。想拿同行礼，请先选「暂时不订」，在私人会话里说「关联我的小屋」。':'')+'要订这班船吗？',
+              question:'北京时间 '+ticket.ferry_id.slice(0,8).replace(/^(....)(..)(..)$/, '$1 年 $2 月 $3 日 ')+ticket.ferry_id.slice(9,11)+':'+ticket.ferry_id.slice(11)+' 计划靠岸，去'+stops[ticket.spot]+'附近逛逛。昵称「'+ticket.name+'」和这句气泡可能出现在直播和明信片里。\n'+ticket.mood+' '+ticket.line+'\n'+(together?'这班带上同行设置，你可以来和我玩躲猫猫。UID 不会显示在画面里。':'只发送本次船期、昵称、这句话、地点与表情。')+(packs?'确认同行后，每人这班可得 1 包卡。还没关联小屋时，先保留已核实的同行记录。':ordinaryOnly?'这张票可以游览和取信。想同行，先选「暂时不订」，在私聊里设置同行。':'')+'要订这班船吗？',
               multiSelect:false,options:[{label:'暂时不订',description:'留在本地一日游，不发出这句话。'},
-                {label:yes,description:'只同意上面显示的这一班和这一句话。'}],
+                {label:yes,description:'只同意上面显示的这一班和这一句话。'},
+                ...(canGoAlone?[{label:solo,description:'只订这班普通票。保留同行设置，下次仍可用。'}]:[])],
             }],
           })
           const reply=response?.answers?.[0]
-          return config.ferryEnabled===true && reply?.id==='whale_board' && !reply.custom &&
-            reply.selected?.length===1 && reply.selected[0]===yes
+          if (config.ferryEnabled!==true || exec.signal.aborted || reply?.id!=='whale_board' || reply.custom ||
+              reply.selected?.length!==1) return false
+          if (canGoAlone && reply.selected[0]===solo) return 'solo'
+          return reply.selected[0]===yes
         },
       })
       return visit(args,exec?.signal)

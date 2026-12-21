@@ -288,7 +288,7 @@ try {
   assert.throws(() => validateDayPack(legacyV1), /只支持 town-day-pack.v2/)
   const docsRoot=path.join(root,'docs')
   const files=await readdir(docsRoot,{withFileTypes:true})
-  const guides=new Set(['installation.md','integration.md','skill-art.md','visit.md'])
+  const guides=new Set(['companion-preview.md','installation.md','integration.md','skill-art.md','visit.md'])
   assert.ok(files.every(file=>file.isFile()))
   assert.deepEqual(files.map(file=>file.name).sort(),[...guides,'latest.json','today.json'].sort())
   const pointer=JSON.parse(await readFile(path.join(docsRoot,'latest.json'),'utf8'))

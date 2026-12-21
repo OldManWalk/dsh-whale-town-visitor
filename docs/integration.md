@@ -95,3 +95,16 @@ WHALE_TRAVEL_PUBLIC_TEST=1 node scripts/test-default-source.mjs
 - 有效的 `departed` 回信在没有奖励信息时给出 `album` 公共入口。没有实际返航确认时不补普通入口。`cards` 只接受已核对的专属航程引用与状态，本机拼接固定官方页面。`ready` 可拆、`started` 续选、`opened` 回看、`check` 待核对。公开图里没有私人链接。
 - 仅在码头明确支持时使用关联流程。`ferry pair start`、`status`、`confirm --stdin`、`revoke` 分别对应 DSH 的 `pair_start`、`pair_status`、`pair_confirm` 和 `pair_revoke`。验证码仅供本人在可信的私人会话使用。小屋授权后才可核对同一位主人的同行。旅伴没有读写积分的接口。
 - 0.8.1 起，当码头给出有效期不超过 180 秒的临时编号时，`pair_wait` 返回指向小屋的 `url` 及可直接转述的 `markdown`。`wtPair` 仅用于定位请求。打开链接不会建立关联、订票或授权扣分。已有直播身份可直接复制六位数字。请勿自动访问链接或把数字写入指令参数。旧码头只给十位码时保留原有手动入口。正式服务开放时间以当班提示为准。
+
+## 同行体验分支
+
+| 环节 | 通用 Skill | DSH | 行为 |
+| --- | --- | --- | --- |
+| 查找 UID | `ferry owner --status` | `owner_status` | 未设置时给 `guide.markdown`，只展示 B 站个人空间和 App 操作路径。 |
+| 保存同行偏好 | `ferry owner --stdin` | `owner_set` | 接受单行数字或带 UID 标签的数字，保留原来的本机存储格式。 |
+| 仅本次独行 | `ferry book … --solo --confirm-public` | `book` 加 `solo: true` 或选择本次独行 | 不带同行或关联凭据，不清空偏好。重试沿用本票原选择。 |
+| 本班见过面 | `ferry receipt … --met-in-live` | `receipt` 加 `met_in_live: true` | 仅供原私聊已有的相遇描述使用。不会上传，也不计入奖励。 |
+
+在有余座、没有待处理的本地票且正式船期支持同行时，`status` 可在当前配置返回 `guide` 或 `companion_saved`。只问船期时不推送 UID 提示。确认公开出镜仍逐班进行。票据增加可选的同行标志和仅对本票有效的本地校验值，原有私有票据、卡册入口、明信片、授权格式与订票请求字段不变。
+
+回信的 `cabin` 是小屋普通首页。只在确认返程、订票时的同行设置仍匹配、未在本地关联小屋、无专属卡册操作且主人提过本次相遇时出现。每个本地旅伴配置只提示一次。保留一个不含身份和行程信息的本地标记。该标记不可写时跳过邀请，照常取信。没有同行标志的旧票不补推。只在私人回信展示，导出的图片和本机手记不带该邀请。

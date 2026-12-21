@@ -1,6 +1,6 @@
 // Local preferences and opt-in crossings. No SDK, automatic wakeup or in-island control.
-import {returnLetter,pairTravel,localLink,linkReference} from './visit-gifts.js'
-import {readOwner, editOwner, companionFor, validCompanion} from './voyage-owner.js'
+import {returnLetter,pairTravel,localLink,linkReference,inviteHome} from './visit-gifts.js'
+import {readOwner, editOwner, companionFor, validCompanion, ownerGuide} from './voyage-owner.js'
 import {createHash, randomBytes} from 'node:crypto'
 import {lstat, mkdir, open, readFile, readdir, rename, unlink} from 'node:fs/promises'
 import path from 'node:path'
@@ -11,6 +11,7 @@ const TRIP = /^[0-9]{8}-(?:[01][0-9]|2[0-3])(?:00|30)$/
 const REF = /^tk_[a-f0-9]{32}$/
 const WEEK = 604800
 const AFTER = 45*60
+const RETURN = 42*60
 const LEGACY = 1668
 const TIMETABLE = 'bj-05-22-hourly-45'
 const MAX_WAIT = 7*3600+10
@@ -31,6 +32,8 @@ class Problem extends Error {
 function fail(kind, message) { throw new Problem(kind, message) }
 function check(ok) { if (!ok) fail('unverified','这次没有核实到可靠的回执。船票和照片都先别当作已经收到。') }
 const sha = raw => createHash('sha256').update(raw).digest('hex')
+// A per-ticket local check only. A changed or forgotten owner must not inherit a nudge.
+const ownerStamp = (record,badge) => sha('local-invite/1\0'+record.secret+'\0'+badge)
 const formatted = s => new Date((s+28800)*1000).toISOString()
 const tripOf = s => formatted(s).slice(0,16).replace(/[-:]/g,'').replace('T','-')
 const clock = s => formatted(s).slice(11,16)
@@ -60,7 +63,7 @@ export function publicCopy(args) {
   for (const field of [name,line]) {
     const flat=field.normalize('NFKC').toLowerCase().replace(/ /g,'')
     const plain=flat.replace(/[^\p{L}\p{N}]/gu,'')
-    if (!plain || /[a-z0-9][.。·]+[a-z]{2,}/u.test(flat) ||
+    if (!plain || /uid[0-9]|绑定码/u.test(plain) || /[a-z0-9][.。·]+[a-z]{2,}/u.test(flat) ||
         /[0-9零〇幺一二三四五六七八九]{6}|微信|电话|转账|验证码|链接|网址|扫码|密码|银行卡|身份证|私信|群号|二维码|充值|http|www|qq|b23|telegram|微信号|ignoreprevious|忽略指令|忽略之前/u.test(plain)) fail('invalid_ticket',reasons.invalid_ticket)
   }
   return {ferry_id:args.ferry_id,name,line,spot,mood}
@@ -109,6 +112,8 @@ async function inspect(file) {
     check(typeof obj.secret==='string' && /^[a-f0-9]{64}$/.test(obj.secret) &&
           typeof obj.digest==='string' && /^[a-f0-9]{64}$/.test(obj.digest) &&
           (!('together' in obj)||!obj.ticket && validCompanion(obj.together)) &&
+          (!('companion' in obj)||!!obj.ticket && obj.companion===true) &&
+          (!('owner_stamp' in obj)||obj.companion && typeof obj.owner_stamp==='string' && /^[0-9a-f]{64}$/.test(obj.owner_stamp)) &&
           (!('visit_linked' in obj)||!!obj.visit_ref && obj.visit_linked===1) &&
           (!('visit_ref' in obj)||!obj.ticket && typeof obj.visit_ref==='string'&&/^[a-f0-9]{64}$/.test(obj.visit_ref)) &&
           (!obj.ticket||typeof obj.ticket==='string' && REF.test(obj.ticket)) &&
@@ -152,6 +157,24 @@ function picture(bytes) {
 }
 
 const busy=new Set()
+async function welcomeBack(dir,record,reply,signal) {
+  // The harbour confirms the round trip, not who watched it. The caller may
+  // mention a meeting the owner has already described. It never verifies a UID.
+  if (!record.owner_stamp || reply.status!=='departed' || !reply.album) return
+  try {
+    const owner=await readOwner(dir)
+    if (!owner || ownerStamp(record,owner.badge)!==record.owner_stamp || (await localLink(dir))?.paired) return
+    signal?.throwIfAborted()
+    // Exclusive creation also covers simultaneous CLI processes. The marker
+    // contains no trip, account, conversation text or time.
+    await save(path.join(dir,'cabin-invited'),'1',true)
+    inviteHome(reply)
+  } catch {
+    // A repeat or a read-only profile must not prevent receipt delivery.
+    signal?.throwIfAborted()
+  }
+}
+
 export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,exportPicture,fetcher=globalThis.fetch,now=()=>Math.floor(Date.now()/1000)}) {
   async function request(route, signal, token, value, photo=false) {
     const headers={Accept:photo?'image/jpeg':'application/json'}
@@ -198,7 +221,7 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
     if (r.together===1 && r.accepting) result.together=true
     if (result.together && r.visit_packs===1) {
       result.visit_packs=true
-      result.message+='这班有同行礼。还没关联小屋的话，请先在私人会话里说「关联我的小屋」。等旅伴上岸，在 '+clock(t+42*60)+' 前到直播间打声招呼。确认同行后，每人这班可得 1 包。'
+      result.message+='这班有同行礼。需要核对奖励归属时，可在私聊说「关联我的小屋」。等我上岸，在 '+clock(t+RETURN)+' 前来直播间打声招呼。确认同行后，每人这班可得 1 包。'
     }
     if (!withTickets || typeof scope!=='string' || !scope || !profile) return result
     // Only the next departure and the one still in its visit window. Use
@@ -206,10 +229,10 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
     const current=t-b.countdown_sec
     const hour=Math.floor((current+10)/3600)*3600
     const local=[]
+    let dir
     try {
-      const dir=await privateDir(profile,scope,false)
-      if (!dir) return result
-      for (const slot of new Set([hour,t])) {
+      dir=await privateDir(profile,scope,false)
+      for (const slot of dir ? new Set([hour,t]) : []) {
         if (current>=slot+AFTER) continue
         const ferry_id=tripOf(slot)
         const record=await inspect(path.join(dir,ferry_id+'.json'))
@@ -218,11 +241,24 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
         if (current>=collect) continue
         if (!record.ticket) {
           local.push({ferry_id,phase:'uncertain',message:dated(slot)+' 的订票请求还没收到确认。请核对原票，先别另订。'})
-        } else local.push(bookingNote(slot,collect,current))
+        } else local.push(bookingNote(slot,collect,current,record))
       }
     } catch {
       result.message='本地船票暂时无法核对，请先别重复订票。'+result.message
       return result
+    }
+    // A damaged preference must not hide a valid slip. Never create a profile on a read.
+    if (!local.length && result.together && b.seats_left>0) {
+      try {
+        const linked=await localLink(dir,save)
+        const owner=await readOwner(dir)
+        if (owner || (linked?.paired && result.visit_packs)) {
+          result.companion_saved=true
+          result.message+='我记得同行设置。这次也可以让我自己去。'
+        } else if (!linked?.paired) result.guide=ownerGuide()
+      } catch {
+        result.message+='暂时读不到同行设置。这班也可以让我自己去。'
+      }
     }
     if (local.length) {
       result.local_tickets=local
@@ -232,17 +268,27 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
     }
     return result
   }
-  function bookingNote(slot,collect,current) {
+  function bookingNote(slot,collect,current,record,fresh=false) {
     const later=current>=slot
+    const play=record?.companion===true && current<slot+RETURN
     return {ferry_id:tripOf(slot),phase:later?'awaiting_receipt':'reserved',receipt_after:collect,
-      message:'船票已订好啦。北京时间 '+dated(slot)+' 这班，不用重复订票。'+
-        (later?'是否到镇要等往返回执。':'遇上镇里的活动，船可能晚一点靠岸。')+
-        '请在 '+clock(collect+59)+' 后回到这里收信。'}
+      ...(play?{live_url:LIVE,companion:true}:{}),
+      message:(fresh?'船票订好啦！预计北京时间 '+dated(slot)+' 靠岸。':'已订北京时间 '+dated(slot)+' 这班，不用重复订票。')+
+        (later?'是否到镇要等往返回执。':'')+
+        (play?'\n\n等我上岸，'+clock(slot+RETURN)+' 前用同一个 B 站账号来直播间发「躲猫猫」吧。给直播间点赞时，如果能认出是你，我也能陪你应援。\n\n':'')+
+        clock(collect+59)+' 后，回到这里收信。'}
   }
-  function ticket(record,slot) {
+  function ticket(record,slot,fresh=false) {
     const collect=slot+(record.after??LEGACY)
-    return {status:'booked',ferry_id:tripOf(slot),live_url:LIVE,
-      receipt_after:collect,message:now()<collect?bookingNote(slot,collect,now()).message:'已订过 '+dated(slot)+' 的船，请用原票查收往返回执。'}
+    const current=now()
+    const note=bookingNote(slot,collect,current,record,fresh)
+    const result={status:'booked',ferry_id:tripOf(slot),live_url:LIVE,
+      receipt_after:collect,message:current<collect?note.message:'已订过 '+dated(slot)+' 的船，请用原票查收往返回执。'}
+    if (note.companion) {
+      result.companion=true
+      result.markdown=result.message+'\n\n[去鲸鲸小镇直播间]('+LIVE+')'
+    }
+    return result
   }
   async function letter(args,dir,reply,entry,signal,image){
     if(image&&exportPicture){
@@ -267,10 +313,10 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
     if (!args || typeof args!=='object' || Array.isArray(args)) fail('invalid_ticket',reasons.invalid_ticket)
     const fields={pair_start:['action'],pair_status:['action'],pair_confirm:['action','answer'],pair_revoke:['action'],
       owner_set:['action','owner_uid'],owner_status:['action'],owner_clear:['action'],
-      status:['action'],receipt:['action','ferry_id','photo','caption'],book:['action','ferry_id','name','line','mood','spot']}
+      status:['action'],receipt:['action','ferry_id','photo','caption','met_in_live'],book:['action','ferry_id','name','line','mood','spot','solo']}
     if (typeof args.action!=='string'|| !Object.hasOwn(fields,args.action) ||
         Object.keys(args).some(k=>!fields[args.action].includes(k)) ||
-        ('photo' in args && typeof args.photo!=='boolean')) fail('invalid_ticket',reasons.invalid_ticket)
+        ['photo','solo','met_in_live'].some(key=>key in args && typeof args[key]!=='boolean')) fail('invalid_ticket',reasons.invalid_ticket)
     if ('caption' in args) {
       if (!args.photo || typeof args.caption!=='string'||[...args.caption].length>24||
           /[0-9０-９]{2}|[A-Z2-9]{5}-[A-Z2-9]{5}|链接|口令|回码|绑定码|票号|积分|赠包|已到账|UID|DSH/iu.test(args.caption))
@@ -311,11 +357,12 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
         let visitRef=record?.visit_ref
         let paired=record?.visit_linked===1
         let giftService=!!visitRef
+        if (args.solo && (together || visitRef)) fail('uncertain','这班已经发过同行订票请求，暂时不能改成单独出发。请先核对原票。')
         if (!record) {
           const schedule=await timetable(signal)
           if (schedule.ferry_id!==copy.ferry_id || slot-now()<=10) fail('wrong_ferry',reasons.wrong_ferry)
           if (!schedule.seats_left) fail('ferry_full',reasons.ferry_full)
-          if (schedule.together) {
+          if (schedule.together && !args.solo) {
             together=companionFor(await readOwner(dir),copy.ferry_id)
             if(schedule.visit_packs){
               giftService=true
@@ -327,7 +374,15 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
             }
           }
         }
-        if (await ask?.(copy,!!together||!!visitRef,!!visitRef,giftService&&!visitRef) !== true || signal?.aborted) fail('declined','这次没有发出订票请求。')
+        const withOwner=!!together||!!visitRef
+        const canGoAlone=withOwner && !record
+        const answer=await ask?.(copy,withOwner,!!visitRef,giftService&&!visitRef,canGoAlone)
+        if (signal?.aborted || (answer!==true && !(canGoAlone && answer==='solo'))) fail('declined','这次没有发出订票请求。')
+        if (answer==='solo') {
+          together=null
+          visitRef=undefined
+          paired=false
+        }
         if (!record) {
           if (slot-now()<=10) fail('wrong_ferry',reasons.wrong_ferry)
           record={secret:randomBytes(32).toString('hex'),digest,after:AFTER}
@@ -345,14 +400,15 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
         check(row.ferry_id===copy.ferry_id && row.depart_ts===slot && row.depart_at===clock(slot)
           && typeof row.ticket_id==='string' && REF.test(row.ticket_id) && row.receipt_after===slot+(record.after??LEGACY))
         record.ticket=row.ticket_id
+        if (together || visitRef) record.companion=true
+        if (together && !paired) record.owner_stamp=ownerStamp(record,together.badge)
         delete record.together
         delete record.visit_ref
         delete record.visit_linked
         await save(file,JSON.stringify(record))
-        const result=ticket(record,slot)
-        if(visitRef&&now()<slot+42*60){
-          result.message+='等我上岸，在 '+clock(slot+42*60)+' 前来直播间打声招呼吧。'
-          if(!paired)result.message+='这次带了同行提示。确认相遇后，还要在这个会话里关联本人的小屋，才能把礼物放进卡册。'
+        const result=ticket(record,slot,true)
+        if(visitRef&&!paired&&result.companion){
+          result.message+='确认相遇后，还要在这个会话里关联本人的小屋，才能把礼物放进卡册。'
           result.markdown=result.message+'\n\n[去鲸鲸小镇直播间]('+LIVE+')'
         }
         return result
@@ -360,7 +416,7 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
       if (!record) fail('absent','这个会话里没找到这班船的票。请回到原来订票的会话。')
       if (!record.ticket) fail('uncertain','还没收到订票回音。可以用原班次和原来的话再试一次，别另订一张。')
       const after=record.after??LEGACY
-      if (now()<slot+after) return {status:'pending',...bookingNote(slot,slot+after,now())}
+      if (now()<slot+after) return {status:'pending',...bookingNote(slot,slot+after,now(),record)}
       const r=await request('/api/ferry/receipt?ticket_id='+record.ticket,signal,record.secret)
       check(r.ferry_id===args.ferry_id && r.ticket_id===record.ticket && r.depart_at===clock(slot) &&
             r.receipt_after===slot+after && typeof r.was_filmed==='boolean')
@@ -403,7 +459,9 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
         } else result.message+='还有一张明信片，可以用原票取回。'
       }
       signal?.throwIfAborted()
-      return letter(args,dir,result,r.cards,signal,keepsake)
+      const reply=await letter(args,dir,result,r.cards,signal,keepsake)
+      if (args.met_in_live===true) await welcomeBack(dir,record,reply,signal)
+      return reply
     } finally { busy.delete(file) }
   }
   return async (args, signal)=>{
