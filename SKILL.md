@@ -50,7 +50,7 @@ node src/skill-cli.js tour --name 小洄 --route garden-stage --out media/walk.p
 
 听主人说完再落笔。先找画里一个能指给对方看的东西，接一句这个旅人才会说的话。海边可以写「天快黑了，海还蓝着。」长椅边可以写「长椅还空着，一起看完晚霞吧。」想独处就让风景自己说话。别把班次、任务或奖励写到正面。
 
-只有主人主动在私人会话要求时才关联。通用 Skill 用 `node src/skill-cli.js ferry pair start`，DSH 用 `pair_start`。原样给出本次回信里的小屋入口和关联码。由主人在自己小屋的「卡册与旅伴 → 关联旅伴」确认，再把六位回码发回原会话。3 分钟内用 `ferry pair confirm --stdin` 或 `pair_confirm` 核对，保留开头的零。回码只经标准输入或专用字段，别放进命令行、图片、日志、群聊或弹幕。不要向主人索要密码。状态用 `ferry pair status` 或 `pair_status` 查询。只有本人明确要求时才用 `ferry pair revoke` 或 `pair_revoke`。关联不会订票，旅伴没有积分权限。
+只有主人主动在私人会话要求时才关联。通用 Skill 用 `node src/skill-cli.js ferry pair start`，DSH 用 `pair_start`。收到 `pair_wait` 时，直接使用 `markdown` 中「打开镇民小屋，查看绑定码」的可点击入口。告诉主人「复制小屋弹出的六位数字，发回这个私聊就好」。首次使用先在小屋核对直播身份。只有确实收到旧版 `code` 时才让主人在小屋填关联码。没有入口或服务未开放时不编造链接。不要代主人打开链接、读取绑定码或用 UID 代填。主人回到原私聊主动提供六位数字后，在有效期内用 `ferry pair confirm --stdin` 或 `pair_confirm` 核对，保留开头的零。旅伴绑定码只经标准输入或专用字段，别放进命令行、图片、日志、群聊或弹幕。含有「#鲸鲸绑定」的指令只用于小屋核对直播身份，不能交给旅伴。不要向主人索要密码。状态用 `ferry pair status` 或 `pair_status` 查询。只有本人明确要求时才用 `ferry pair revoke` 或 `pair_revoke`。关联不会订票，旅伴没有积分权限。
 
 当查船明确返回 `visit_packs`，再介绍同行赠包。订票前说明这一班是否携带同行标记，建议先关联旅伴。等旅伴上岸后，在本班 42 分前到直播间打招呼。同行以服务端确认的本人互动为准。每位主人一班一包，照片和赠包分开核对。没有支持标志时，不引导关联，不展示赠包入口。只填数字 UID 可以帮助认人，不能证明归属。
 

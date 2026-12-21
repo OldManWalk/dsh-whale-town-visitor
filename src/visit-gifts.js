@@ -71,17 +71,31 @@ export async function pairTravel(dir,args,request,save,signal) {
   const none={status:'pair_absent',message:'这位旅伴还没关联小屋。在订票的私人会话里说「关联我的小屋」就能开始。'}
   if(!row)return none
   if(action==='confirm'&&(typeof args.answer!=='string'||!/^[0-9]{6}$/.test(args.answer))){
-    return {status:'pair_invalid',message:'请在镇民小屋完成确认，再用小屋显示的六位回码核对。'}
+    return {status:'pair_invalid',message:'请把小屋显示的六位旅伴绑定码发回这个私聊，开头的 0 也要保留。'}
   }
   const reply=await request('/api/ferry/pair',signal,row.key,{action,...(action==='confirm'?{answer:args.answer}:{})})
   if(reply?.status==='linked'&&action!=='revoke'){
     await save(passport(dir),JSON.stringify({...row,paired:true}))
     return {status:'pair_ready',message:'旅伴已关联你的小屋。以后想同行，说「帮我查下一班船」。每次订票都会先问你，旅伴看不到你的积分，也不能花。'}
   }
+  if(reply?.status==='pending'&&action==='start'&&Object.hasOwn(reply,'ref')){
+    // Only the public lookup reference travels to the cabin. Never forward a
+    // supplied address, account, local secret, manual code or the reply digits.
+    if(typeof reply.ref!=='string'||!/^[0-9a-f]{32}$/.test(reply.ref)||
+       !Number.isInteger(reply.expiresIn)||reply.expiresIn<1||reply.expiresIn>180) {
+      return {status:'pair_unconfirmed',message:'小屋入口已失效。请在这个私聊里重新说「关联我的小屋」。'}
+    }
+    const url=CABIN+'&wtPair='+reply.ref
+    const label='打开镇民小屋，查看绑定码'
+    const wait=reply.expiresIn===180?'3 分钟':reply.expiresIn+' 秒'
+    const tip='登录后会自动弹出六位旅伴绑定码。'+wait+'内复制回来，只发给我，别发到弹幕或群里。'
+    return {status:'pair_wait',url,label,expiresIn:reply.expiresIn,
+      message:label+'\n'+url+'\n'+tip,markdown:`[${label}](${url})\n\n${tip}`}
+  }
   if(reply?.status==='pending'&&action==='start'&&typeof reply.code==='string'&&/^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/.test(reply.code)){
     return {status:'pair_wait',code:reply.code,url:CABIN,
-      message:`在自己小屋的「关联旅伴」中输入 ${reply.code}。请在 3 分钟内把小屋显示的六位回码发回这里，别发到弹幕里。`,
-      markdown:`[打开镇民小屋](${CABIN})，在「关联旅伴」输入 **${reply.code}**。\n\n请在 3 分钟内把小屋显示的六位回码发回这里，别发到弹幕里。`}
+      message:`打开镇民小屋 ${CABIN}\n输入关联码 ${reply.code}，3 分钟内把小屋显示的六位绑定码发回这个私聊。`,
+      markdown:`[打开镇民小屋](${CABIN})，在「关联旅伴」输入 **${reply.code}**。\n\n3 分钟内把小屋显示的六位绑定码发回这个私聊，别发到弹幕里。`}
   }
   if(reply?.status==='revoked'&&action==='revoke'){
     await unlink(passport(dir))
@@ -91,5 +105,5 @@ export async function pairTravel(dir,args,request,save,signal) {
     if(row.paired)await save(passport(dir),JSON.stringify({...row,paired:false}))
     return none
   }
-  return {status:'pair_unconfirmed',message:'暂时没能核实关联。请核对小屋的回码和有效时间，已过期可以重新发起。'}
+  return {status:'pair_unconfirmed',message:'请核对六位绑定码。若已过期，在这个私聊里重新说「关联我的小屋」。'}
 }

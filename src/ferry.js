@@ -273,7 +273,7 @@ export function harbour({profile,scope,ask,cardStyle,includeQRCodes=false,export
         ('photo' in args && typeof args.photo!=='boolean')) fail('invalid_ticket',reasons.invalid_ticket)
     if ('caption' in args) {
       if (!args.photo || typeof args.caption!=='string'||[...args.caption].length>24||
-          /[0-9０-９]{2}|[A-Z2-9]{5}-[A-Z2-9]{5}|链接|口令|回码|票号|积分|赠包|已到账|UID|DSH/iu.test(args.caption))
+          /[0-9０-９]{2}|[A-Z2-9]{5}-[A-Z2-9]{5}|链接|口令|回码|绑定码|票号|积分|赠包|已到账|UID|DSH/iu.test(args.caption))
         fail('invalid_caption','请写一句不超过 24 字的风景或心情，不写票号、账号或领取信息。')
       publicCopy({name:'旅人',line:args.caption})
     }

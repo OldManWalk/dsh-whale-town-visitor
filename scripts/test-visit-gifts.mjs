@@ -43,7 +43,7 @@ async function setup(t){
       assert.equal(state.secret,bearer)
       assert(!url.includes(bearer)&&!options.body.includes(bearer))
       if(data.action==='revoke'){state.bind=false;return Response.json({status:'revoked'})}
-      if(data.action==='start')return Response.json({status:'pending',code:'ABCDE-23456',expiresIn:180})
+      if(data.action==='start')return Response.json({status:'pending',code:'ABCDE-23456',expiresIn:180,...state.window})
       if(data.action==='confirm'&&data.answer==='006472')state.bind=true
       return Response.json({status:state.bind?'linked':'absent'})
     }
@@ -190,7 +190,7 @@ test('pair confirmation travels privately and explicitly, revoke clears local pa
 })
 test('a local photo caption can never be sent upstream as a booking, link, credential or instruction',async t=>{
   const {run,state}=await setup(t)
-  for(const caption of ['a'.repeat(25),'#口令','<b>私信</b>','https://example.invalid','UID 293','我的回码','abcdef 123456','ABCDE-23456','x\nx']){
+  for(const caption of ['a'.repeat(25),'#口令','<b>私信</b>','https://example.invalid','UID 293','我的回码','我的绑定码','abcdef 123456','ABCDE-23456','x\nx']){
     const answer=await run()({...get,photo:true,caption})
     assert(['invalid_caption','invalid_ticket'].includes(answer.status))
   }
@@ -243,4 +243,36 @@ test('a port that has not enabled pairing offers a clear next step without a cod
   const result=await run({action:'pair_start'})
   assert.equal(result.status,'pair_closed')
   assert(!result.code&&!result.url)
+})
+
+test('one cabin link opens the current request without exposing either code or a device secret',async t=>{
+  const {state,run}=await setup(t)
+  state.window={ref,answer:'006472',url:'https://example.invalid',uid:12345678}
+  const row=await run()({action:'pair_start'})
+  assert.equal(row.status,'pair_wait')
+  assert.equal(row.url,'https://www.bilibili.com/toy/whale-town-pomodoro/index.html?wtFrom=visit&wtPage=companion&wtPair='+ref)
+  assert(row.message.includes(row.url)&&row.markdown.includes(']('+row.url+')'))
+  assert.match(row.markdown,/自动弹出六位旅伴绑定码/)
+  assert.match(row.markdown,/3 分钟/)
+  for(const part of [state.secret,'ABCDE-23456','006472','example.invalid','12345678','卡册与旅伴'])
+    assert(!JSON.stringify(row).includes(part))
+  assert.equal(state.body.length,0)
+  assert.equal((await run()({action:'pair_confirm',answer:'006472'})).status,'pair_ready')
+  assert.equal(state.body.length,0)
+})
+
+test('malformed request links cannot downgrade to manual approval or send a user to another host',async t=>{
+  const {run,state}=await setup(t)
+  for(const payload of [{ref:null},{ref:ref+'&name=aa'},{ref:ref.toUpperCase()},{ref:0},
+      {ref:ref+'\n'},{ref:'https://example.invalid'},{ref,expiresIn:181},{ref,expiresIn:0},{ref,expiresIn:'180'}]){
+    state.window=payload
+    const row=await run()({action:'pair_start'})
+    assert.equal(row.status,'pair_unconfirmed')
+    assert(!row.url&&!row.code&&!row.markdown)
+  }
+  delete state.window
+  const old=await run()({action:'pair_start'})
+  assert.equal(old.code,'ABCDE-23456')
+  assert(old.message.includes(old.url)&&old.markdown.includes(old.code))
+  assert(!old.url.includes('wtPair='))
 })

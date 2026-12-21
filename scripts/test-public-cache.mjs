@@ -139,3 +139,50 @@ test('a verified local scene renders without a first network fetch, and a change
   await assert.rejects(createPostcard(day,tour,options),/网络恢复后/u);
   assert.deepEqual(readFileSync(original.pngPath),image);
 });
+
+test('a route failure to raw recovers the exact package and reuses its pinned version',async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original});
+  for(const code of ['ENETUNREACH','EHOSTUNREACH','EADDRNOTAVAIL','ENETDOWN']){
+    const api=branch.replace('/commits/main','/contents/');
+    const dir=await mkdtemp(path.join(tmpdir(),'whale-unreachable-'));
+    t.after(()=>rm(dir,{recursive:true,force:true}));
+    const routes=new Map([[branch,json({sha:commit})],
+      [api+'latest.json?ref='+commit,currentIndex],[api+'today.json?ref='+commit,current]]);
+    const calls=[];
+    globalThis.fetch=async(url,options)=>{
+      calls.push(String(url));
+      if(String(url)===DEFAULT_PACK_URL)throw new TypeError('fetch failed',{cause:{code}});
+      assert.equal(options.redirect,'error');
+      assert(routes.has(String(url)));
+      return new Response(routes.get(String(url)))
+    };
+    const publication={dir};
+    const result=await readDayPack(DEFAULT_PACK_URL,{publication});
+    assert.equal(result.worldRevision,pack.worldRevision);
+    assert.equal(publication.ref,commit);
+    assert.equal(publication.mirror,true);
+    assert.deepEqual(calls,[DEFAULT_PACK_URL,...routes.keys()]);
+    const next={dir};
+    const cached=await readDayPack(DEFAULT_PACK_URL,{publication:next});
+    assert.equal(cached.worldRevision,pack.worldRevision);
+    assert.equal(next.cachedIndex,true);
+    assert.equal(calls.length,4)
+  }
+});
+
+test('a certificate failure, unknown host or cancelled operation cannot trigger the alternate transport',async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original});
+  for(const [url,code] of [[DEFAULT_PACK_URL,'ERR_TLS_CERT_ALTNAME_INVALID'],
+    ['https://example.invalid/day.json','ENETUNREACH']]){
+    const calls=[];
+    globalThis.fetch=async link=>{calls.push(String(link));throw new TypeError('fetch failed',{cause:{code}})};
+    await assert.rejects(readDayPack(url));
+    assert.deepEqual(calls,[url]);
+    const slot=new AbortController();
+    slot.abort();
+    await assert.rejects(readDayPack(url,{signal:slot.signal}),{name:'AbortError'});
+    assert.equal(calls.length,1)
+  }
+});

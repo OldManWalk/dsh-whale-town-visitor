@@ -90,6 +90,7 @@ export async function published(source, init, info={}) {
     } catch(error) {
       init.signal?.throwIfAborted()
       if (!connect.signal.aborted && !['ENOTFOUND','ECONNRESET','ECONNREFUSED','EAI_AGAIN','ETIMEDOUT',
+        'ENETUNREACH','EHOSTUNREACH','EADDRNOTAVAIL','ENETDOWN',
         'UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(error?.cause?.code)) throw error
     } finally {
       clearTimeout(timer)

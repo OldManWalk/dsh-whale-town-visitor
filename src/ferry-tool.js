@@ -5,12 +5,12 @@ export function addFerryTool(ctx, config) {
   if (!ctx.get?.('profileContext')?.dir) return
   ctx.tools.register({
     name: 'whale_travel_ferry',
-    description: '主人问船期可以查船。明确想搭船再询问公开出镜许可，确认后才订。取信用原班次。暂停接新票时先说原票情况，不猜原因或复航时间，不念内部编号。普通一日游和自动邀请永远不要订票。只有主人主动私下提供自己的 B 站 UID 并要求记住时才用 owner_set。owner_status 只检查是否设置，owner_clear 让本机忘记。不要复述数字或把它放进出镜内容。不能操作在岛旅人。没有回执时不要声称已到访。只有 cards.state 为 ready 才能说赠包已到账。album 是面向所有人的普通卡册链接，不代表有赠包。主人私下要求关联小屋时才用 pair_start，请主人在小屋确认后将六位回码交给 pair_confirm。查关联用 pair_status，只有主人明确要求解除时用 pair_revoke。取信原样保留 markdown 里的明信片和去卡册链接，仅在原私人会话展示。绝不拼写链接、转发回码或将取件号印在照片上。',
+    description: '主人问船期可以查船。明确想搭船再询问公开出镜许可，确认后才订。取信用原班次。暂停接新票时先说原票情况，不猜原因或复航时间，不念内部编号。普通一日游和自动邀请永远不要订票。只有主人主动私下提供自己的 B 站 UID 并要求记住时才用 owner_set。owner_status 只检查是否设置，owner_clear 让本机忘记。不要复述数字或把它放进出镜内容。不能操作在岛旅人。没有回执时不要声称已到访。只有 cards.state 为 ready 才能说赠包已到账。album 是面向所有人的普通卡册链接，不代表有赠包。主人私下要求关联小屋时才用 pair_start。原样给出返回的 markdown 小屋入口，主人在原私聊发回六位旅伴绑定码后才用 pair_confirm。只有返回 code 才需手填关联码。查关联用 pair_status，只有主人明确要求解除时用 pair_revoke。取信原样保留 markdown 里的明信片和去卡册链接，仅在原私人会话展示。绝不拼写链接、转发回码或将取件号印在照片上。',
     parameters: {
       type: 'object', additionalProperties: false, required: ['action'],
       properties: {
         action: {type:'string', enum:['owner_set','owner_status','owner_clear','pair_start','pair_status','pair_confirm','pair_revoke','status','book','receipt']},
-        answer:{type:'string',pattern:'^[0-9]{6}$',description:'只允许 pair_confirm 使用主人在小屋确认后主动提供的六位回码。'},
+        answer:{type:'string',pattern:'^[0-9]{6}$',description:'只允许 pair_confirm 使用主人在原私聊主动发回的六位旅伴绑定码，保留前导零。'},
         owner_uid:{type:'string',pattern:'^[1-9][0-9]{0,18}$',description:'只给 owner_set 使用。只接受主人明确提供的数字字符串，不能从名字猜测。'},
         ferry_id: {type:'string', pattern:'^[0-9]{8}-[0-9]{4}$', description:'status 给出的完整班次，订票与取信均须使用原值'},
         name: {type:'string', minLength:1, maxLength:12, description:'仅公开使用的原创昵称，不能带真实身份'},

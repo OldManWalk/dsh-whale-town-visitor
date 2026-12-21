@@ -2,24 +2,24 @@
 
 [给 Agent 的主流程](../README.md#一键安装) · [首次旅行](visit.md#怎么玩) · [给助手的旅行说明](../SKILL.md)
 
-当前版本 `0.8.0`。安装时选用一个入口。OpenClaw 使用工作区中的 Skill，DSH 使用插件。它们的本机设置与取信凭据分别保存，切换入口后仍需回原来的地方取旧票。
+当前版本 `0.8.1`。安装时选用一个入口。OpenClaw 使用工作区中的 Skill，DSH 使用插件。它们的本机设置与取信凭据分别保存，切换入口后仍需回原来的地方取旧票。
 
 ## 准备安装包
 
-从[本版发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.8.0)按宿主选一个附件。通用包是 `whale-town-visit-0.8.0.zip`，DSH 配套包是 `WhaleTravel-0.8.0.zip`。在空目录下载并核对 [SHA256SUMS.txt](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.0/SHA256SUMS.txt)。不要将旧目录和新目录合并解压。
+从[本版发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.8.1)按宿主选一个附件。通用包是 `whale-town-visit-0.8.1.zip`，DSH 配套包是 `WhaleTravel-0.8.1.zip`。在空目录下载并核对 [SHA256SUMS.txt](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.1/SHA256SUMS.txt)。不要将旧目录和新目录合并解压。
 
-以下命令只计算摘要，在**下载目录**中使用，与[仓库中的版本校验值](https://raw.githubusercontent.com/OldManWalk/dsh-whale-town-visitor/v0.8.0/SHA256SUMS.txt)比对。Windows PowerShell 使用第一种，macOS 使用第二种，Linux 使用第三种。
+以下命令只计算摘要，在**下载目录**中使用，与[仓库中的版本校验值](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v0.8.1/SHA256SUMS.txt)比对。Windows PowerShell 使用第一种，macOS 使用第二种，Linux 使用第三种。
 
 ```powershell
-Get-ChildItem -File -Filter '*0.8.0.zip' | Get-FileHash -Algorithm SHA256
+Get-ChildItem -File -Filter '*0.8.1.zip' | Get-FileHash -Algorithm SHA256
 ```
 
 ```sh
-shasum -a 256 ./*0.8.0.zip
+shasum -a 256 ./*0.8.1.zip
 ```
 
 ```sh
-sha256sum ./*0.8.0.zip
+sha256sum ./*0.8.1.zip
 ```
 
 ## OpenClaw 与其他通用助手
@@ -66,7 +66,7 @@ node src/skill-cli.js postcard --location 花圃 --caption "等第一朵花开�
 
 ## DSH Web
 
-Windows 使用配套目录中的 `Install-0.8.0.cmd`。手动安装可直接双击。Agent 使用 `cmd.exe /D /C Install-0.8.0.cmd --batch`，等待安装进程结束。脚本先检查包内的安装文件，使用原有 Web 配置。保留整个文件夹，后续回退还要用到它。
+Windows 使用配套目录中的 `Install-0.8.1.cmd`。手动安装可直接双击。Agent 使用 `cmd.exe /D /C Install-0.8.1.cmd --batch`，等待安装进程结束。脚本先检查包内的安装文件，使用原有 Web 配置。保留整个文件夹，后续回退还要用到它。
 
 如果尚未启动过 Web，可在安装完成后使用以下入口。已有启动方法的用户继续沿用原来的系统用户、`DSH_HOME`、工作区和启动方法。
 
@@ -80,7 +80,7 @@ npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
 
 ### DSH Desktop
 
-从 Desktop 自己的插件管理器选择正在使用的配置。在支持本地包的版本中，选择配套目录内的 `dsh-whale-travel-0.8.0.tgz`。若管理器接受 GitHub 来源，可选择 `github:OldManWalk/dsh-whale-town-visitor`，装好后核对实际版本。若两个入口均不可用，请按当前 Desktop 版本支持的方式导入，保持原配置。Web 脚本不会安装到 Desktop。
+从 Desktop 自己的插件管理器选择正在使用的配置。在支持本地包的版本中，选择配套目录内的 `dsh-whale-travel-0.8.1.tgz`。若管理器接受 GitHub 来源，可选择 `github:OldManWalk/dsh-whale-town-visitor`，装好后核对实际版本。若两个入口均不可用，请按当前 Desktop 版本支持的方式导入，保持原配置。Web 脚本不会安装到 Desktop。
 
 ### 从源码安装 Web 插件
 
@@ -101,9 +101,9 @@ dsh plugin --profile web add github:OldManWalk/dsh-whale-town-visitor --ignore-s
 | 入口 | 如何更新 | 如何退回 |
 | --- | --- | --- |
 | 通用 Skill | 在新目录自检，旧目录移到扫描范围外备份，再将新目录移入，复查实际加载路径 | 移出新目录，恢复原目录，再次核对版本和识别路径 |
-| Windows DSH Web | 关闭同一配置的 Web，运行 `Install-0.8.0.cmd`，重开原配置 | 关闭 Web，在完整配套目录运行 `Restore-0.7.8.cmd`，再开原配置 |
-| 其他 DSH | 用原来的插件管理器安装新包 | 用原来的插件管理器恢复升级前的包。配套目录里含 `dsh-whale-travel-0.7.8.tgz` |
+| Windows DSH Web | 关闭同一配置的 Web，运行 `Install-0.8.1.cmd`，重开原配置 | 关闭 Web，在完整配套目录运行 `Restore-0.8.0.cmd`，再开原配置 |
+| 其他 DSH | 用原来的插件管理器安装新包 | 用原来的插件管理器恢复升级前的包。配套目录里含 `dsh-whale-travel-0.8.0.tgz` |
 
-回退到 [0.7.8](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.7.8) 后会恢复旧版制图行为。更新和回退后核对小人、版式、二维码、邀请设置及原有插件。不要为了测试更换用户的小人或重新订票。
+回退到 [0.8.0](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.8.0) 后仍能使用手写明信片，部分网络下可能只读到基础场景。更新和回退后核对小人、版式、二维码、邀请设置及原有插件。不要为了测试更换用户的小人或重新订票。
 
 当天的节目单、手记和新增场景通过独立内容仓更新。重新查询即可，无需为每天的新内容重装插件。

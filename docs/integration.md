@@ -94,3 +94,4 @@ WHALE_TRAVEL_PUBLIC_TEST=1 node scripts/test-default-source.mjs
 - 通用入口 `ferry receipt --ferry <原班次> --photo --out-dir media` 只把核对过的图片输出到宿主目录。`attachment` 是可以交付的图片，`letter` 和原船票留在原会话。实拍获取失败时仍可核对独立的卡册回执。不会用本地旅行画冒充实拍。
 - 有效的 `departed` 回信在没有奖励信息时给出 `album` 公共入口。没有实际返航确认时不补普通入口。`cards` 只接受已核对的专属航程引用与状态，本机拼接固定官方页面。`ready` 可拆、`started` 续选、`opened` 回看、`check` 待核对。公开图里没有私人链接。
 - 仅在码头明确支持时使用关联流程。`ferry pair start`、`status`、`confirm --stdin`、`revoke` 分别对应 DSH 的 `pair_start`、`pair_status`、`pair_confirm` 和 `pair_revoke`。验证码仅供本人在可信的私人会话使用。小屋授权后才可核对同一位主人的同行。旅伴没有读写积分的接口。
+- 0.8.1 起，当码头给出有效期不超过 180 秒的临时编号时，`pair_wait` 返回指向小屋的 `url` 及可直接转述的 `markdown`。`wtPair` 仅用于定位请求。打开链接不会建立关联、订票或授权扣分。已有直播身份可直接复制六位数字。请勿自动访问链接或把数字写入指令参数。旧码头只给十位码时保留原有手动入口。正式服务开放时间以当班提示为准。
