@@ -20,10 +20,14 @@ const usage = [
   'node src/skill-cli.js settings set [--character V046] [--change-character] [--custom 小人.png|none] [--style auto|scenic|postmark|midnight] [--qr on|off] [--ambient on|off] [--probability 0.2] [--ferry ask|on|off]',
   'node src/skill-cli.js invitation',
   'node src/skill-cli.js ferry owner --stdin|--status|--clear',
+  '  --status 查同行设置和找 UID 的方法。--solo 仅本次独行。--met-in-live 仅用于主人已在私聊说过本班相遇的回信。',
   'node src/skill-cli.js ferry pair start|status|confirm --stdin|revoke',
   'node src/skill-cli.js ferry status',
-  'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] --confirm-public',
-  'node src/skill-cli.js ferry receipt --ferry 原班次 [--photo [--caption 手写短句] [--out-dir 聊天附件目录]]',
+  'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] [--solo] --confirm-public',
+  'node src/skill-cli.js ferry receipt --ferry 原班次 [--met-in-live] [--photo [--original] [--caption 手写短句] [--out-dir 聊天附件目录]]',
+  'node src/skill-cli.js ferry memory offer --ferry 原班次',
+  'node src/skill-cli.js ferry memory --confirm-once|skip --ferry 原班次',
+  'memory 仅供可信私聊宿主接入，先交付原版。模型不得设置会话标记或代为确认。详见 SKILL.md。',
   '查询、选景、旅行和制图可以指定 --pack 每日包 和 --format json|markdown。构图与设置见 SKILL.md。',
 ].join('\n')
 

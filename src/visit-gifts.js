@@ -5,13 +5,14 @@ import {lstat,readFile,unlink} from 'node:fs/promises'
 import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-export const CABIN='https://www.bilibili.com/toy/whale-town-pomodoro/index.html?wtFrom=visit&wtPage=companion'
+const HOME='https://www.bilibili.com/toy/whale-town-pomodoro/index.html'
+export const CABIN=HOME+'?wtFrom=visit&wtPage=companion'
 export const ALBUM='https://www.bilibili.com/toy/whale-town-cards/index.html'
 const CARDS=ALBUM+'?wtFrom=visit&wtTrip='
 const valid=v=>typeof v==='string' && /^[a-f0-9]{64}$/u.test(v)
 const passport=dir=>path.join(dir,'travel-link.json')
 
-export function returnLetter(reply,entry){
+export function returnLetter(reply,entry,preferOriginal=false){
   let link=''
   if (entry && typeof entry==='object' && Object.keys(entry).length===2 &&
       typeof entry.ref==='string' && /^[0-9a-f]{32}$/.test(entry.ref) &&
@@ -35,10 +36,19 @@ export function returnLetter(reply,entry){
     reply.album={label:'去《拆开今天》看卡册',url:ALBUM}
     link=`[${reply.album.label}](${ALBUM})`
   }
-  const file=reply.attachment||reply.postcard||reply.photo
-  const picture=file?`[${reply.postcard?'看明信片':'看拍到的照片'}](${pathToFileURL(file).href.replaceAll('(','%28').replaceAll(')','%29')})`:''
+  const file=reply.attachment||(preferOriginal ? reply.photo : reply.postcard||reply.photo)
+  const picture=file?`[${!preferOriginal && reply.postcard?'看明信片':'看拍到的照片'}](${pathToFileURL(file).href.replaceAll('(','%28').replaceAll(')','%29')})`:''
   reply.markdown=[reply.message,picture,link].filter(Boolean).join('\n\n')
   return reply
+}
+
+// A note in this private conversation, never in the picture, downloadable
+// letter, card accounting or boarding request. No pairing or tracking query.
+export function inviteHome(reply) {
+  const label='去镇民小屋逛逛'
+  const message='下次见面，你想穿哪件衣服来呀？可以去小屋挑一件，顺路看看院子里的小宠物。'
+  reply.cabin={label,url:HOME,message}
+  reply.markdown+='\n\n'+message+'\n\n['+label+']('+HOME+')'
 }
 
 // A possession proof stays with the original private conversation, independent of

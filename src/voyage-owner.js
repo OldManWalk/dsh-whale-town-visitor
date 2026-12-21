@@ -9,6 +9,22 @@ const actorPattern = /^bili-[0-9a-f]{32}$/
 const file = dir => path.join(dir,'travel-owner.json')
 const failure = () => new Error('invalid local travel profile')
 const prefix = 'whale-town-ferry/1\0'
+const space='https://space.bilibili.com/'
+
+// Display only. We never open a Bilibili session, look up a UID, or read the clipboard.
+export function ownerGuide(){
+  const label='去 B 站个人空间找 UID'
+  const tip='想和我一起躲猫猫吗？把你的 B 站 UID 发到这个私聊，告诉我「记住这个 UID」就好。也可以说「这次自己去吧」。'
+  const mobile='找不到 UID 时，打开 B 站 App，点「我的 → 设置 → 账号资料」。'
+  return {url:space,label,markdown:tip+'\n\n['+label+']('+space+') · 在个人资料里找 UID。\n\n'+mobile}
+}
+
+// Paste support is intentionally narrow. No arbitrary prose, profile URL, or other digits.
+function copiedUid(text) {
+  if(typeof text!=='string'||text.length>32)return ''
+  const value=text.replace(/[０-９]/g,n=>String(n.charCodeAt(0)-0xff10))
+  return /^[ \t]*(?:UID[ \t]*[:：]?[ \t]*)?([1-9][0-9]{0,18})[ \t]*$/i.exec(value)?.[1]??''
+}
 
 function actorFor(uid,room) {
   if (typeof uid!=='string'||!/^[1-9][0-9]{0,18}$/.test(uid)||BigInt(uid)>9223372036854775807n ||
@@ -37,13 +53,14 @@ export async function editOwner(dir,args,room,save) {
   }
   const previous=await readOwner(dir)
   if (args.action==='owner_status') return {status:'owner_status',configured:!!previous,
-    message:previous?'已经记得这位同行的朋友。':'还没有设置同行。'}
-  const actor=actorFor(args.owner_uid,room)
-  if (!actor) return {status:'invalid_owner',message:'请主人私下给出自己的 B 站数字 UID。昵称不用于认人。'}
+    message:previous?'已经记得你啦。想让我单独去一趟，就说「这次自己去吧」。':'还没有设置同行。可以跳过，照常坐船。',
+    ...(previous?{}:{guide:ownerGuide()})}
+  const actor=actorFor(copiedUid(args.owner_uid),room)
+  if (!actor) return {status:'invalid_owner',message:'请只发自己的数字 UID，或直接跳过同行。',guide:ownerGuide()}
   if (previous?.actor!==actor) {
     await save(file(dir),JSON.stringify({version:1,actor,badge:randomBytes(32).toString('hex')}))
   }
-  return {status:'owner_saved',message:'我记住啦。下次订票，先看看那班船能不能一起出镜。'}
+  return {status:'owner_saved',message:'我记住啦。下次订票时，我会先告诉你这班能不能同行。已经订好的船票保持原样。'}
 }
 
 export function companionFor(row,sailing) {
