@@ -301,7 +301,7 @@ test('CLI isolates conversations, refuses ambiguous syntax, and consumes a host 
   ])assert.equal(parseCrossing(['ferry','memory',...argv]),null)
   const {profile}=await setup(t)
   const fixture=path.join(profile,'transport.mjs')
-  const script=fileURLToPath(new URL('../src/skill-cli.js',import.meta.url))
+  const script=fileURLToPath(new URL('./test-v1-cli.mjs',import.meta.url))
   await writeFile(fixture,`
     Date.now=()=>Number(process.env.TEST_NOW)*1000
     globalThis.fetch=async (url,options)=>{

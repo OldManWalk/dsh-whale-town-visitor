@@ -1,0 +1,510 @@
+{
+  "schema": "pixelfx/1",
+  "commit": "5294518ce7c72e48b6100a744596e0acf57f2826",
+  "sheets": {
+    "arcane/portal": {
+      "w": 152,
+      "h": 116,
+      "pivot": [
+        76,
+        106
+      ],
+      "cols": 6,
+      "fps": 16,
+      "frames": 38,
+      "loop": true,
+      "sha256": "e1b5611d9f4bb3ccd6aef0a5d4fb2b53b573b9777d965bd63c6fefd8d8a3997f",
+      "metadataSha256": "30f20bfbbf2ab3a261eb33f0413107199cb5fda5e08f4ffe75e117fcffaf7cb6"
+    },
+    "arcane/rune-circle": {
+      "w": 136,
+      "h": 100,
+      "pivot": [
+        68,
+        80
+      ],
+      "cols": 7,
+      "fps": 16,
+      "frames": 64,
+      "loop": true,
+      "sha256": "4cc26c03c426fe7bb0e5882cc71c6fc68da25e5bb1d0d558ada4214b4389cff9",
+      "metadataSha256": "815827ddec4178d002c6d9c1e77d20f687bdbe4f0c451cc0da184c95a0ced40d"
+    },
+    "arcane/spell-charge": {
+      "w": 120,
+      "h": 86,
+      "pivot": [
+        44,
+        80
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 26,
+      "loop": true,
+      "sha256": "9617e38775d2463800335593521abedf82e17f1ee40602e647bce8fb46b9a33a",
+      "metadataSha256": "2d11a09cfb6102a1fd54c9b045764113d19241bd094d1a64262b512aa84470b1"
+    },
+    "arcane/star-fall": {
+      "w": 232,
+      "h": 172,
+      "pivot": [
+        124,
+        150
+      ],
+      "cols": 6,
+      "fps": 16,
+      "frames": 41,
+      "loop": false,
+      "sha256": "a7f226885e0ec3ee1f291be48ec2a991022d928b6c4840729179c0286377c37a",
+      "metadataSha256": "e13ba18d333205815008d6a4f4faa41d720cc3818882b38826c56f3a3143a38d"
+    },
+    "explosions/firework-burst": {
+      "w": 240,
+      "h": 248,
+      "pivot": [
+        120,
+        100
+      ],
+      "cols": 8,
+      "fps": 16,
+      "frames": 59,
+      "loop": false,
+      "sha256": "ca986adfcfccddb1badf1a0df096d31b4e2e4b50a0c3fff7cc5e88edf5158370",
+      "metadataSha256": "fc8e5b29b197fdcfa56b5f4ffd6962cfa2aae08e25d85a7d2ab46fe0fc5bca7b"
+    },
+    "fire/fire-ring": {
+      "w": 224,
+      "h": 128,
+      "pivot": [
+        112,
+        92
+      ],
+      "cols": 6,
+      "fps": 16,
+      "frames": 63,
+      "loop": false,
+      "sha256": "b085275c36af06d051540a0d84022ad80fd0bd449792d4e77bc990599da78619",
+      "metadataSha256": "e94a3486815fb9a793a88b0aa54103728dd43365c7af6311bf9108b7a9c8e6c3"
+    },
+    "holy/divine-shield": {
+      "w": 88,
+      "h": 84,
+      "pivot": [
+        44,
+        68
+      ],
+      "cols": 7,
+      "fps": 16,
+      "frames": 38,
+      "loop": true,
+      "sha256": "c60d36d3ecaad83512dcbd781741b360592627198e7d3d55f43b1a5acd51fbd5",
+      "metadataSha256": "d412c4b8c76bb60c0f67b155683025d19d4d8d8201e02f73e4ac95ffc53240a8"
+    },
+    "holy/feather-burst": {
+      "w": 160,
+      "h": 160,
+      "pivot": [
+        80,
+        60
+      ],
+      "cols": 7,
+      "fps": 16,
+      "frames": 49,
+      "loop": false,
+      "sha256": "3797afe1a7f3e3a8eeb40a7a954260b593d3e5b95d243cf4c9b4e94603016913",
+      "metadataSha256": "fab91d3137b2f1507d01e401f9c9ed6311be8ffe80b14d4d539e689fc8c58598"
+    },
+    "ice/blizzard-vortex": {
+      "w": 128,
+      "h": 116,
+      "pivot": [
+        64,
+        102
+      ],
+      "cols": 6,
+      "fps": 16,
+      "frames": 32,
+      "loop": true,
+      "sha256": "99dc4d76da9abf6ac93e33a927a7c6a7ca829142597510dd4d116ed28c61de35",
+      "metadataSha256": "36dfd67a614dcebdc59b8fe34b007848efb73c864573d3140f009166522a2dfa"
+    },
+    "ice/ice-spikes": {
+      "w": 264,
+      "h": 112,
+      "pivot": [
+        24,
+        96
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 49,
+      "loop": false,
+      "sha256": "72f530a8fc50c110481d000b42e6eb113bc1ab57516d134c2e455c55369193fa",
+      "metadataSha256": "94760a437ce0e7039cb354087da1c0cdbbd429c44e7eb30ce83ac0c224eb1b3e"
+    },
+    "impacts/blunt-hit": {
+      "w": 128,
+      "h": 88,
+      "pivot": [
+        64,
+        72
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 15,
+      "loop": false,
+      "sha256": "946d6f9a2539d9bd8e40e20f8bde60e1be72d9a066bd2dc71fc49c4a1b9b3e7f",
+      "metadataSha256": "97fa57db9eb86e89dcdbc1b4d71831a434e0d375d3384990fe54bd8a1029a9a8"
+    },
+    "impacts/crit-hit": {
+      "w": 216,
+      "h": 136,
+      "pivot": [
+        84,
+        106
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 15,
+      "loop": false,
+      "sha256": "b73dda76f5cfd569c65a12cb22c64ad9631ba67e9d51801b57e82d7d9fff85cd",
+      "metadataSha256": "10941b2da71e194f276c0a0db5847686f4df75523c743e39046dfa8241be6f6f"
+    },
+    "impacts/ground-slam": {
+      "w": 288,
+      "h": 208,
+      "pivot": [
+        144,
+        164
+      ],
+      "cols": 7,
+      "fps": 16,
+      "frames": 52,
+      "loop": false,
+      "sha256": "437fc9ff9362a6a093b04b172317c72b6edda0f98cbc1b1caa857950c23441b9",
+      "metadataSha256": "7247eaaa0eed655badc54bcea2d8cb30b307235da702e9066d7f2199219915d2"
+    },
+    "impacts/heavy-landing": {
+      "w": 176,
+      "h": 80,
+      "pivot": [
+        88,
+        60
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 27,
+      "loop": false,
+      "sha256": "ab20f1ab36118cf887dff4579e88155b647d0c1cfb8f840c705098dde38a0745",
+      "metadataSha256": "39780b92266dcaf720873327089bc5302d988d5e1cd99a1472cc0bf1fc2823e1"
+    },
+    "impacts/hit-spark": {
+      "w": 136,
+      "h": 80,
+      "pivot": [
+        44,
+        64
+      ],
+      "cols": 3,
+      "fps": 16,
+      "frames": 9,
+      "loop": false,
+      "sha256": "5ba961111aa506e4cca5baa9cc401ab4ae2bd8223b0c1b508b8dbe2a3f1852f2",
+      "metadataSha256": "49b35f3ff37caf8a40921c4722bda735227184e05e6cda94569db29df30ceea7"
+    },
+    "impacts/parry": {
+      "w": 200,
+      "h": 112,
+      "pivot": [
+        100,
+        96
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 17,
+      "loop": false,
+      "sha256": "9673684d1a3f3c9acfac2c9c507f89359a0e20125a149203e83ea03132752537",
+      "metadataSha256": "37024613e58daa42ac7c780067aa8202c1a10678918d1c1b51ae9ecd40d0e395"
+    },
+    "impacts/shield-block": {
+      "w": 148,
+      "h": 104,
+      "pivot": [
+        40,
+        88
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 19,
+      "loop": false,
+      "sha256": "dd0d1e10947a9d19a03b01056882558622a450794919d21551d3de59604b10d5",
+      "metadataSha256": "a713746a14517465258675f8575eaac3ac0032b8df29edeb9edb598b835948c9"
+    },
+    "lightning/charge-up": {
+      "w": 272,
+      "h": 184,
+      "pivot": [
+        124,
+        148
+      ],
+      "cols": 6,
+      "fps": 16,
+      "frames": 44,
+      "loop": false,
+      "sha256": "5667899a21572a621512dc44e772e93ac48d7ff33deb7bd4774676181b9380b7",
+      "metadataSha256": "6e16fd1c88c5c6e9910b34c174be209e2e574bd73834066961ee5871ea4c2a7c"
+    },
+    "lightning/thunderclap": {
+      "w": 288,
+      "h": 156,
+      "pivot": [
+        144,
+        124
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 31,
+      "loop": false,
+      "sha256": "fd18df1b6bc7d7dec34c07f18f004ed809302810b53afc21a2143763daca8b28",
+      "metadataSha256": "130ff677b6cc7efb6c8c44d67455fab3d7d0dbf3e298794ed88524977e21ae95"
+    },
+    "lightning/zap-hit": {
+      "w": 144,
+      "h": 112,
+      "pivot": [
+        76,
+        56
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 15,
+      "loop": false,
+      "sha256": "9f7db9d46a1ec12b383874756f5316dbc2c6e7a03e5010d39213c6a8163c4986",
+      "metadataSha256": "c1551bbabce0753ad915b329443a43d6a778d7ebd8920980ffa268163ee203df"
+    },
+    "melee/claw-swipe": {
+      "w": 128,
+      "h": 96,
+      "pivot": [
+        36,
+        84
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 15,
+      "loop": false,
+      "sha256": "0686feedf857ecdc3db583c9d045629c18a22f805fd6caf36dda8373d61c31a5",
+      "metadataSha256": "ac2879054a6736db005ed7914da28ed0f6659e4a20773b7f6942e09c008e357d"
+    },
+    "melee/dagger-flurry": {
+      "w": 148,
+      "h": 104,
+      "pivot": [
+        36,
+        86
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 16,
+      "loop": false,
+      "sha256": "1f2b40f00947b535a94a7b7d9ac2119e75eef5c674f11889db65d0f1e2153330",
+      "metadataSha256": "d2114c0a6c9ee0bc0fa226e05c6ade38d68ecd896956caf9b6e0c6e26fb24783"
+    },
+    "melee/double-slash": {
+      "w": 164,
+      "h": 108,
+      "pivot": [
+        44,
+        92
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 14,
+      "loop": false,
+      "sha256": "9dc797e165ba3b839499b22b6b2f16ab04ae6e286ba2f036d2d2174c8fc89b43",
+      "metadataSha256": "e518b0763026dd76ccaf0af6caddaed8e1452819e5237cc4046154109ba4c4dd"
+    },
+    "melee/hammer-smash": {
+      "w": 208,
+      "h": 112,
+      "pivot": [
+        80,
+        92
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 33,
+      "loop": false,
+      "sha256": "4dbe64d21e26dde3211103d69aae9368735042ef374120fce5b59ff12cf6008a",
+      "metadataSha256": "e5eb65ba89b1c2b6591d06ef6380b45684d8823c6d351969675d7fdfe87c5dbb"
+    },
+    "melee/heavy-cleave": {
+      "w": 208,
+      "h": 116,
+      "pivot": [
+        68,
+        96
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 31,
+      "loop": false,
+      "sha256": "ab7eb7aa40ad0db4d9157469b09fcaaad1c1f00f2cd0cdbff65660566252ea15",
+      "metadataSha256": "575b6badb71964bf99c6e7196b59f05945d36e03eaa064cf6798bc6c6ea7853a"
+    },
+    "melee/spear-sweep": {
+      "w": 216,
+      "h": 84,
+      "pivot": [
+        104,
+        70
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 25,
+      "loop": false,
+      "sha256": "f3e4d12a2db6496ab5912377047ca7efafb4c42ec5991832280dc72901299fd1",
+      "metadataSha256": "03e1ee751f299b83d29cd25428bedc7c5851f2c3c25d68c15c97bc6fb8c234d3"
+    },
+    "melee/spin-slash": {
+      "w": 208,
+      "h": 104,
+      "pivot": [
+        104,
+        84
+      ],
+      "cols": 3,
+      "fps": 16,
+      "frames": 14,
+      "loop": false,
+      "sha256": "bf6083b89d58c5df64cac9a79f7e8b4ffba92a51df66d11d10ff3852b2877c87",
+      "metadataSha256": "cb2a0fa7a0ba97b929870cd18dec87717e36af31cd1ad7d7ce5a6b23c891a737"
+    },
+    "melee/sword-slash": {
+      "w": 136,
+      "h": 104,
+      "pivot": [
+        44,
+        92
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 13,
+      "loop": false,
+      "sha256": "993b7da0cd226393fc8ec3207ff70dc371adcf8a6a5dd779c0c9195f14f3a9e9",
+      "metadataSha256": "c48d7d3f1297cac894de6df34d9e4341bb415390399761e76eb62dcd2c87f6d5"
+    },
+    "melee/uppercut": {
+      "w": 132,
+      "h": 128,
+      "pivot": [
+        48,
+        110
+      ],
+      "cols": 4,
+      "fps": 16,
+      "frames": 15,
+      "loop": false,
+      "sha256": "84038033e85f4644f9db0ff4644f418529d65a7f58061d796b95d7daf1a07ef0",
+      "metadataSha256": "5630d34cd1b05a38acc076f7dbb6302725c8f4047e82ebc36c68eb785704c4ab"
+    },
+    "melee/whip-crack": {
+      "w": 192,
+      "h": 80,
+      "pivot": [
+        30,
+        68
+      ],
+      "cols": 3,
+      "fps": 16,
+      "frames": 15,
+      "loop": false,
+      "sha256": "ea9c6e85d4bf577aeabae1a99b848779801f13262a823b290e6061205f4fef6c",
+      "metadataSha256": "ca63a3c0d5ecc348123ab8d3964b124f3a8563cbe26ac8b0d7744abe167c3046"
+    },
+    "nature/healing-bloom": {
+      "w": 124,
+      "h": 120,
+      "pivot": [
+        62,
+        108
+      ],
+      "cols": 10,
+      "fps": 30,
+      "frames": 100,
+      "loop": false,
+      "sha256": "3ec19f60140461cd1a2167cecdcff60d0c5da5790fbcc3a79e0de4ebe45342b0",
+      "metadataSha256": "1f3a6ed345f08aaba5ca1d3b19066e479a9c5e81366a7ecaf93cbbba194403e4"
+    },
+    "pickups/collect-burst": {
+      "w": 112,
+      "h": 108,
+      "pivot": [
+        56,
+        94
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 23,
+      "loop": false,
+      "sha256": "55a749817133331ea54121dfb665313e3d70d25fb397d9fa49491595a258b934",
+      "metadataSha256": "06528d76e69e564456af5877d3c08f244f63776b28413286e3468878842105bf"
+    },
+    "scifi/force-field": {
+      "w": 184,
+      "h": 104,
+      "pivot": [
+        76,
+        84
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 38,
+      "loop": true,
+      "sha256": "d67c3a738d926f083fb1baa5be6149e21ddbb492a696715854b68a63b988ffa8",
+      "metadataSha256": "5d04a5094453226f8312680b15318bdf65d393b701beaea371d3079e484b4803"
+    },
+    "spawn/poof": {
+      "w": 112,
+      "h": 92,
+      "pivot": [
+        56,
+        80
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 27,
+      "loop": false,
+      "sha256": "2d541d6c615bbf9e265f99b763a63d516aa76031a4cc387ba2cc3974b6dee84a",
+      "metadataSha256": "ca7eac472e3a594080619f8d51020fe84da4a9691de4d8b0bce1e48c6d3bae40"
+    },
+    "water/splash": {
+      "w": 176,
+      "h": 100,
+      "pivot": [
+        88,
+        78
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 41,
+      "loop": false,
+      "sha256": "85593b2c9b735391033269cfc741dd91d79a6f17505824b2e0b57d9426c6d6f5",
+      "metadataSha256": "5b20067ae11f0710bd4226bdb3c61062a92dea000eb0d22f972572903d8f930d"
+    },
+    "water/wave-crash": {
+      "w": 224,
+      "h": 104,
+      "pivot": [
+        112,
+        86
+      ],
+      "cols": 5,
+      "fps": 16,
+      "frames": 52,
+      "loop": false,
+      "sha256": "f14e138bc6d227a99db17b3de306f91f3a4410a0e0e8c245a520761ecae2502c",
+      "metadataSha256": "dae81bca310c19948a3a763a81a05a8f2ee03621b3d8ce6e7d638425a2d3d54c"
+    }
+  }
+}

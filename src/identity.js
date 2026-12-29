@@ -83,6 +83,15 @@ export function characterChoices() {
   return catalog.map(({id, label, appearance}) => ({id, label, appearance}))
 }
 
+// Booking reads the same private selection as a walk. A refused ticket must
+// never create, change or export a profile or a local custom-character PNG.
+export async function selectedCharacter(defaultId,storePath) {
+  const configured=cleanId(defaultId)
+  const saved=storePath ? await readSelection(storePath) : null
+  const changed=configured && saved?.configuredCharacterId && configured!==saved.configuredCharacterId
+  return postcardCharacter((changed ? configured : saved?.characterId)||configured||'V046').id
+}
+
 // The one-shot Skill must not alter an installed Desktop profile.
 export function postcardCharacter(id='V046') {
   const entry = catalog.find(x=>x.id===cleanId(id))

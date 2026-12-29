@@ -166,7 +166,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
             disabled,
             onChange: event => props.edit('cardStyle', event.target.value),
             style: {width: '100%', padding: '8px 10px', font: 'inherit'},
-          }, [['dsh', '由大肥鱼按每次故事决定（推荐）'], ['scenic', '优先海风纸笺'], ['postmark', '优先日落航空信'], ['midnight', '优先蓝夜星光']].map(([value, label]) => h('option', {key: value, value}, label))),
+          }, [['dsh', '由旅伴按每次故事决定（推荐）'], ['scenic', '优先海风纸笺'], ['postmark', '优先日落航空信'], ['midnight', '优先蓝夜星光']].map(([value, label]) => h('option', {key: value, value}, label))),
           h(PaperChooser,{state,current:state.cardStyle.text,edit:props.edit,disabled}),
           h('p', {style: {margin: '8px 0 0', opacity: 0.72}}, '点样张选纸色。更换小人或开关二维码，预览会跟着变化。自动模式按故事和光线选纸。')),
         h('div', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16}},
@@ -211,7 +211,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
         h('div', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16}},
           h('div', null,
             h('div', {style: {fontWeight: 600}}, '旧港轮渡'),
-            h('p', {style: {margin: '6px 0 0', opacity: 0.72}}, '想出发时说「查下一班船」。每次订票前会请你确认公开的昵称和气泡。若这班支持赠包，请先在私人会话里说「关联我的小屋」。')),
+            h('p', {style: {margin: '6px 0 0', opacity: 0.72}}, '想出发时说「查元旦互动船」或「查十二月小时班」。新船每班八席、两小时，整班选观光或游戏。确认昵称、气泡、旅行装和材料后即可离线。')),
           h(Switch, {
             checked: state.ferryEnabled.text === 'true',
             disabled,
@@ -221,7 +221,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
         h('div', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16}},
           h('div', null,
             h('div', {style: {fontWeight: 600}}, '在已有回合提供可选参观邀请'),
-            h('p', {style: {margin: '6px 0 0', opacity: 0.72}}, '大肥鱼可以看看或忽略。不会额外唤醒，也不会自动出发。')),
+            h('p', {style: {margin: '6px 0 0', opacity: 0.72}}, '旅伴可以看看或忽略。不会额外唤醒，也不会自动出发。')),
           h(Switch, {
             checked: state.ambient.text !== 'false',
             disabled,
@@ -237,7 +237,7 @@ window.__ModuleLoader__.load({id: 'dsh-whale-travel', factory: require => {
             onChange: event => props.edit('visitProbability', event.target.value),
             style: {width: '100%', padding: '8px 10px', font: 'inherit'},
           }, [['0', '从不'], ['0.1', '10%'], ['0.2', '20%（默认）'], ['0.4', '40%'], ['0.6', '60%'], ['1', '每次已有回合都提供，每天仍只一次']].map(([value, label]) => h('option', {key: value, value}, label))),
-          h('p', {style: {margin: '8px 0 0', opacity: 0.72}}, '邀请只提供目的地，最终是否调用旅行工具由大肥鱼决定。')),
+          h('p', {style: {margin: '8px 0 0', opacity: 0.72}}, '邀请只提供目的地，最终是否调用旅行工具由旅伴决定。')),
         h('p', {style: {margin: 0, opacity: 0.72}}, '修改先保留为草稿，点击“保存设置”后生效。图片和选项不会写入 Toy、ECS、直播或游戏存档。'),
       ))
   }

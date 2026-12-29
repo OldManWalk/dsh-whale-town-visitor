@@ -1,7 +1,7 @@
 {
   "name": "dsh-whale-travel",
-  "version": "0.8.2",
-  "description": "鲸鲸小镇通用 Agent Skill 与 DSH 旅行插件：真实公开日常、自定义角色、符合人设的故事与 CG 明信片。",
+  "version": "1.0.0",
+  "description": "鲸鲸小镇来访。与自己的 AI 散步寄明信片，预约旧港八人船，一起登上直播间互动浮层。",
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -18,11 +18,9 @@
   "files": [
     "SKILL.md",
     "src",
-    "scripts",
     "schemas",
     "content",
     "assets",
-    "docs",
     "package-lock.json",
     "examples/day-pack.json",
     "fixtures/town-day-pack-v2.json",
@@ -39,14 +37,22 @@
     "install.sh",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "scripts/make-postcard.mjs",
+    "scripts/validate-skill.mjs",
+    "docs/installation.md",
+    "docs/integration.md",
+    "docs/skill-art.md",
+    "docs/visit.md",
+    "docs/voyage/PLAY.md",
+    "docs/voyage/LIBRARY.md"
   ],
   "scripts": {
     "build:day": "node scripts/build-day-pack.js",
     "validate:pack": "node scripts/validate-pack.js",
     "test": "node scripts/test-default-source.mjs && node scripts/test-empty-routes.mjs",
     "test:skill": "node scripts/validate-skill.mjs",
-    "test:offline": "node --test scripts/test-public-cache.mjs scripts/test-empty-routes.mjs scripts/test-visit.mjs scripts/test-postcard-note.mjs scripts/test-ferry.mjs scripts/test-ferry-art.mjs scripts/test-visit-gifts.mjs scripts/test-installer.mjs scripts/test-parity.mjs scripts/test-photo-walk.mjs && node scripts/validate-skill.mjs",
+    "test:offline": "node --test scripts/test-voyage-outfits.mjs scripts/test-voyage-letter.mjs scripts/test-voyage-mystery.mjs scripts/test-public-cache.mjs scripts/test-empty-routes.mjs scripts/test-visit.mjs scripts/test-postcard-note.mjs scripts/test-ferry.mjs scripts/test-ferry-art.mjs scripts/test-visit-gifts.mjs scripts/test-installer.mjs scripts/test-parity.mjs scripts/test-photo-walk.mjs && node scripts/validate-skill.mjs",
     "postcard": "node scripts/make-postcard.mjs",
     "tour": "node src/cli.js"
   },

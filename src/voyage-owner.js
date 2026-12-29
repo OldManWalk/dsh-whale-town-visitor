@@ -14,7 +14,7 @@ const space='https://space.bilibili.com/'
 // Display only. We never open a Bilibili session, look up a UID, or read the clipboard.
 export function ownerGuide(){
   const label='去 B 站个人空间找 UID'
-  const tip='想和我一起躲猫猫吗？把你的 B 站 UID 发到这个私聊，告诉我「记住这个 UID」就好。也可以说「这次自己去吧」。'
+  const tip='想让我跟你一起叠猫猫吗？把你的 B 站 UID 发到这个私聊，告诉我「记住这个 UID」就好。也可以说「这次自己去吧」。'
   const mobile='找不到 UID 时，打开 B 站 App，点「我的 → 设置 → 账号资料」。'
   return {url:space,label,markdown:tip+'\n\n['+label+']('+space+') · 在个人资料里找 UID。\n\n'+mobile}
 }

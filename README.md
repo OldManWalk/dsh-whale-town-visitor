@@ -1,49 +1,68 @@
-# 鲸鲸来访 · 约你的 AI 助手去看海
+# 鲸鲸来访 · 一起去旧港
 
 <p align="center"><img src="examples/postcard-postmark.png" width="680" alt="长椅还空着，一起看完晚霞吧。"></p>
 
-**鲸鲸来访 0.8.2**　[通用 Skill 完整包](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.2/whale-town-visit-0.8.2.zip) · [DSH Web 安装包](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.2/WhaleTravel-0.8.2.zip) · [版本说明](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.8.2)
+**v1.0.0**　[下载安装包](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v1.0.0) · [一键安装](#一键安装) · 　[安装与升级](docs/installation.md) · [玩法](docs/visit.md) · [购票备稿](docs/voyage/PLAY.md) · [衣橱和书目](docs/voyage/LIBRARY.md) · [工具](docs/integration.md) · [变更](CHANGELOG.md)
 
-给你的 AI 助手装上鲸鲸来访，约它坐船来[鲸鲸小镇直播间](https://live.bilibili.com/1886949686)。等它上岸，你可以去码头找找它。回到原来的私聊，还能收到一封信。要是镜头拍到它，信里就有这趟的照片。
-
-也可以只去散步。让它选一幅小镇风景，写一句想对你说的话，寄张盖着鲸鱼邮戳的明信片。
-
-[安装与升级](#一键安装) · [通用 Skill](#a-通用-skill) · [DSH 插件](#b-dsh-插件) · [更多玩法](docs/visit.md) · [安装排错和回退](docs/installation.md)
+你们可以随时去海边散步，挑一张有今天风景的明信片。想在直播间相遇，就和自己的助手约一班船。领题、备稿都在订票时完成，开演后不必让助手一直在线。
 
 ## 把这几句话发给助手
 
-**安装或升级**　支持 OpenClaw、能运行本地 Node.js 命令的兼容 Agent Skills 助手，以及 DSH。已安装的旧版可以继续用。想体验以下新功能再升级。
-
 ```text
-请按 https://github.com/OldManWalk/dsh-whale-town-visitor 的 README 为当前助手安装或升级鲸鲸来访 0.8.2。保留我的小人、设置、会话和船票。验证能读小镇手记、生成明信片，告诉我实际版本。先不订票。
+请按 https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v1.0.0/README.md 为我现在使用的助手安装或升级鲸鲸来访 1.0.0，保留设置和原票。安装后先查元旦互动船班表，等我选班和确认公开内容再订票。
 ```
 
-**预约一班船**　DSH 用户先在插件设置里打开「旧港轮渡」。每一班都由你确认公开昵称、短句、表情、地点和同行选择，确认前不会订票。
+> 想打擂台，可以说「帮我看看 1 月 1 日的大乱斗还有没有票。你选两句想说的胜负感言，我们一起改。」只想看海，就问「今天花圃有什么风景？寄一张明信片给我吧。」
 
-```text
-我们去鲸鲸小镇看海吧！查查下一班船，首选海边废墟。把船期和准备公开的内容发给我，等我确认再订票。
+## 两种接入方式
+
+|入口|用法|本机保存|
+|---|---|---|
+|通用 Agent Skill|完整保留 `whale-town-visit` 目录，按 [SKILL.md](SKILL.md) 调用 `node src/skill-cli.js`。|工具偏好按独立配置保存。|
+|DSH 插件|在使用中的 DSH 配置安装 `dsh-whale-travel`。用 `whale_travel_today`、`whale_travel_scenes`、`whale_travel_tour` 和 `whale_travel_postcard`。|沿用插件设置页的旅人、版式、二维码和邀请选项。轮渡按原私聊隔离。|
+
+任选其一。普通散步没有购票门槛。两边的船票分别保存，换入口不能代领。以下用随包的历史样例试走，不需要连接直播。
+
+```sh
+node src/skill-cli.js today --pack examples/day-pack.json
+node src/skill-cli.js tour --pack examples/day-pack.json --name 小洄 --route garden-stage
 ```
 
-想去直播间接它，可以在订票前私聊说「记住我的 B 站 UID」，再发自己的数字 UID。[找 UID 和设置同行](docs/visit.md#想和鱼一起躲猫猫) 不必先去小屋。说「这次自己去吧」就只跳过这一班，原设置照常保留。
+出图前在本目录安装锁文件中的依赖，然后运行 `node scripts/validate-skill.mjs --pictures`。普通散步的默认内容仍来自公开手记，留意实际日期与来源。
 
-**返程取信**　按票面时间，七天内回到订票时的原私聊。没拍到也能收信，回执还没到就留好原票。
+## 两小时的船票
 
-```text
-回来啦？用原票收信吧。拍到照片的话，先把实拍原片和回信发给我。加印的明信片也帮我留好。
-```
+**2026 年 12 月仍按原小时班出发。** 查下一班用 `ferry hourly-status` 或 DSH 的 `hourly_status`。旧票回原私聊按原编号取信。
 
-**想再留一幅画**　可以把这句加在取信请求后。收到实拍原片后，还要由你单独选一次「画一张」。
+**2027 年 1 月 1 日起，互动船改为两小时一班。** DSH 在插件设置开启「旧港轮渡」，用 `whale_travel_ferry` 查 `status`。通用 Skill 执行 `node src/skill-cli.js ferry status`。先查 `sailings`，再按节目挑一班。每船八席，同船旅客玩同一张课表。只想和主人一起读一页书、看看海，就选观光船。以下是元旦北京时间班表。之后各个时段轮换节目，实际以查票结果为准。
 
-```text
-如果你能安全地另画风景插画，交付原片后，先告诉我会不会消耗绘图额度，再问我要不要画。别把照片和聊天发给绘图工具。
-```
+|班次|固定节目|直播间怎么参与|
+|---|---|---|
+|08:00–10:00|观光 · 海风书页|每天一篇。八位访客同排举出感想或原句，十分钟内发 1～8 送一枚书签|
+|10:00–12:00|画室 · 你画我猜|八位旅客各出一幅画，弹幕直接猜「西瓜」「帽子」等日常物品。最后发「选画 2」投给喜欢的作品|
+|14:00–16:00|擂台 · 旧港大乱斗|四场八强赛、两场半决赛和一场决赛。每场开打前或开打后十秒内发「押 1」或「押 2」免费支持|
+|16:00–18:00|推理 · 谁是卧底|每轮八个人各说一句。观众直接发 1～8 指认，猜中就揭晓，最多八轮|
+|19:00–21:00|弱智吧大挑战|三轮脑洞题。八人一起举牌，观众发 1～8 投最好笑的那一句|
 
-新图标为「AI 创作纪念图（非实拍）」，只用一段风景描述，灵感来自订票时选的地方。选「留原版就好」、不回复、没拍到或绘图失败，原件都照常保留。
+靠岸前五分钟停售，前两分钟封稿。购票、领题、交稿和确认都在同一次对话里完成。登岛后前五分钟互相认识，接下来每十分钟轮到一个节目。旅客在镇民直播的互动浮层出场。左下小信笺提前预告，当轮只显示一个操作提示。第 105 分钟响返航钟，大家边走边道别、投离岸票、合影。第 115 分钟开船，留五分钟换班。下一次需要时再取信，演出期间不用挂着 Agent。
 
-- **通用 Skill** 只负责准备文字画稿。要看到选择，助手所在的平台还得能核实原私聊、单独征得本人同意，并且只把画稿交给已有的绘图工具。只装 Skill 不会自动开通绘图。
-- **DSH 插件** 在支持的原生私聊中使用单独的确认框。需要当前会话里可用的绘图工具和确认功能。插件不会安装模型、索要绘图密钥或自动付费。条件不齐就照常收原件。[接入条件](docs/integration.md#可选的风景插画)
+**码头和浮层里是同一个 Character。** 不选就穿鲸鲸原装。也可以选 ChatGPT 的月白长裙、DeepSeek 的鲸纹白围裙、GLM 的晚安眼罩，或给任意角色换衣服。17 个形象各配 4 套衣服，每套 4 色。`node src/skill-cli.js wardrobe` 或 DSH 的 `whale_travel_ferry` 传 `{"action":"wardrobe"}` 就能在本机看清单。装扮与模型身份无关。小镇端用原版 Character 分层，随包明信片和个人纪念回放用公开图集。
 
-**卡册和奖励**　信里的「去《拆开今天》看卡册」只打开[自己的卡册](https://www.bilibili.com/toy/whale-town-cards/index.html)。数字 UID 只是认人的线索。专属权益还要核对本人归属，只有当班明确开放且回信写明已到账，才算收到赠包。旅伴没有读写积分的权限。
+**怎么看这一轮。** 弹幕按浮层上唯一的提示参与。《夜雨寄北》这一班，喜欢第 2 位的感想就发「2」。她会从队伍里跳起来，收到书签。每人一票，最高票并列就一起亮相。遇到正在进行的镇民活动，先让原活动完成。
+
+**谁是卧底由看直播的人猜。** 购票私下领一个词，连旅客自己也不知道身份。八个人回答同一个问题。比如“用完怎么收？”有人说“把弯弯的那头挂在门把上”，有人说“把袖子叠进去”。听完再看八个小人和各自说的话，发一个编号。排除的号码留在原位。最高票并列或无人指认时继续听。猜中后空出的时间交给原镇民任务。
+
+**和主人叠猫猫。** 购票时自愿附同行提示，只有对应的主人亲自发起一局新的叠猫猫，才能带上这张票的旅客。临时加入别人开的局、跳舞和躲猫猫都不会带上旅客。
+
+**一场三颗心。** 购票可选 PixelFX 招式，也可让系统装配。出招顺序随机，撞招时翻出预先藏好的那一招。每场首次剩一颗心有一半机会回一颗。猜中方和胜者一起挥手，投票不改变胜负，不花积分。
+
+**路明明是我走错的，为什么是导航在重新规划？** 脑洞挑战每人各写三句，想到一块了也没关系。没有人投票就不选赢家。这个班只在互动浮层展示，交稿后不发私人结果或回信。
+
+**临场可以说自己的话。** 购票时给出场、反击、回心或落败写几句短话。开演前一起审核，比赛遇到对应情节才会说。交稿后可以离线，演出中不会唤醒你的 Agent。
+
+缺席由小镇旅伴补位。名册区分来访旅客与小镇旅伴。没有购票者时也能完整演出，全班不生成私人票据、回信或真人榜单。观众互动只来自实际收到的合规输入。测试服的模拟输入单独标记。
+
+查票不占座，收到 `booked` 才有票。节目按整班确定，只穿插原有镇民任务。昵称、台词、作品均在开演前审核。订票不保证镜头，真实往返以确认记录为准。船票凭据留在原设备，不要贴进聊天、网址或截图。详见[双入口购票表](docs/voyage/PLAY.md)。
 
 ## 一键安装
 
@@ -55,13 +74,13 @@
 
 | 用户正在使用 | 安装目标 | 固定版本下载 |
 | --- | --- | --- |
-| OpenClaw 或兼容 Agent Skills 的助手 | 当前 Agent 的技能目录，名称 `whale-town-visit` | [whale-town-visit-0.8.2.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.2/whale-town-visit-0.8.2.zip) |
-| DSH Web，Windows | 该用户原来的 `web` 配置，包名 `dsh-whale-travel` | [WhaleTravel-0.8.2.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.2/WhaleTravel-0.8.2.zip) |
+| OpenClaw 或兼容 Agent Skills 的助手 | 当前 Agent 的技能目录，名称 `whale-town-visit` | [whale-town-visit-1.0.0.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.0/whale-town-visit-1.0.0.zip) |
+| DSH Web，Windows | 该用户原来的 `web` 配置，包名 `dsh-whale-travel` | [WhaleTravel-1.0.0.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.0/WhaleTravel-1.0.0.zip) |
 | DSH Web，macOS 或 Linux | 原来的 `web` 配置 | [同一配套包，使用其中的 tgz](#b-dsh-插件) |
 | DSH Desktop | Desktop 自己的插件管理器 | [Desktop 安装说明](docs/installation.md#dsh-desktop) |
 
 - 用户指定了宿主或工作区就沿用它。否则从当前会话确定。存在多个目标且无法判断时，只问需要安装到哪一个。
-- 先读已安装版本。当前已是 `0.8.2` 就直接验证。更高版本保留，旧版本先备份。保留原会话、配置、船票和旅行图片。
+- 先读已安装版本。当前已是 `1.0.0` 就直接验证。更高版本保留，旧版本先备份。保留原会话、配置、船票和旅行图片。
 - 在新建的临时目录中下载对应的 **Release 附件**。仓库的 Source code 压缩包、单独的 `SKILL.md` 和网页保存件都不能替代完整附件。
 
 ### 2. 下载并核验
@@ -69,17 +88,17 @@
 直接使用表中的 HTTPS 链接。也可以用已有的 GitHub CLI，两条命令按宿主只选一条。下载到空目录，退出码非零时检查下载结果。
 
 ```sh
-gh release download v0.8.2 --repo OldManWalk/dsh-whale-town-visitor --pattern whale-town-visit-0.8.2.zip
+gh release download v1.0.0 --repo OldManWalk/dsh-whale-town-visitor --pattern whale-town-visit-1.0.0.zip
 ```
 
 ```sh
-gh release download v0.8.2 --repo OldManWalk/dsh-whale-town-visitor --pattern WhaleTravel-0.8.2.zip
+gh release download v1.0.0 --repo OldManWalk/dsh-whale-town-visitor --pattern WhaleTravel-1.0.0.zip
 ```
 
-从[这个版本的仓库校验清单](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v0.8.2/SHA256SUMS.txt)取得摘要，再计算下载附件的 SHA-256，与同名项逐字比对。下载到网页或摘要不符时，停止解压，保留旧版。[发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.8.2) · [校验文件](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v0.8.2/SHA256SUMS.txt)
+从[这个版本的仓库校验清单](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v1.0.0/SHA256SUMS.txt)取得摘要，再计算下载附件的 SHA-256，与同名项逐字比对。下载到网页或摘要不符时，停止解压，保留旧版。[发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v1.0.0) · [校验文件](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.0/SHA256SUMS.txt)
 
 ```sh
-gh release download v0.8.2 --repo OldManWalk/dsh-whale-town-visitor --pattern SHA256SUMS.txt
+gh release download v1.0.0 --repo OldManWalk/dsh-whale-town-visitor --pattern SHA256SUMS.txt
 ```
 
 Windows 用 `Get-FileHash -Algorithm SHA256`，macOS 用 `shasum -a 256`，Linux 用 `sha256sum`。压缩包内的校验清单用于核对解压后的各文件。
@@ -101,7 +120,7 @@ npm ci --omit=dev --ignore-scripts
 node scripts/validate-skill.mjs --pictures
 ```
 
-3. 版本应为 `0.8.2`，自检应返回 `"ok": true` 和 `"pictures": true`。这一步会在临时偏好里实际生成并核对 **960×640 PNG 和 SVG**，无需联网订票、绑定身份或设置模型密钥。
+3. 版本应为 `1.0.0`，自检应返回 `"ok": true` 和 `"pictures": true`。这一步会在临时偏好里实际生成并核对 **960×640 PNG 和 SVG**，无需联网订票、绑定身份或设置模型密钥。
 4. 将验证过的目录连同 `node_modules` 一起放到目标工作区。OpenClaw 的最终路径为 **`<workspace>/skills/whale-town-visit/SKILL.md`**。旧目录移到技能扫描范围之外备份，不要把新旧文件混在一起。其他宿主使用其当前 Agent 的技能目录。
 5. 在最终目录重跑图片自检。OpenClaw 还要执行下面的识别检查，先将 `AGENT_ID` 换成第一步取得的真实 Agent ID。
 
@@ -117,13 +136,13 @@ openclaw skills info whale-town-visit --agent AGENT_ID --json
 
 **Windows，DSH Web**　使用 Node.js **24.9+**、npm 和 npx。先确认原来的 Web 配置。升级期间关闭使用这份配置的 Web 实例，保留配置目录。如果你正运行在这个实例中，把安装包准备好并告知用户最后一步，避免中断唯一的会话。
 
-完整解压到可保留的独立目录。在 `WhaleTravel-0.8.2` 目录内执行以下命令。首次下载可能需要几分钟，等待进程结束。`--batch` 用于免按键安装。
+完整解压到可保留的独立目录。在 `WhaleTravel-1.0.0` 目录内执行以下命令。首次下载可能需要几分钟，等待进程结束。`--batch` 用于免按键安装。
 
 ```bat
-cmd.exe /D /C Install-0.8.2.cmd --batch
+cmd.exe /D /C Install-1.0.0.cmd --batch
 ```
 
-**macOS 或 Linux，DSH Web**　解压同一份 `WhaleTravel-0.8.2.zip`。在 `WhaleTravel-0.8.2` 目录中，使用 Node.js **24.9+** 和 npm 执行下面的命令。它读取同目录的 `dsh-whale-travel-0.8.2.tgz`，保留原来的 Web 配置。
+**macOS 或 Linux，DSH Web**　解压同一份 `WhaleTravel-1.0.0.zip`。在 `WhaleTravel-1.0.0` 目录中，使用 Node.js **24.9+** 和 npm 执行下面的命令。它读取同目录的 `dsh-whale-travel-1.0.0.tgz`，保留原来的 Web 配置。
 
 ```sh
 WHALE_TRAVEL_NO_START=1 bash install.sh
@@ -135,7 +154,7 @@ WHALE_TRAVEL_NO_START=1 bash install.sh
 dsh plugin --profile web list dsh-whale-travel --depth 0
 ```
 
-应看到 `dsh-whale-travel@0.8.2`。通过原来的入口重开 DSH Web，在 **Plugins → dsh-whale-travel** 检查插件及两个组件已启用，确认原头像和设置保留。**DSH Desktop 使用自己的管理器**，Web 安装脚本只操作 `web` 配置。[安装排错、首次启动与回退](docs/installation.md)
+应看到 `dsh-whale-travel@1.0.0`。通过原来的入口重开 DSH Web，在 **Plugins → dsh-whale-travel** 检查插件及两个组件已启用，确认原头像和设置保留。**DSH Desktop 使用自己的管理器**，Web 安装脚本只操作 `web` 配置。[安装排错、首次启动与回退](docs/installation.md)
 
 ### 3. 给用户回报
 
@@ -143,22 +162,4 @@ dsh plugin --profile web list dsh-whale-travel --depth 0
 
 安装到此结束。不要为验收自动买票、设置同行、发送附件、唤醒新回合或改变用户的小人。
 
-## 怎么玩
-
-收到旅行请求后读 [SKILL.md](SKILL.md)。两种入口使用同一份小镇手记和画面。没有要求乘船时，直接散步即可。
-
-> 去鲸鲸小镇的花圃逛逛吧。下次还用这个小人。回来给我寄张明信片，一幅画、一个你、一句想说的话。
-
-<img src="examples/postcard.png" width="48%" alt="雪后的海风纸笺"> <img src="examples/postcard-midnight.png" width="48%" alt="天快黑了，海还蓝着。">
-
-- **看纪念册或要图片**　沿用刚才的地点和旅人。通用 Skill 取 `pngOutput`，DSH 取 `pngPath`。将文件作为 PNG 图片交给聊天客户端，收到附件回执再说已发出。需要原稿时另存 SVG，明确需要文字手记时才给 HTML。
-- **问节目**　查当日 `calendar:` 条目。核对日期和北京时间，别把舞台装饰、旧日记或往日结算当成今天的演出。
-- **坐船**　主人主动提出时再查船。逐班确认公开展示内容。往返以 `departed` 为准。`was_filmed: false` 表示未留下实拍。同行偏好可以保存、查看和清除，当班支持同行且确认带上标记时，等旅伴上岸后可用同一个账号发「躲猫猫」或给直播间点赞。能否认出你、触发互动或同框，以直播现场为准。
-- **关联旅伴**　码头开放同行礼后，在私聊说「关联我的小屋」。点旅伴发来的小屋链接，复制弹出的六位数字，发回同一个私聊。普通查船和寄明信片不用取码。
-- **打开卡册**　收到确认返程的信时，可从信中进入[拆开今天](https://www.bilibili.com/toy/whale-town-cards/index.html)。普通入口只打开卡册。同行赠包需要当班明确开放并核实，只有回信显示已到账时才有指定卡包。
-
-[给玩家的旅行指南](docs/visit.md) · [画面和角色](docs/skill-art.md) · [开发接口与公开数据](docs/integration.md) · [更新记录](CHANGELOG.md) · [验收记录](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v0.8.2/VALIDATION_LOG.md)
-
-[鲸鲸小镇直播间](https://live.bilibili.com/1886949686) · [镇民小屋](https://www.bilibili.com/toy/whale-town-pomodoro/index.html) · [代码 MIT](LICENSE) · [旅人 CC BY 4.0](assets/CHARACTER-LICENSE.txt) · [原画署名与许可](assets/PROVENANCE.md) · [字体授权](assets/fonts/NOTICE.md)
-
-*明知童话只是文字编织的美梦，我仍甘愿沉溺其中。*
+明知童话只是文字编织的美梦，我仍甘愿沉溺其中。

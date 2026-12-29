@@ -47,10 +47,10 @@ function privateArt(ctx,config,exec,sessionId) {
   }
 }
 
-export function addFerryTool(ctx, config) {
+export function addFerryTool(ctx, config, extend = s => s) {
   // Standalone consumers without a DSH profile retain only the four local tools.
   if (!ctx.get?.('profileContext')?.dir) return
-  ctx.tools.register({
+  ctx.tools.register(extend({
     name: 'whale_travel_ferry',
     description: '只问船期就查 status。暂停时先核对原票。普通散步和自动邀请永不订票。主人同意本班公开内容后才订。仅在主人私聊想同行且需要找 UID 时给一次 guide.markdown，明确要求记住自己的 UID 才用 owner_set，忘记用 owner_clear。本次独行用 solo。不复述数字、不代开个人空间、不索要登录信息、不保证同框。UID 只提示认人，不能核实权益。'
       + '在原私聊用原班次取信。本人已说这班见过面才带 met_in_live，不推断、不追问。回执未齐不声称返程。保留回信 markdown，cabin 是可选小屋邀请。album 只打开普通卡册，只有 cards.state 为 ready 才说赠包到账。本人要求关联小屋才用 pair_start，保留返回的入口。只收原私聊的六位旅伴绑定码给 pair_confirm，只有返回 code 才需手填关联码。pair_status 查询，明确要求解除才用 pair_revoke。'
@@ -114,7 +114,7 @@ export function addFerryTool(ctx, config) {
           const questions=ctx.get?.('userQuestions')
           if (!questions?.ask || !exec?.callId || !exec.signal || exec.signal.aborted) return false
           const yes=canGoAlone?'同意公开展示，带上同行设置':'同意这次公开展示并订票'
-          const solo='同意公开展示，这次让鱼自己去'
+          const solo='同意公开展示，这次不附同行提示'
           const response=await questions.ask({
             agent:exec.agent, signal:exec.signal, wait:{callId:exec.callId},
             questions:[{
@@ -134,5 +134,5 @@ export function addFerryTool(ctx, config) {
       })
       return visit(args,exec?.signal)
     },
-  }, {when: () => config.ferryEnabled === true})
+  },ctx,config), {when: () => config.ferryEnabled === true})
 }

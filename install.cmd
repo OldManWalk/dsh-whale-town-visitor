@@ -26,10 +26,4 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [Whale Travel] Install/update complete. Restart DSH to load the new plugin version.
-if "%WHALE_TRAVEL_NO_START%"=="1" (
-  echo [Whale Travel] Start DSH Web with: npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
-) else (
-  echo [Whale Travel] Starting DSH Web...
-  call npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
-)
 endlocal

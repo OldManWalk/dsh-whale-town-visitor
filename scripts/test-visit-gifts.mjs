@@ -435,7 +435,7 @@ test('DSH offers a current-trip solo button with explicit public consent and lea
   }
   const questions={ask:async q=>{
     received=q.questions[0]
-    const action=received.options.find(o=>o.label.includes('这次让鱼自己去'))
+    const action=received.options.find(o=>o.label.includes('这次不附同行提示'))
     assert(action)
     return {answers:[{id:received.id,selected:[action.label],custom:!approved}]}
   }}

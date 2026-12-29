@@ -3,6 +3,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {reception} from './welcome.js'
 import {addFerryTool} from './ferry-tool.js'
+import {addVoyageTool,extendFerry} from './voyage-tool.js'
 import z from '@deepseek-ai/schemastery'
 import {dayPackFreshness} from './day-pack.js'
 import {createTourOptions, visitChoices, townLetter} from './tour.js'
@@ -33,8 +34,8 @@ const travelProperties = {
   fishName: {type: 'string', description: 'characterName 的旧别名'},
   characterId: {type: 'string', pattern: '^V(003|008|013|018|027|033|039|046|051|056|064|072|078|083|094|098|103|108|112|121)$', description: '公开镇民 Character 编号。首次可由 DSH 决定，之后本地固定；只有用户明确要求才更换'},
   changeCharacter: {type: 'boolean', description: '仅在用户明确要求换一个旅行外观时为 true；未指定 characterId 时随机换一个不同的'},
-  routeId: {type: 'string', enum: ['auto', 'garden-stage', 'woods-farm', 'quiet-day'], description: '大肥鱼决定参观后自主选择的路线；auto 只是插件建议，不代表她自己的选择'},
-  storyId: {type: 'string', description: '大肥鱼想亲自看看的公开故事编号；与 routeId 同时提供时优先使用 storyId'},
+  routeId: {type: 'string', enum: ['auto', 'garden-stage', 'woods-farm', 'quiet-day'], description: '旅伴决定参观后自主选择的路线；auto 只是插件建议，不代表她自己的选择'},
+  storyId: {type: 'string', description: '旅伴想亲自看看的公开故事编号；与 routeId 同时提供时优先使用 storyId'},
   choiceReason: {type: 'string', description: '她为什么想看这件公开的小事，保留给她自己的叙事'},
   personality: {type: 'string', description: '用户自定义角色的人设、性格和说话方式，用于形成自己的旅行故事'},
   storyText: {type: 'string', description: '用户 DSH 按自己角色人设写好的旅行故事，原样使用，不由插件改写'},
@@ -85,7 +86,9 @@ export function apply(ctx, config = {}) {
   }
 
   const host=reception()
-  addFerryTool(ctx, baseConfig)
+  const voyageConfig={...baseConfig,characterStore:exec=>localFiles(exec).storePath}
+  addFerryTool(ctx, baseConfig, (spec,host)=>extendFerry(spec,host,voyageConfig))
+  addVoyageTool(ctx, voyageConfig)
 
   ctx.tools.register({
     name: 'whale_travel_today',
@@ -147,7 +150,7 @@ export function apply(ctx, config = {}) {
 
   ctx.tools.register({
     name: 'whale_travel_tour',
-    description: '大肥鱼可以自主决定是否参观。未提供 storyId 或 routeId 时只返回可忽略的参观理由与选项，不生成旅行；她作出选择后，返回同一版本的公开事实、路线或故事和 NPC 上下文。候选不代表实际事件，镇民外观默认固定。',
+    description: '旅伴可以自主决定是否参观。未提供 storyId 或 routeId 时只返回可忽略的参观理由与选项，不生成旅行；她作出选择后，返回同一版本的公开事实、路线或故事和 NPC 上下文。候选不代表实际事件，镇民外观默认固定。',
     parameters: {type: 'object', properties: travelProperties, additionalProperties: false},
     output: {
       ...objectOutput,
@@ -187,7 +190,7 @@ export function apply(ctx, config = {}) {
         memoryLine: {type: 'string', description: '用户 DSH 按角色和故事写的一句短句，不超过 24 字；留空使用地点句子'},
         keepsakeName: {type: 'string', description: '用户 DSH 为这次故事命名的旅行纪念；留空使用地点默认纪念'},
         includeQRCodes: {type: 'boolean', description: '是否带 Toy 与直播间二维码，默认 false；用户明确需要推广入口时设为 true'},
-        cardStyle: {type: 'string', enum: ['scenic', 'postmark', 'midnight'], description: '由大肥鱼按本次故事选择画布；不提供时才使用 Desktop 偏好或通用兜底'},
+        cardStyle: {type: 'string', enum: ['scenic', 'postmark', 'midnight'], description: '由旅伴按本次故事选择画布；不提供时才使用 Desktop 偏好或通用兜底'},
         sceneFocus: {type: 'string', enum: ['xMinYMin', 'xMidYMin', 'xMaxYMin', 'xMinYMid', 'xMidYMid', 'xMaxYMid', 'xMinYMax', 'xMidYMax', 'xMaxYMax'], description: 'DSH 按 CG 主体构图选择的裁切焦点'},
         characterScale: {type: 'number', minimum: 1, maximum: 8, description: '镇民的像素倍数。缺省使用场景推荐比例'},
         characterFoot: {type: 'array', items: {type: 'number', minimum: 0, maximum: 1}, minItems: 2, maxItems: 2, description: 'DSH 自定义镇民脚点，相对场景宽高的归一化坐标'},

@@ -1,0 +1,2368 @@
+{
+  "schema": "whale.visitor-outfits/1",
+  "size": [
+    24,
+    26
+  ],
+  "dyes": [
+    "classic",
+    "dawn",
+    "mint",
+    "night"
+  ],
+  "ink": "ksmliagh",
+  "profiles": {
+    "jingjing": {
+      "label": "鲸鲸",
+      "title": "潮汐水手裙",
+      "detail": "海蓝卷发、偏戴的白水手帽和金星领结",
+      "head": [
+        [
+          2,
+          "...kkkkkkkk........"
+        ],
+        [
+          2,
+          "..khhhahhhhk......."
+        ],
+        [
+          2,
+          ".khihaahhihk......."
+        ],
+        [
+          3,
+          "..kaagaaakkkk....."
+        ],
+        [
+          2,
+          "...kkgkkkllmlkk...."
+        ],
+        [
+          2,
+          "...kliliillllmmkk.."
+        ],
+        [
+          2,
+          "..kllillmllmmmggk.."
+        ],
+        [
+          2,
+          ".kmmlllmmmmmlghgk.."
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mllsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smlsk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          "..kllms...........slmk"
+        ],
+        [
+          0,
+          ".ksmmms...........msllsk"
+        ],
+        [
+          0,
+          ".kmmmlm...........mmsmmk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmksiiaggaiimklmmsk"
+        ],
+        [
+          0,
+          ".ksmmiimmiagiimmsiimsk"
+        ],
+        [
+          0,
+          "..kskmismmiiimmms..mk.ll"
+        ],
+        [
+          0,
+          ".kkms..miihhhiiim..mlksl"
+        ],
+        [
+          0,
+          "klmms..miihhhiiimmsmskmk"
+        ],
+        [
+          0,
+          ".kskmsmmsiiiiiimssmmmlsk"
+        ],
+        [
+          0,
+          "..kiimmmmmiiiimmmmsskk"
+        ],
+        [
+          0,
+          "...kkigiihiihiihiigkk"
+        ],
+        [
+          0,
+          "...................."
+        ]
+      ],
+      "palettes": [
+        [
+          "海风",
+          "142949 1e4370 276594 57aaca b2f5f6 206e9c ffbe54 fffff6"
+        ],
+        [
+          "朝霞",
+          "142949 1e4370 276594 57aaca b2f5f6 9a283c ffb564 fffff6"
+        ],
+        [
+          "青柚",
+          "142949 1e4370 276594 57aaca b2f5f6 116755 ffea64 fffff6"
+        ],
+        [
+          "夜航",
+          "142949 1e4370 276594 57aaca b2f5f6 382967 b5d8ff fffff6"
+        ]
+      ],
+      "eyes": "13849e 83f5ed",
+      "fabrics": [
+        "174e76 2f96b4 7cded8 1e628b ffc044",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "154c43 2b8557 9ad98c 116755 ffea64",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "claude": {
+      "label": "Claude",
+      "title": "杏花茶会",
+      "detail": "铜橘色长卷发、黑缎蝴蝶结和橙色小雏菊",
+      "head": [
+        [
+          0,
+          ""
+        ],
+        [
+          9,
+          "kkkkk"
+        ],
+        [
+          7,
+          "kksmlmmkk"
+        ],
+        [
+          5,
+          "kksmhlmlmlmmkk"
+        ],
+        [
+          4,
+          "kmlhlmlmllmmsakk"
+        ],
+        [
+          4,
+          "klmlmlmmllmmsaagk"
+        ],
+        [
+          4,
+          "kmlmmlmmmsmmskgak"
+        ],
+        [
+          4,
+          "kmmmsmmmssmmsskkk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksmm...........msska"
+        ],
+        [
+          0,
+          "...klmm...........mlska"
+        ],
+        [
+          0,
+          "..kslms...........smmk"
+        ],
+        [
+          0,
+          "..kmlms...........smlsk"
+        ],
+        [
+          0,
+          ".klmmsm...........smhlk"
+        ],
+        [
+          0,
+          ".kmmlsm...........ssslmk"
+        ],
+        [
+          0,
+          ".klmmss...........smmlsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          ".kmlmskihikgkiihsmlmlk"
+        ],
+        [
+          0,
+          ".ksmmiihkakkaaihiiimmsk"
+        ],
+        [
+          0,
+          ".kmlihimhaagahimm..msmk"
+        ],
+        [
+          0,
+          ".kmmi..hhiimihkkk..llmk"
+        ],
+        [
+          0,
+          ".ksmm..himmghikgaakmsmk"
+        ],
+        [
+          0,
+          "..kskiiimaimihkagakssk"
+        ],
+        [
+          0,
+          "..kkiiimaaiimhkgaakiik"
+        ],
+        [
+          0,
+          "..kkgiiiahihhhkiiikkk"
+        ],
+        [
+          0,
+          "....kkkkkk....kkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "杏茶",
+          "512837 9f3b26 d26030 f6904a ffdaa1 352435 f69030 fff4d9"
+        ],
+        [
+          "杏花",
+          "512837 9f3b26 d26030 f6904a ffdaa1 932451 ff8d91 fff4d9"
+        ],
+        [
+          "抹茶",
+          "512837 9f3b26 d26030 f6904a ffdaa1 19565c ffe084 fff4d9"
+        ],
+        [
+          "红茶",
+          "512837 9f3b26 d26030 f6904a ffdaa1 382967 b5d8ff fff4d9"
+        ]
+      ],
+      "eyes": "a34225 ffa662",
+      "fabrics": [
+        "3b2535 783d36 c66c35 382536 fa832b",
+        "782540 ce3d68 ff8d99 932451 ff8d91",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "gemini": {
+      "label": "Gemini",
+      "title": "双子星夜",
+      "detail": "蓝紫猫耳、粉金异色瞳、星坠和渐变蓬尾",
+      "head": [
+        [
+          2,
+          ".......kkkk........"
+        ],
+        [
+          2,
+          ".kk...klk.......kk."
+        ],
+        [
+          2,
+          ".kik..kmkk.....kik."
+        ],
+        [
+          2,
+          ".khhkllillllikkhhk."
+        ],
+        [
+          2,
+          "..killiilllillikgk."
+        ],
+        [
+          2,
+          "..klllllmlmlmmgghg."
+        ],
+        [
+          2,
+          ".kmlllmmlmllmlmgkk."
+        ],
+        [
+          2,
+          ".ammmmmmmmammmmaag."
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksll...........mlmk"
+        ],
+        [
+          0,
+          "..klmlm...........lmmk"
+        ],
+        [
+          0,
+          ".kammms...........smmmk"
+        ],
+        [
+          0,
+          ".kammms...........samsk"
+        ],
+        [
+          0,
+          "kamskal...........lamak"
+        ],
+        [
+          0,
+          ".kamksm...........smmaak"
+        ],
+        [
+          0,
+          ".kammms...........smmlak"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          ".kmlalsklligillakaammsk"
+        ],
+        [
+          0,
+          ".kammsamlkghgkammlammk"
+        ],
+        [
+          0,
+          ".kasmlmilamglamli..sak"
+        ],
+        [
+          0,
+          "gkkas..salmkmalms..malg"
+        ],
+        [
+          0,
+          "hgkmk..almiihimmalak.ghg"
+        ],
+        [
+          0,
+          "g.kmamllakimaaalaalk..g"
+        ],
+        [
+          0,
+          ".kaaksmighmmakgihsmak"
+        ],
+        [
+          0,
+          ".kk.kaammakkkkakllak"
+        ],
+        [
+          0,
+          "....kkk..........kkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "星虹",
+          "37275a 3f4293 6662c8 949bfa c0ddff a573e0 f4a5ef fffbff"
+        ],
+        [
+          "晨星",
+          "37275a 3f4293 6662c8 949bfa c0ddff 5d1b3a ffbd9f fffbff"
+        ],
+        [
+          "薄荷星云",
+          "37275a 3f4293 6662c8 949bfa c0ddff 12343e 8cebc8 fffbff"
+        ],
+        [
+          "午夜蓝",
+          "37275a 3f4293 6662c8 949bfa c0ddff 382361 cfadff fffbff"
+        ]
+      ],
+      "eyes": "be417e ff97d2 c47920 ffe484",
+      "fabrics": [
+        "28205a 49439d 9279de 37235e ffa6e8",
+        "4d2030 873552 bf5268 5d1b3a ffbd9f",
+        "102f40 17515d 258583 12343e 8cebc8",
+        "201737 352959 684896 382361 cfadff"
+      ]
+    },
+    "chatgpt": {
+      "label": "ChatGPT",
+      "title": "月白长裙",
+      "detail": "银白长发、珍珠双角、紫瞳、银结发坠和白裙",
+      "head": [
+        [
+          4,
+          "k..............k"
+        ],
+        [
+          3,
+          "kik............kik"
+        ],
+        [
+          3,
+          "klsk..kkkkkk..kslk"
+        ],
+        [
+          3,
+          "kmlskkmllillkkslmk"
+        ],
+        [
+          4,
+          "ksmlmhihiiihmslsk"
+        ],
+        [
+          4,
+          "kkmlihihihhlmmkk"
+        ],
+        [
+          4,
+          "kmlhhlilhiimhisk"
+        ],
+        [
+          4,
+          "klilmillmihlmilk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksli...........lmikk"
+        ],
+        [
+          0,
+          "..kkiii...........limsk"
+        ],
+        [
+          0,
+          ".klmmim...........mmilk"
+        ],
+        [
+          0,
+          ".kkmilm...........ilmsk"
+        ],
+        [
+          0,
+          ".k.klim...........miil.k"
+        ],
+        [
+          0,
+          "klkklsl...........ilmskl"
+        ],
+        [
+          0,
+          "kismlim...........miimsi"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmlikshiihaghhiiskilmlk"
+        ],
+        [
+          0,
+          "kslliihiihggihiihillisk"
+        ],
+        [
+          0,
+          "klhiksiihhahhhiis..ilsk"
+        ],
+        [
+          0,
+          "klsik..liiaaalill..lilk"
+        ],
+        [
+          0,
+          "kisml..ihhihhhihiiilmsk"
+        ],
+        [
+          0,
+          "kllkiihhhhiihhhhhiilklk"
+        ],
+        [
+          0,
+          ".kklihhihhhhihhhihilk.."
+        ],
+        [
+          0,
+          "..khiihhihhhiihhhiiik.."
+        ],
+        [
+          0,
+          "...kkkmllmmmllmmkkk...."
+        ]
+      ],
+      "palettes": [
+        [
+          "月白",
+          "544867 9383b6 beb2dc e5def7 faf6ff 766993 c6c2e1 fffeff"
+        ],
+        [
+          "桃花雪",
+          "544867 9383b6 beb2dc e5def7 faf6ff 9a283c ffb564 fffeff"
+        ],
+        [
+          "薄荷雪",
+          "544867 9383b6 beb2dc e5def7 faf6ff 19565c ffe084 fffeff"
+        ],
+        [
+          "夜丁香",
+          "544867 9383b6 beb2dc e5def7 faf6ff 523c86 e0acff fffeff"
+        ]
+      ],
+      "eyes": "8658b2 d5a8ff",
+      "fabrics": [
+        "7f73a0 b7abd3 e3daf4 81749d c2bde1",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "373056 685396 a38bce 523c86 e0acff"
+      ]
+    },
+    "glm": {
+      "label": "GLM",
+      "title": "晚安白蕾丝",
+      "detail": "墨发尖耳、闭眼蕾丝眼罩、银铃和雪尖黑尾",
+      "head": [
+        [
+          2,
+          "kkk...khhkhhk...kkk"
+        ],
+        [
+          2,
+          "kmmkkhhkkkkkhhkkmmk"
+        ],
+        [
+          3,
+          ".khhkksmsssmkkhhk."
+        ],
+        [
+          2,
+          "..khkhssshssshkhk.."
+        ],
+        [
+          3,
+          "...khshhskhhshk..."
+        ],
+        [
+          3,
+          "...khhkkhkkkhhk.."
+        ],
+        [
+          3,
+          "...kmmhhkhhhmmkgg"
+        ],
+        [
+          3,
+          "..klmmmsmmmsmmkkgg"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............ggsk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmksihhagghhiiskmmlsk"
+        ],
+        [
+          0,
+          "kmsmmkssihhghhiisskmmsmk"
+        ],
+        [
+          0,
+          "kmlmskssshhgghhss..kmlmk"
+        ],
+        [
+          0,
+          "kmsmk..sshihhihss..ksmmk"
+        ],
+        [
+          0,
+          "kkmsk..ssishhissssksmmkk"
+        ],
+        [
+          0,
+          ".kmkssslsshggshsslsskmk"
+        ],
+        [
+          0,
+          "..kkssslsshhihssslsskk"
+        ],
+        [
+          0,
+          "...ksgggggkkggggggssk"
+        ],
+        [
+          0,
+          "....kkkkkk..kkkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "墨银",
+          "1c1728 262538 38364d 575675 b4b4d8 262434 bdbbd9 fbfaff"
+        ],
+        [
+          "莓墨",
+          "1c1728 262538 38364d 575675 b4b4d8 5d1b3a ffbd9f fbfaff"
+        ],
+        [
+          "松墨",
+          "1c1728 262538 38364d 575675 b4b4d8 12343e 8cebc8 fbfaff"
+        ],
+        [
+          "紫墨",
+          "1c1728 262538 38364d 575675 b4b4d8 382361 cfadff fbfaff"
+        ]
+      ],
+      "eyes": "6f6b8a d6d3ec",
+      "fabrics": [
+        "1b1826 302e40 4f4d66 211d30 b8b6df",
+        "4d2030 873552 bf5268 5d1b3a ffbd9f",
+        "102f40 17515d 258583 12343e 8cebc8",
+        "201737 352959 684896 382361 cfadff"
+      ]
+    },
+    "grok": {
+      "label": "Grok",
+      "title": "蔷薇小皇冠",
+      "detail": "金色双马尾、黑蝴蝶结、小蝠翼和王冠",
+      "head": [
+        [
+          3,
+          ".......g.g.g......"
+        ],
+        [
+          3,
+          "......kagigak....."
+        ],
+        [
+          3,
+          "...kk.kgggggk.kk.."
+        ],
+        [
+          3,
+          ".kaakklilliillkaak"
+        ],
+        [
+          3,
+          "kaaagkliilillkgaak"
+        ],
+        [
+          3,
+          ".kkkklillmmllkkk.."
+        ],
+        [
+          3,
+          "kmlllmlmlmlmmllmk."
+        ],
+        [
+          3,
+          "klmllmmmmmmlmmlmk."
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllskkhsaghgashkkmllsmk"
+        ],
+        [
+          0,
+          "ksmmmlkisaaggaisklmmmsmk"
+        ],
+        [
+          0,
+          "kmmlsmkassggassak..ssmmk"
+        ],
+        [
+          0,
+          "ksmmk..sasassasas..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..asggggggasmmmmskk"
+        ],
+        [
+          0,
+          ".ksmskammsagasmmasmmskk"
+        ],
+        [
+          0,
+          "..kkassmasaasmsssakkk"
+        ],
+        [
+          0,
+          "...kaggasskkssaggask"
+        ],
+        [
+          0,
+          "....kkkkkk..kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "黑莓",
+          "442838 a85f3f eaa663 ffce86 fff2bd 2a1c30 8c2444 fff6da"
+        ],
+        [
+          "红丝绒",
+          "442838 a85f3f eaa663 ffce86 fff2bd 5d1b3a ffbd9f fff6da"
+        ],
+        [
+          "翡翠绒",
+          "442838 a85f3f eaa663 ffce86 fff2bd 12343e 8cebc8 fff6da"
+        ],
+        [
+          "紫罗兰",
+          "442838 a85f3f eaa663 ffce86 fff2bd 382361 cfadff fff6da"
+        ]
+      ],
+      "eyes": "2b5396 78d6ff",
+      "fabrics": [
+        "1b1527 302039 573449 891739 fbc865",
+        "4d2030 873552 bf5268 5d1b3a ffbd9f",
+        "102f40 17515d 258583 12343e 8cebc8",
+        "201737 352959 684896 382361 cfadff"
+      ]
+    },
+    "kimi": {
+      "label": "Kimi",
+      "title": "棱镜月光",
+      "detail": "冰白长发、月牙、彩虹棱镜和黑白礼裙",
+      "head": [
+        [
+          2,
+          "...khhhkhhhkhhkk..."
+        ],
+        [
+          3,
+          "..khilhhhhhhkkgk.."
+        ],
+        [
+          3,
+          ".khliillilllkgikk."
+        ],
+        [
+          3,
+          ".kililillllgkkakgg"
+        ],
+        [
+          3,
+          "kllillillillaaaaag"
+        ],
+        [
+          3,
+          "kllilllllmllkalak."
+        ],
+        [
+          3,
+          "klmlllmllmlmkaak.."
+        ],
+        [
+          3,
+          "kllmmmmmmlmmlmkgg."
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllskkhsaghgashkkmllsmk"
+        ],
+        [
+          0,
+          "ksmmmlkisaaggaisklmmmsmk"
+        ],
+        [
+          0,
+          "kmmlsmkassggassak..ssmmk"
+        ],
+        [
+          0,
+          "ksmmk..sasassasas..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..asggggggasmmmmskk"
+        ],
+        [
+          0,
+          ".ksmskammsagasmmasmmskk"
+        ],
+        [
+          0,
+          "..kkassmasaasmsssakkk"
+        ],
+        [
+          0,
+          "...kaggasskkssaggask"
+        ],
+        [
+          0,
+          "....kkkkkk..kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "月银",
+          "433d5e 807da4 b7b6d7 e4e5f7 f7f7ff 27263b c7ceea ffffff"
+        ],
+        [
+          "霞月",
+          "433d5e 807da4 b7b6d7 e4e5f7 f7f7ff 5d1b3a ffbd9f ffffff"
+        ],
+        [
+          "水月",
+          "433d5e 807da4 b7b6d7 e4e5f7 f7f7ff 12343e 8cebc8 ffffff"
+        ],
+        [
+          "蓝月",
+          "433d5e 807da4 b7b6d7 e4e5f7 f7f7ff 382361 cfadff ffffff"
+        ]
+      ],
+      "eyes": "726995 d8d4ff",
+      "fabrics": [
+        "222037 373654 6b6d8b 333457 afc1e1",
+        "4d2030 873552 bf5268 5d1b3a ffbd9f",
+        "102f40 17515d 258583 12343e 8cebc8",
+        "201737 352959 684896 382361 cfadff"
+      ]
+    },
+    "qwen": {
+      "label": "Qwen",
+      "title": "绣球折扇",
+      "detail": "长侧辫、蓝紫小礼帽、扇面绣纹和流苏",
+      "head": [
+        [
+          3,
+          ".....kkk........."
+        ],
+        [
+          3,
+          "...khhaak........"
+        ],
+        [
+          3,
+          "..khhaakhkkkkk..."
+        ],
+        [
+          3,
+          ".khhaahklllmlkk.."
+        ],
+        [
+          3,
+          "..kaghliillllmmk."
+        ],
+        [
+          3,
+          "..ggalilllmlmlmk."
+        ],
+        [
+          3,
+          "..kglllmllmmmmlkk"
+        ],
+        [
+          3,
+          "..gmmmlmlmmmlimli"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............ggsk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmskhhiiggiihhksmmlmk"
+        ],
+        [
+          0,
+          "kmmmlikihhaggahhikillmmk"
+        ],
+        [
+          0,
+          "kmmmlikhhiaaghhii..kllmk"
+        ],
+        [
+          0,
+          "kmmmk..iihhhhhiii..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..hhaaggahhhiikmmmk"
+        ],
+        [
+          0,
+          ".kksimmkhiiihihhkkismkk"
+        ],
+        [
+          0,
+          "..klihhhilihhlhiihhlik"
+        ],
+        [
+          0,
+          "..kghhiihhhiihhhhiihgk"
+        ],
+        [
+          0,
+          "...kkkkkkk....kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "紫藤",
+          "36335d 5562a0 8494dc a9b9fc e1e5ff 3e4888 9881ed fffeff"
+        ],
+        [
+          "胭脂",
+          "36335d 5562a0 8494dc a9b9fc e1e5ff 9a283c ffb564 fffeff"
+        ],
+        [
+          "青玉",
+          "36335d 5562a0 8494dc a9b9fc e1e5ff 19565c ffe084 fffeff"
+        ],
+        [
+          "夜兰",
+          "36335d 5562a0 8494dc a9b9fc e1e5ff 382967 b5d8ff fffeff"
+        ]
+      ],
+      "eyes": "605aa8 bfc7ff",
+      "fabrics": [
+        "343677 595eae 9194f5 453c8b b3a3fc",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "hunyuan": {
+      "label": "混元",
+      "title": "朱砂云袖",
+      "detail": "高髻红簪、墨发、朱红交领和素白裙摆",
+      "head": [
+        [
+          4,
+          ".....kkkkkk"
+        ],
+        [
+          4,
+          "....ksmmlssk"
+        ],
+        [
+          4,
+          "....ksmmmmsk"
+        ],
+        [
+          4,
+          "..kkaagggaaakk"
+        ],
+        [
+          4,
+          "..ksmlilllmssk"
+        ],
+        [
+          4,
+          "..kllmmsmmllmk"
+        ],
+        [
+          4,
+          "..kmmssmsmsmmk"
+        ],
+        [
+          4,
+          ".ksmsmmmsmsmmmsk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............ggsk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmskhhiiggiihhksmmlmk"
+        ],
+        [
+          0,
+          "kmmmlikihhaggahhikillmmk"
+        ],
+        [
+          0,
+          "kmmmlikhhiaaghhii..kllmk"
+        ],
+        [
+          0,
+          "kmmmk..iihhhhhiii..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..hhaaggahhhiikmmmk"
+        ],
+        [
+          0,
+          ".kksimmkhiiihihhkkismkk"
+        ],
+        [
+          0,
+          "..klihhhilihhlhiihhlik"
+        ],
+        [
+          0,
+          "..kghhiihhhiihhhhiihgk"
+        ],
+        [
+          0,
+          "...kkkkkkk....kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "丹朱",
+          "201f32 282a46 363853 5b5e79 ece6e4 ab293c f9634d fffbef"
+        ],
+        [
+          "胭脂",
+          "201f32 282a46 363853 5b5e79 ece6e4 9a283c ffb564 fffbef"
+        ],
+        [
+          "竹青",
+          "201f32 282a46 363853 5b5e79 ece6e4 19565c ffe084 fffbef"
+        ],
+        [
+          "月玄",
+          "201f32 282a46 363853 5b5e79 ece6e4 382967 b5d8ff fffbef"
+        ]
+      ],
+      "eyes": "943533 ff9387",
+      "fabrics": [
+        "802138 b12b3b e85646 9e2535 ffc560",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "minimax": {
+      "label": "MiniMax",
+      "title": "珊瑚小记者",
+      "detail": "杏橘到粉红的长发、白贝雷帽和粉红记者证",
+      "head": [
+        [
+          3,
+          "......kkkkkkk....."
+        ],
+        [
+          3,
+          "....khhhhhghhk...."
+        ],
+        [
+          3,
+          "..khhihhhgagihk..."
+        ],
+        [
+          3,
+          "..khiihhiighikk..."
+        ],
+        [
+          3,
+          ".khiihkaaaaamk...."
+        ],
+        [
+          3,
+          ".agakllillllmmkk.."
+        ],
+        [
+          3,
+          "kgagkllmlmllmlmk.."
+        ],
+        [
+          3,
+          ".kmmmlmlmmmlmlmmk."
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmmlmksiiagaaaiisksmmlsk"
+        ],
+        [
+          0,
+          ".kmlmkihimaggamihikmlmk"
+        ],
+        [
+          0,
+          "kmlmskllmmaggamml..kmlmk"
+        ],
+        [
+          0,
+          "ksmmk..gmmagammgg..kmmmk"
+        ],
+        [
+          0,
+          "kssmk..smmmgsmmmliksmskk"
+        ],
+        [
+          0,
+          "..kkggmmsmggmsmmmsggkk"
+        ],
+        [
+          0,
+          "..kammkmllkkllmkmmmak"
+        ],
+        [
+          0,
+          "...kkkmssakkassmkkk"
+        ],
+        [
+          0,
+          ".....kkkkk..kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "珊瑚",
+          "632f43 b54652 ef7b57 ffa477 ffd5a8 e74265 ffa4b9 fff7e8"
+        ],
+        [
+          "蜜桃",
+          "632f43 b54652 ef7b57 ffa477 ffd5a8 913127 ffdca2 fff7e8"
+        ],
+        [
+          "青柠",
+          "632f43 b54652 ef7b57 ffa477 ffd5a8 19565c ffe084 fff7e8"
+        ],
+        [
+          "莓果",
+          "632f43 b54652 ef7b57 ffa477 ffd5a8 382967 b5d8ff fff7e8"
+        ]
+      ],
+      "eyes": "b82449 ff7a81",
+      "fabrics": [
+        "93253f dc405c ff96a0 bb2c4d ffcc7c",
+        "8e3c21 d66124 ffad69 913127 ffdca2",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "llama": {
+      "label": "Llama",
+      "title": "云绒卫衣",
+      "detail": "奶白长卷、绒耳、蓝色无限结和宽松连帽衫",
+      "head": [
+        [
+          3,
+          ".kk....kkk.....kk."
+        ],
+        [
+          3,
+          ".khkk.klhkk..kkhk."
+        ],
+        [
+          3,
+          ".khiiklllllkklihk."
+        ],
+        [
+          3,
+          ".klhiillillillihk."
+        ],
+        [
+          3,
+          "..klillilllilllk.."
+        ],
+        [
+          3,
+          "..kliillllillagak."
+        ],
+        [
+          3,
+          ".khlilllmllmlagagk"
+        ],
+        [
+          3,
+          ".kllmlmlmmmllmlmk."
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmskhhiiggiihhksmmlmk"
+        ],
+        [
+          0,
+          "kmmmlikihhaggahhikillmmk"
+        ],
+        [
+          0,
+          "kmmmlikhhiaaghhii..kllmk"
+        ],
+        [
+          0,
+          "kmmmk..iihhhhhiii..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..hhaaggahhhiikmmmk"
+        ],
+        [
+          0,
+          ".kksimmkhiiihihhkkismkk"
+        ],
+        [
+          0,
+          "..klihhhilihhlhiihhlik"
+        ],
+        [
+          0,
+          "..kghhiihhhiihhhhiihgk"
+        ],
+        [
+          0,
+          "...kkkkkkk....kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "奶绒",
+          "574057 b9918d e6c9ba f9ebdb fffaf2 4971ab 98bfeb fffef4"
+        ],
+        [
+          "杏绒",
+          "574057 b9918d e6c9ba f9ebdb fffaf2 9a283c ffb564 fffef4"
+        ],
+        [
+          "青绒",
+          "574057 b9918d e6c9ba f9ebdb fffaf2 19565c ffe084 fffef4"
+        ],
+        [
+          "星绒",
+          "574057 b9918d e6c9ba f9ebdb fffaf2 382967 b5d8ff fffef4"
+        ]
+      ],
+      "eyes": "5b6096 b2caff",
+      "fabrics": [
+        "446099 6794ca aac9f9 587dc1 9abff3",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "ernie": {
+      "label": "文心一言",
+      "title": "青简书生",
+      "detail": "墨蓝发、卷页发夹和学院领结",
+      "head": [
+        [
+          4,
+          "...kkk.....kk"
+        ],
+        [
+          4,
+          "..kllmkkkkkghk"
+        ],
+        [
+          4,
+          ".kliilmlmgihiik"
+        ],
+        [
+          4,
+          ".kmillmlmkiihhk"
+        ],
+        [
+          4,
+          ".kllmmlmlkgllkk"
+        ],
+        [
+          4,
+          ".kmmlmmmsmkggmk"
+        ],
+        [
+          4,
+          ".ksmssmmslmmlsk"
+        ],
+        [
+          4,
+          ".ksmsmmmsmsmmmsk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmksihhagghhiiskmmlsk"
+        ],
+        [
+          0,
+          "kmsmmkssihhghhiisskmmsmk"
+        ],
+        [
+          0,
+          "kmlmskssshhgghhss..kmlmk"
+        ],
+        [
+          0,
+          "kmsmk..sshihhihss..ksmmk"
+        ],
+        [
+          0,
+          "kkmsk..ssishhissssksmmkk"
+        ],
+        [
+          0,
+          ".kmkssslsshggshsslsskmk"
+        ],
+        [
+          0,
+          "..kkssslsshhihssslsskk"
+        ],
+        [
+          0,
+          "...ksgggggkkggggggssk"
+        ],
+        [
+          0,
+          "....kkkkkk..kkkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "砚蓝",
+          "151e3c 222b5b 344692 596fc0 b7d1ff 334fc1 53d8eb fffdee"
+        ],
+        [
+          "胭砚",
+          "151e3c 222b5b 344692 596fc0 b7d1ff 9a283c ffb564 fffdee"
+        ],
+        [
+          "湖砚",
+          "151e3c 222b5b 344692 596fc0 b7d1ff 19565c ffe084 fffdee"
+        ],
+        [
+          "黛青",
+          "151e3c 222b5b 344692 596fc0 b7d1ff 382967 b5d8ff fffdee"
+        ]
+      ],
+      "eyes": "29499d 75baff",
+      "fabrics": [
+        "183e68 3455ac 507eb9 243f81 9bdfee",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "bing": {
+      "label": "Bing",
+      "title": "晴空耳机",
+      "detail": "湖蓝短发、白耳机和飘带领巾",
+      "head": [
+        [
+          4,
+          "......kkk"
+        ],
+        [
+          4,
+          "....kklimkkk"
+        ],
+        [
+          4,
+          "...kllllilmkk"
+        ],
+        [
+          4,
+          "..klillllmllmk"
+        ],
+        [
+          4,
+          ".kmmlmmlllillmk"
+        ],
+        [
+          4,
+          "khkmmllmmmsmmkhk"
+        ],
+        [
+          4,
+          "kgksssssssssskgk"
+        ],
+        [
+          4,
+          ".ksmsmmmsmsmmmsk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmskhhiiggiihhksmmlmk"
+        ],
+        [
+          0,
+          "kmmmlikihhaggahhikillmmk"
+        ],
+        [
+          0,
+          "kmmmlikhhiaaghhii..kllmk"
+        ],
+        [
+          0,
+          "kmmmk..iihhhhhiii..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..hhaaggahhhiikmmmk"
+        ],
+        [
+          0,
+          ".kksimmkhiiihihhkkismkk"
+        ],
+        [
+          0,
+          "..klihhhilihhlhiihhlik"
+        ],
+        [
+          0,
+          "..kghhiihhhiihhhhiihgk"
+        ],
+        [
+          0,
+          "...kkkkkkk....kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "湖蓝",
+          "12365a 18548b 2487c1 48d5ea a5fff4 145380 ffcb65 fffff8"
+        ],
+        [
+          "珊瑚",
+          "12365a 18548b 2487c1 48d5ea a5fff4 9a283c ffb564 fffff8"
+        ],
+        [
+          "碧波",
+          "12365a 18548b 2487c1 48d5ea a5fff4 19565c ffe084 fffff8"
+        ],
+        [
+          "极光",
+          "12365a 18548b 2487c1 48d5ea a5fff4 382967 b5d8ff fffff8"
+        ]
+      ],
+      "eyes": "0c718e 71e6f5",
+      "fabrics": [
+        "183563 0563a6 3dcae8 165690 ffc955",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "spark": {
+      "label": "讯飞星火",
+      "title": "星火灯笼",
+      "detail": "红棕团子辫、火苗头饰和小灯笼袖",
+      "head": [
+        [
+          4,
+          "...kgk....kgk"
+        ],
+        [
+          4,
+          "kkkagkkkkkkgakkk"
+        ],
+        [
+          4,
+          "kmlgaklllmkagllk"
+        ],
+        [
+          4,
+          "ksmmkllliilkkmsk"
+        ],
+        [
+          4,
+          "kkaklliliilmlakk"
+        ],
+        [
+          4,
+          "...gmlmlmmmskg"
+        ],
+        [
+          4,
+          "..kgmsmssmmmgk"
+        ],
+        [
+          4,
+          ".ksmsmmmsmsmmmsk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllskkhsaghgashkkmllsmk"
+        ],
+        [
+          0,
+          "ksmmmlkisaaggaisklmmmsmk"
+        ],
+        [
+          0,
+          "kmmlsmkassggassak..ssmmk"
+        ],
+        [
+          0,
+          "ksmmk..sasassasas..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..asggggggasmmmmskk"
+        ],
+        [
+          0,
+          ".ksmskammsagasmmasmmskk"
+        ],
+        [
+          0,
+          "..kkassmasaasmsssakkk"
+        ],
+        [
+          0,
+          "...kaggasskkssaggask"
+        ],
+        [
+          0,
+          "....kkkkkk..kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "丹火",
+          "46203c 842637 b44235 ec7045 ffbd73 dd3840 ffd347 fff7dd"
+        ],
+        [
+          "朝花",
+          "46203c 842637 b44235 ec7045 ffbd73 9a283c ffb564 fff7dd"
+        ],
+        [
+          "萤火",
+          "46203c 842637 b44235 ec7045 ffbd73 19565c ffe084 fff7dd"
+        ],
+        [
+          "烛光",
+          "46203c 842637 b44235 ec7045 ffbd73 382967 b5d8ff fff7dd"
+        ]
+      ],
+      "eyes": "bd3d1d ffc35a",
+      "fabrics": [
+        "9f2232 d9393f f15c41 b12a38 ffc345",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "deepseek": {
+      "label": "DeepSeek",
+      "title": "深蓝女仆裙",
+      "detail": "海蓝卷发、白蕾丝头箍、鲸尾、蓝宝石和绣鲸白围裙",
+      "head": [
+        [
+          3,
+          "......kmmmk......."
+        ],
+        [
+          3,
+          ".....kk...mk......"
+        ],
+        [
+          3,
+          "....khihikhihk...."
+        ],
+        [
+          3,
+          "..khhihhihhihhk.."
+        ],
+        [
+          3,
+          ".khhilmmmmmlihhk."
+        ],
+        [
+          3,
+          "khhklillllllmmlhkk"
+        ],
+        [
+          3,
+          "kllliillmllmmmlmkk"
+        ],
+        [
+          3,
+          "kmllmmlllmlmmmlmk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmllmskhhiiggiihhksmmlmk"
+        ],
+        [
+          0,
+          "kmmmlikihhaggahhikillmmk"
+        ],
+        [
+          0,
+          "kmmmlikhhiaaghhii..kllmk"
+        ],
+        [
+          0,
+          "kmmmk..iihhhhhiii..kmmmk"
+        ],
+        [
+          0,
+          "ksmmk..hhaaggahhhiikmmmk"
+        ],
+        [
+          0,
+          ".kksimmkhiiihihhkkismkk"
+        ],
+        [
+          0,
+          "..klihhhilihhlhiihhlik"
+        ],
+        [
+          0,
+          "..kghhiihhhiihhhhiihgk"
+        ],
+        [
+          0,
+          "...kkkkkkk....kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "海蓝",
+          "182444 233867 374f8d 5779b8 9fc7ec 223567 55adf0 fffff6"
+        ],
+        [
+          "玫瑰茶",
+          "182444 233867 374f8d 5779b8 9fc7ec 5d1b3a ffbd9f fffff6"
+        ],
+        [
+          "海玻璃",
+          "182444 233867 374f8d 5779b8 9fc7ec 12343e 8cebc8 fffff6"
+        ],
+        [
+          "星夜",
+          "182444 233867 374f8d 5779b8 9fc7ec 382361 cfadff fffff6"
+        ]
+      ],
+      "eyes": "2558a9 8adaff",
+      "fabrics": [
+        "151c38 252f5b 40518c 1c346c 54b9ee",
+        "4d2030 873552 bf5268 5d1b3a ffbd9f",
+        "102f40 17515d 258583 12343e 8cebc8",
+        "201737 352959 684896 382361 cfadff"
+      ]
+    },
+    "mistral": {
+      "label": "Mistral",
+      "title": "焰霞羽帽",
+      "detail": "金红长发、白羽红帽、狐耳和赤色大尾巴",
+      "head": [
+        [
+          3,
+          ".....kkkkkkkkkkk.."
+        ],
+        [
+          3,
+          "...kiiggggaaagggkk"
+        ],
+        [
+          3,
+          "..khiiaaaaaggaalhk"
+        ],
+        [
+          3,
+          ".kaaliaaaagaklihik"
+        ],
+        [
+          3,
+          "kaggilaaggkkklilkk"
+        ],
+        [
+          3,
+          "aaggggkkllllmmlkk."
+        ],
+        [
+          3,
+          "kkkllmlmllmmmmlagk"
+        ],
+        [
+          3,
+          "..kmllmmmmmlmmklkk"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksml...........mlsk"
+        ],
+        [
+          0,
+          "..klsmm...........mmlsk"
+        ],
+        [
+          0,
+          ".kmmkss...........smmmk"
+        ],
+        [
+          0,
+          "..kmmsk...........msmk"
+        ],
+        [
+          0,
+          ".kmlms............slmk"
+        ],
+        [
+          0,
+          ".kslmk............kmlsk"
+        ],
+        [
+          0,
+          ".kmmssk...........smmsk"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          "kmmlmksiiagaaaiisksmmlsk"
+        ],
+        [
+          0,
+          ".kmlmkihimaggamihikmlmk"
+        ],
+        [
+          0,
+          "kmlmskllmmaggamml..kmlmk"
+        ],
+        [
+          0,
+          "ksmmk..gmmagammgg..kmmmk"
+        ],
+        [
+          0,
+          "kssmk..smmmgsmmmliksmskk"
+        ],
+        [
+          0,
+          "..kkggmmsmggmsmmmsggkk"
+        ],
+        [
+          0,
+          "..kammkmllkkllmkmmmak"
+        ],
+        [
+          0,
+          "...kkkmssakkassmkkk"
+        ],
+        [
+          0,
+          ".....kkkkk..kkkkkkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "朱红",
+          "66253a c05430 f39940 ffc375 ffe8a4 b51c38 f05832 fff5df"
+        ],
+        [
+          "绯樱",
+          "66253a c05430 f39940 ffc375 ffe8a4 9a283c ffb564 fff5df"
+        ],
+        [
+          "松叶",
+          "66253a c05430 f39940 ffc375 ffe8a4 19565c ffe084 fff5df"
+        ],
+        [
+          "鸢尾",
+          "66253a c05430 f39940 ffc375 ffe8a4 382967 b5d8ff fff5df"
+        ]
+      ],
+      "eyes": "c04f23 ffca55",
+      "fabrics": [
+        "64162b ab1838 ed4438 b51d35 ffc956",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    },
+    "seedance": {
+      "label": "Seedance",
+      "title": "音浪舞步",
+      "detail": "紫蓝高侧马尾、冰蓝发环和舞台短外套",
+      "head": [
+        [
+          2,
+          ".....kkk....kkikk.."
+        ],
+        [
+          2,
+          "....klkk...kghgllk."
+        ],
+        [
+          2,
+          "..kkllmmkkkghgkllmk"
+        ],
+        [
+          2,
+          ".klilliilllgggkllmk"
+        ],
+        [
+          2,
+          "khllililllmlgkmlmmk"
+        ],
+        [
+          2,
+          "kllilllmlmlmmkmlmak"
+        ],
+        [
+          2,
+          "kllllmlmllmlmlmmmak"
+        ],
+        [
+          2,
+          "kmmllmlllmlmmmmlaag"
+        ]
+      ],
+      "ears": [
+        [
+          0,
+          "...ksll...........mlmk"
+        ],
+        [
+          0,
+          "..klmlm...........lmmk"
+        ],
+        [
+          0,
+          ".kammms...........smmmk"
+        ],
+        [
+          0,
+          ".kammms...........samsk"
+        ],
+        [
+          0,
+          "kamskal...........lamak"
+        ],
+        [
+          0,
+          ".kamksm...........smmaak"
+        ],
+        [
+          0,
+          ".kammms...........smmlak"
+        ]
+      ],
+      "coat": [
+        [
+          0,
+          ".kmlalsklligillakaammsk"
+        ],
+        [
+          0,
+          ".kammsamlkghgkammlammk"
+        ],
+        [
+          0,
+          ".kasmlmilamglamli..sak"
+        ],
+        [
+          0,
+          "gkkas..salmkmalms..malg"
+        ],
+        [
+          0,
+          "hgkmk..almiihimmalak.ghg"
+        ],
+        [
+          0,
+          "g.kmamllakimaaalaalk..g"
+        ],
+        [
+          0,
+          ".kaaksmighmmakgihsmak"
+        ],
+        [
+          0,
+          ".kk.kaammakkkkakllak"
+        ],
+        [
+          0,
+          "....kkk..........kkk"
+        ]
+      ],
+      "palettes": [
+        [
+          "极光",
+          "3a3266 6959a9 9985ed c7afff f1e2ff 83c8ff 70e6f1 f4feff"
+        ],
+        [
+          "晨星",
+          "3a3266 6959a9 9985ed c7afff f1e2ff 9a283c ffb564 f4feff"
+        ],
+        [
+          "盐汽水",
+          "3a3266 6959a9 9985ed c7afff f1e2ff 19565c ffe084 f4feff"
+        ],
+        [
+          "星云",
+          "3a3266 6959a9 9985ed c7afff f1e2ff 382967 b5d8ff f4feff"
+        ]
+      ],
+      "eyes": "7757bf d8abff",
+      "fabrics": [
+        "383679 675bcc 9b96fb 327bc1 66f6f8",
+        "80283d c9455c ff9185 9a283c ffb564",
+        "144754 217f7b 6bc9ac 19565c ffe084",
+        "292348 514786 9080ce 382967 b5d8ff"
+      ]
+    }
+  },
+  "clothes": {
+    "signature": "原装",
+    "sailor": "水手裙",
+    "academy": "学院制服",
+    "outing": "轻便短装"
+  },
+  "stamps": {
+    "academy": [
+      "vtjHHHHjtv",
+      "tvHjeejHvt",
+      "tvjHeeHjvt",
+      "tvtjHHjtvt",
+      "ttttjjtttt",
+      "dtvddvdtvd",
+      "dtvddvdtvd",
+      "deeeeeeeed"
+    ],
+    "sailor": [
+      "HjjHHHHjjH",
+      "HHjjHHjjHH",
+      "HHHjeejHHH",
+      "HHHejjeHHH",
+      "jjjjjjjjjj",
+      "ttvtvvtvtt",
+      "HHHHHHHHHH",
+      "tjtjttjtjt"
+    ],
+    "outing": [
+      "vHtdHHdtHv",
+      "vHtdHHdtHv",
+      "tHtdHHdtHt",
+      "tHtdHHdtHt",
+      "jjtjHHjtjj",
+      "ddttttttdd",
+      "dHdd..ddHd",
+      "dHdd..ddHd"
+    ],
+    "chatgpt": [
+      "HHLHHHHLHH",
+      "HHLjeejLHH",
+      "HHHHjjHHHH",
+      "LLHLLLLHLL",
+      "jeHjHHjHej",
+      "HHjHHHHjHH",
+      "HLHHLHHHLH",
+      "wHHwHHwHHw"
+    ],
+    "deepseek": [
+      "tLHjHHjHLt",
+      "tHHjeejHHt",
+      "ttHjHHjHtt",
+      "ttHHHHHHtt",
+      "tLHHHHHeLt",
+      "tLHeeeeHLt",
+      "ttLHHHHLtt",
+      "HttHtHtHtH"
+    ],
+    "glm": [
+      "HLHjjjjHLH",
+      "HHLjLLjLHH",
+      "LHHdjjdHHL",
+      "ttddddddtt",
+      "jjHLttLHjj",
+      "HHHHttHHHH",
+      "LHHLHHLHHL",
+      "dLdLddLdLd"
+    ],
+    "llama": [
+      "HHLLLLLLHH",
+      "HHjHHHHjHH",
+      "HHjHHHHjHH",
+      "HHjjHHjjHH",
+      "HjHHjjHHjH",
+      "HHjjHHjjHH",
+      "HHHHHHHHHH",
+      "LLHHHHHHLL"
+    ],
+    "minimax": [
+      "HHLjHHjLHH",
+      "HHHLjjLHHH",
+      "HHHHjjHHHH",
+      "HwHjjjjHwH",
+      "HHHjHHjHHH",
+      "HHHjjjjHHH",
+      "HttHHHHttH",
+      "HtHttttHtH"
+    ],
+    "seedance": [
+      "jHHHttHHHj",
+      "HHeeHHHHHH",
+      "HHeeHHHHHH",
+      "HHHHHHHHHH",
+      "tttjeejttt",
+      "jHHeHHHHHj",
+      "HHjjeejjHH",
+      "dtjj..jjtd"
+    ],
+    "jingjing": [
+      "jjjHHHHjjj",
+      "HjjjHHjjjH",
+      "HHHjyyjHHH",
+      "HHHjyyjHHH",
+      "HHHHjjHHHH",
+      "ttttjjtttt",
+      "vtvvtvvtvv",
+      "HHHHHHHHHH"
+    ]
+  }
+}

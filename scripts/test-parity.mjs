@@ -59,7 +59,7 @@ test('the CLI distinguishes a closed pier, a rejected booking and a lost connect
   async function check(args,offline,code,status) {
     let r
     try {
-      r=await exec(process.execPath,['--import',pathToFileURL(mock).href,src,'ferry',...args],{
+      r=await exec(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('./test-v1-cli.mjs',import.meta.url)),'ferry',...args],{
         cwd:dir,encoding:'utf8',env:{...process.env,HOME:dir,USERPROFILE:dir,
           WHALE_TOWN_PACK_URL:'',TEST_OFFLINE:offline?'yes':'no'}})
     } catch (e) {r=e}

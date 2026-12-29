@@ -1,3 +1,4 @@
+import {firstVoyage} from './voyage-routing.js'
 import os from 'node:os'
 import path from 'node:path'
 import {mkdir,writeFile} from 'node:fs/promises'
@@ -21,20 +22,20 @@ export function parseCrossing(args) {
     const modes={'--stdin':'owner_set','--status':'owner_status','--clear':'owner_clear'}
     return args.length===3 && Object.hasOwn(modes,args[2])?{values:{action:modes[args[2]]},approved:false}:null
   }
-  const options={status:[],book:['--ferry','--name','--line','--spot','--mood','--solo','--confirm-public'],receipt:['--ferry','--photo','--original','--caption','--out-dir','--met-in-live']}
+  const options={status:['--kind','--program'],book:['--ferry','--name','--line','--spot','--mood','--solo','--confirm-public','--program','--identity','--clothes','--dye'],receipt:['--ferry','--replay','--illustration','--photo','--original','--caption','--out-dir','--met-in-live']}
   if (!Object.hasOwn(options,action)) return null
   const fields=new Map()
   for(let i=2;i<args.length;i++) {
     const key=args[i]
     if (!options[action].includes(key)||fields.has(key)) return null
-    if (['--photo','--original','--confirm-public','--solo','--met-in-live'].includes(key)) fields.set(key,true)
+    if (['--photo','--replay','--illustration','--original','--confirm-public','--solo','--met-in-live'].includes(key)) fields.set(key,true)
     else {
       const value=args[++i]
       if (!value || value.startsWith('--')) return null
       fields.set(key,value)
     }
   }
-  if((fields.has('--original')||fields.has('--caption')||fields.has('--out-dir'))&&!fields.has('--photo'))return null
+  if((fields.has('--original')||fields.has('--caption')||fields.has('--out-dir')&&!fields.has('--illustration'))&&!fields.has('--photo'))return null
   const out=fields.get('--out-dir')
   fields.delete('--out-dir')
   const values={action}
@@ -83,6 +84,10 @@ export async function ferryCommand(args,scope='local-cli',cardStyle,includeQRCod
   const artHost=canDeliver && typeof session==='string' && /^[a-zA-Z0-9_-]{16,128}$/.test(session) ? {session:'private:'+session} : undefined
   const visit=harbour({profile:os.homedir(),scope,artHost,cardStyle,includeQRCodes,exportPicture:mediaWriter(command.out),ask:()=>command.approved})
   const result=await visit(command.values)
+  if(command.values.action==='status' && result.ferry_id>=firstVoyage){
+    console.log(JSON.stringify({status:'not_accepting',message:'小时班已收船。请使用 ferry status 查互动班。'}))
+    return
+  }
   console.log(JSON.stringify(result,null,2))
   // A closed timetable is an answered query. A refused booking is still a failure.
   if (command.values.action==='status' && result.status==='not_accepting') return

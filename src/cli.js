@@ -22,7 +22,7 @@ if (!/\.html?$/iu.test(output)) {
 } else {
   const pack = await readDayPack(source)
   const tour = createTour(pack, {
-    fishName: option('--name', '小鱼'),
+    fishName: option('--name', '访客'),
     routeId: option('--route', 'auto'),
     personality: option('--personality', '温柔、好奇，不急着把一天过完'),
   })

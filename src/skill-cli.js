@@ -1,3 +1,4 @@
+import {hourlyTicket,hourlyCompatible,isolatedHarbour,wrongOffice} from './voyage-routing.js'
 import {mkdir, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -20,14 +21,21 @@ const usage = [
   'node src/skill-cli.js settings set [--character V046] [--change-character] [--custom 小人.png|none] [--style auto|scenic|postmark|midnight] [--qr on|off] [--ambient on|off] [--probability 0.2] [--ferry ask|on|off]',
   'node src/skill-cli.js invitation',
   'node src/skill-cli.js ferry owner --stdin|--status|--clear',
-  '  --status 查同行设置和找 UID 的方法。--solo 仅本次独行。--met-in-live 仅用于主人已在私聊说过本班相遇的回信。',
-  'node src/skill-cli.js ferry pair start|status|confirm --stdin|revoke',
-  'node src/skill-cli.js ferry status',
-  'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] [--solo] --confirm-public',
-  'node src/skill-cli.js ferry receipt --ferry 原班次 [--met-in-live] [--photo [--original] [--caption 手写短句] [--out-dir 聊天附件目录]]',
-  'node src/skill-cli.js ferry memory offer --ferry 原班次',
-  'node src/skill-cli.js ferry memory --confirm-once|skip --ferry 原班次',
-  'memory 仅供可信私聊宿主接入，先交付原版。模型不得设置会话标记或代为确认。详见 SKILL.md。',
+  '  --status 查同行设置和找 UID 的方法。--solo 仅省略同行提示，船仍有八席。--met-in-live 仅用于主人已在私聊说过本班相遇的回信。',
+  'node src/skill-cli.js ferry status [--kind sightseeing|game] [--program sight|atelier|cup|mystery|salon]',
+  'node src/skill-cli.js wardrobe   看形象、衣服和配色，默认鲸鲸原装。如 --identity glm --clothes academy --dye mint',
+  'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] [--identity 形象代号] [--clothes signature|sailor|academy|outing] [--dye classic|dawn|mint|night] [--program 班表节目代号] [--solo] --confirm-public',
+  'node src/skill-cli.js ferry receipt --ferry 原班次 [--illustration] [--replay] [--met-in-live] [--photo [--original] [--caption 手写短句] [--out-dir 聊天附件目录]]',
+  'node src/skill-cli.js voyage arena.match --ferry 完整班次 --stdin [--replay]',
+  'node src/skill-cli.js voyage prepare|state|away --ferry 完整班次',
+  'node src/skill-cli.js voyage preview|submit --ferry 完整班次 --stdin [--confirm-materials] [--request-id 编号]',
+  'node src/skill-cli.js voyage art.wall|story.read|canvas.read|shore.read|tea.read|arena.rules|arena.ranking --ferry 完整班次 [--stdin]',
+  'node src/skill-cli.js voyage away.ack|arena.opponent --ferry 完整班次 --stdin',
+  'node src/skill-cli.js voyage promise.done --ferry 完整班次 --stdin --confirm-done',
+  '每班八席，按班表选整班节目。观光读书、画室猜画、擂台、谁是卧底或弱智吧大挑战。购票定稿，场上由观众回应。',
+  '谁是卧底只看自己的词。照前三问各写一句，materials.case 交三个字符串。八句一起预览，不提词名，不猜身份。',
+  '演出中不必在线。图案只传 8 或 16 行色号，先确认预览和安全备选。',
+  '12 月原小时班用 ferry hourly-status。元旦起新船用 ferry status。按原班次订票取信，旧票仍可用 ferry legacy-receipt。',
   '查询、选景、旅行和制图可以指定 --pack 每日包 和 --format json|markdown。构图与设置见 SKILL.md。',
 ].join('\n')
 
@@ -80,7 +88,29 @@ async function main([command,...args]) {
     if (!command) process.exitCode=2
     return
   }
+  if(command==='wardrobe'&&!args.length||command==='ferry'&&args.length===1&&args[0]==='wardrobe'){
+    const {wardrobe}=await import('./voyage-outfits.js')
+    console.log(JSON.stringify(wardrobe(),null,2))
+    return
+  }
+  const hourly=command==='ferry' && args.includes('--ferry') && hourlyTicket(args[0],args[args.indexOf('--ferry')+1])
+  if(hourly){
+    const {parseCrossing}=await import('./ferry-cli.js')
+    const parsed=parseCrossing([command,...args])
+    if(!parsed || !hourlyCompatible(parsed.values)){
+      process.exitCode=2
+      return console.log(JSON.stringify(wrongOffice()))
+    }
+  }
+  if(command==='voyage' || (command==='ferry' && !hourly && ['status','book','receipt'].includes(args[0]))) {
+    const {voyageCommand}=await import('./voyage-cli.js')
+    return voyageCommand(args,localScope,await readSettings())
+  }
   if(command==='ferry') {
+    if (isolatedHarbour() && ['pair','legacy-receipt','memory','hourly-status'].includes(args[0]))
+      throw new Error('隔离航程不连接旧票务或线上小屋。')
+    if (args[0]==='hourly-status' && args.length===1)args[0]='status'
+    if (args[0]==='legacy-receipt')args[0]='receipt'
     const {ferryCommand}=await import('./ferry-cli.js')
     const settings=await readSettings()
     if (args[0]==='book' && settings.ferry==='off') throw new Error('本机已关闭订票，仍可查班次和取回信。')

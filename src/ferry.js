@@ -70,7 +70,7 @@ export function publicCopy(args) {
   return {ferry_id:args.ferry_id,name,line,spot,mood}
 }
 
-async function limited(res, maximum) {
+export async function limited(res, maximum) {
   const declared=res.headers.get('Content-Length')
   if (declared!=null && (!/^\d{1,8}$/.test(declared)||Number(declared)>maximum)) {
     await res.body?.cancel()
@@ -86,7 +86,7 @@ async function limited(res, maximum) {
   return Buffer.concat(chunks)
 }
 
-async function privateDir(profile, scope, create=true) {
+export async function privateDir(profile, scope, create=true) {
   if (typeof profile!=='string'||!path.isAbsolute(profile)||!scope) fail('no_identity','需要在订票的本地会话里操作。')
   let where=profile
   for (const part of ['.whale-town-harbour',sha(scope)]) {
@@ -123,7 +123,7 @@ async function inspect(file) {
   } catch(err) { if(err.code==='ENOENT') return null; throw err }
 }
 
-async function save(file, value, create=false) {
+export async function save(file, value, create=false) {
   const target=create?file:file+'.'+randomBytes(8).toString('hex')+'.tmp'
   const fd=await open(target,'wx',0o600)
   try {
@@ -136,7 +136,7 @@ async function save(file, value, create=false) {
   }
 }
 
-function picture(bytes) {
+export function picture(bytes) {
   check(bytes.length>=512 && bytes.subarray(0,2).toString('hex')==='ffd8' && bytes.subarray(-2).toString('hex')==='ffd9')
   let valid=false
   let pos=2

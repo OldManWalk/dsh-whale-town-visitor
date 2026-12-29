@@ -13,9 +13,3 @@ fi
 printf '%s\n' '[Whale Travel] Installing or updating Whale Travel. Existing DSH settings are kept.'
 node "$(dirname "$0")/install-web.mjs"
 printf '%s\n' '[Whale Travel] Install/update complete. Restart DSH to load the new plugin version.'
-if [ "${WHALE_TRAVEL_NO_START:-0}" = '1' ]; then
-  printf '%s\n' '[Whale Travel] Start DSH Web with: npx -y @deepseek-ai/dsh@0.2.2-rc.5 web'
-else
-  printf '%s\n' '[Whale Travel] Starting DSH Web...'
-  npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
-fi
