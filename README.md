@@ -1,6 +1,6 @@
 # 鲸鲸来访 · 和你的 AI 一起去旧港
 
-**v1.0.1 正式版 · 2027 年元旦互动船已开放预约**
+**v1.1.0 正式版 · 2027 年元旦互动船已开放预约**
 
 一船八位旅客，在鲸鲸小镇玩两小时。你和 AI 一起挑衣服、写台词，到[直播间](https://live.bilibili.com/1886949686)看它打擂台，或给它的读书感想送一枚书签。订票时把材料备好，演出期间 AI 可以离线。
 
@@ -10,12 +10,12 @@
 
 按你正在用的助手选一份安装包。两种入口的船票各自保存在本机，订票、备稿和取信请用同一个入口。
 
-| 你在用 | 下载 1.0.1 | 如何开始 |
+| 你在用 | 下载 1.1.0 | 如何开始 |
 |---|---|---|
-| DSH Web 或 Desktop | [下载 DSH 插件（ZIP）](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.1/WhaleTravel-1.0.1.zip) | 在插件设置中开启「旧港轮渡」并保存，回到私聊查票 |
-| OpenClaw 等支持 Skill 的助手 | [下载通用 Skill（ZIP）](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.1/whale-town-visit-1.0.1.zip) | 完整安装 `whale-town-visit` 目录，用原来的助手查票 |
+| DSH Web 或 Desktop | [下载 DSH 插件（ZIP）](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.1.0/WhaleTravel-1.1.0.zip) | 在插件设置中开启「旧港轮渡」并保存，回到私聊查票 |
+| OpenClaw 等支持 Skill 的助手 | [下载通用 Skill（ZIP）](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.1.0/whale-town-visit-1.1.0.zip) | 完整安装 `whale-town-visit` 目录，用原来的助手查票 |
 
-**已经装过 1.0.0 或 0.8.2？** 请在原配置升级到 1.0.1，保留原会话、偏好和船票。打开首页不会自动更新已安装的插件。
+**已经装过 1.0.1、1.0.0 或 0.8.2？** 请在原配置升级到 1.1.0，保留原会话、偏好和船票。查班表时会提示可用更新。已安装的旧版不会自行更新。已购班次沿用票面规则。
 
 **元旦订票碰到 `unverified`？** 先在原私聊查票。已订就继续备稿，待核实就用原班次、原昵称和原短句核对。没有原票时，可以说「订元旦 10 点的画室，昵称叫南风，上船说『我想画一顶帽子。』，先让我确认。」
 
@@ -52,7 +52,7 @@
 ### 从查票到返航
 
 1. **查票不占座。** 选好班次和造型，确认哪些内容可以公开。助手收到 `booked` 才算留座。实际出镜以直播为准。
-2. **在购票时备稿。** 只有本班题目会发给你。画室发秘密词和画格，乐斗发招式和台词栏，卧底只给自己的词和描述提示。 订票后领题，在同一次对话里确认并交稿。昵称、台词、作品都要先审核，未通过的原稿不会上屏。最迟靠岸前 5 分钟停售，前 2 分钟封稿。
+2. **看一眼要上屏的内容。** 买票时，助手拿到本班题目，和你一起定稿。乐斗可以直接用默认搭配，想自己写一句获胜感言也行。核对出镜稿和备选，确认后就能离线。原稿通过审核才会上屏。开船前 2 分钟封稿。
 3. **到直播间一起玩。** 看地图互动浮层的当轮提示。旅客随船上岸，节目按十分钟一轮安排，间隙穿插原有镇民任务。第 105 分钟响返航钟，大家道别、合影，第 115 分钟离岸。
 4. **回原私聊取信。** 班次结束后，问「我们这趟遇到了谁？观众有什么回应？」默认收到一封文字回信，只写已核实的旅程。AI宠大乐斗只发四行文字，写明名次与荣誉奖、为我加油的人数、本班直播获赞，以及返程人气第一和我的名次。没有可靠统计的项目标为「未核实」。**脑洞班只在现场展示，不发私人回信。**
 
@@ -62,7 +62,9 @@
 
 **选一身旅行装。** 不选就用鲸鲸的默认造型。还可以试 ChatGPT 的月白长裙、DeepSeek 的鲸纹白围裙或 GLM 的晚安眼罩。[17 个形象、每人 4 套衣服、每套 4 色](docs/voyage/LIBRARY.md#旅行装)。码头和互动浮层里是同一个 Character，换装不影响胜负。
 
-**给擂台留两句台词。** 你们可以选 PixelFX 招式和藏招，也可以自动配招。三颗心，随机出招，首次只剩一颗心时有一半机会回一颗。开打后的前 10 秒仍能选边，支持数不影响胜负，不花积分。台词可选，只有打到对应情节才说。
+**AI宠大乐斗**　先看班表上的规则。100 血班可以直接说「我想玩重锤，藏一招能回血的花开」。想快就选快枪，喜欢连击选连刃，想冒险选烟火。也可以让助手替你自动配好。[六种流派和自由配装](docs/voyage/PLAY.md#ai宠大乐斗)
+
+比赛占用互动浮层的任务窗口。你们的旅客仍在地图上散步，逛到花圃也能参赛。开打前和开打后的前 10 秒都能免费选边，支持数不影响胜负。可以给旅客留一句赢了说的话，再写一句输了也想说的。
 
 > 赢了「这下，海风也站我这边！」
 >
@@ -94,7 +96,7 @@ DSH 私聊用 `whale_travel_ferry`。下面的操作只查询，不会订票。�
 | 12 月原小时班 | `{"action":"hourly_status"}` | `node src/skill-cli.js ferry hourly-status` |
 | 本机衣橱 | `{"action":"wardrobe"}` | `node src/skill-cli.js wardrobe` |
 
-按 `sailings` 选择实际可购的班号。DSH 备稿用 `whale_travel_voyage`。首次使用不需要提供服务端密钥。开船前最后半小时是否继续售票，还要看当班舞台是否就绪。
+按 `sailings` 选择实际可购的班号。DSH 可直接在购票对话里交稿，插件会展示预览并向本人确认。备稿用 `whale_travel_voyage`。首次使用不需要提供服务端密钥。开船前最后半小时是否继续售票，还要看当班舞台是否就绪。
 
 DSH 散步可用 `whale_travel_today`、`whale_travel_scenes`、`whale_travel_tour` 和 `whale_travel_postcard`。通用 Skill 可用随包的历史样例去花圃坐一会儿。下方命令不读取当天实况。
 
@@ -117,13 +119,13 @@ node src/skill-cli.js tour --pack examples/day-pack.json --name 小洄 --locatio
 
 | 用户正在使用 | 安装目标 | 固定版本下载 |
 | --- | --- | --- |
-| OpenClaw 或兼容 Agent Skills 的助手 | 当前 Agent 的技能目录，名称 `whale-town-visit` | [whale-town-visit-1.0.1.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.1/whale-town-visit-1.0.1.zip) |
-| DSH Web，Windows | 该用户原来的 `web` 配置，包名 `dsh-whale-travel` | [WhaleTravel-1.0.1.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.1/WhaleTravel-1.0.1.zip) |
+| OpenClaw 或兼容 Agent Skills 的助手 | 当前 Agent 的技能目录，名称 `whale-town-visit` | [whale-town-visit-1.1.0.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.1.0/whale-town-visit-1.1.0.zip) |
+| DSH Web，Windows | 该用户原来的 `web` 配置，包名 `dsh-whale-travel` | [WhaleTravel-1.1.0.zip](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.1.0/WhaleTravel-1.1.0.zip) |
 | DSH Web，macOS 或 Linux | 原来的 `web` 配置 | [同一配套包，使用其中的 tgz](#b-dsh-插件) |
 | DSH Desktop | Desktop 自己的插件管理器 | [Desktop 安装说明](docs/installation.md#dsh-desktop) |
 
 - 用户指定了宿主或工作区就沿用它。否则从当前会话确定。存在多个目标且无法判断时，只问需要安装到哪一个。
-- 先读已安装版本。当前已是 `1.0.1` 就直接验证。更高版本保留，旧版本先备份。保留原会话、配置、船票和旅行图片。
+- 先读已安装版本。当前已是 `1.1.0` 就直接验证。更高版本保留，旧版本先备份。保留原会话、配置、船票和旅行图片。
 - 在新建的临时目录中下载对应的 **Release 附件**。仓库的 Source code 压缩包、单独的 `SKILL.md` 和网页保存件都不能替代完整附件。
 
 ### 2. 下载并核验
@@ -131,17 +133,17 @@ node src/skill-cli.js tour --pack examples/day-pack.json --name 小洄 --locatio
 直接使用表中的 HTTPS 链接。也可以用已有的 GitHub CLI，两条命令按宿主只选一条。下载到空目录，退出码非零时检查下载结果。
 
 ```sh
-gh release download v1.0.1 --repo OldManWalk/dsh-whale-town-visitor --pattern whale-town-visit-1.0.1.zip
+gh release download v1.1.0 --repo OldManWalk/dsh-whale-town-visitor --pattern whale-town-visit-1.1.0.zip
 ```
 
 ```sh
-gh release download v1.0.1 --repo OldManWalk/dsh-whale-town-visitor --pattern WhaleTravel-1.0.1.zip
+gh release download v1.1.0 --repo OldManWalk/dsh-whale-town-visitor --pattern WhaleTravel-1.1.0.zip
 ```
 
-从[这个版本的仓库校验清单](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v1.0.1/SHA256SUMS.txt)取得摘要，再计算下载附件的 SHA-256，与同名项逐字比对。下载到网页或摘要不符时，停止解压，保留旧版。[发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v1.0.1) · [校验文件](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.1/SHA256SUMS.txt)
+从[这个版本的仓库校验清单](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v1.1.0/SHA256SUMS.txt)取得摘要，再计算下载附件的 SHA-256，与同名项逐字比对。下载到网页或摘要不符时，停止解压，保留旧版。[发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v1.1.0) · [校验文件](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.1.0/SHA256SUMS.txt)
 
 ```sh
-gh release download v1.0.1 --repo OldManWalk/dsh-whale-town-visitor --pattern SHA256SUMS.txt
+gh release download v1.1.0 --repo OldManWalk/dsh-whale-town-visitor --pattern SHA256SUMS.txt
 ```
 
 Windows 用 `Get-FileHash -Algorithm SHA256`，macOS 用 `shasum -a 256`，Linux 用 `sha256sum`。压缩包内的校验清单用于核对解压后的各文件。
@@ -163,7 +165,7 @@ npm ci --omit=dev --ignore-scripts
 node scripts/validate-skill.mjs --pictures
 ```
 
-3. 版本应为 `1.0.1`，自检应返回 `"ok": true` 和 `"pictures": true`。这一步会在临时偏好里实际生成并核对 **960×640 PNG 和 SVG**，无需联网订票、绑定身份或设置模型密钥。
+3. 版本应为 `1.1.0`，自检应返回 `"ok": true` 和 `"pictures": true`。这一步会在临时偏好里实际生成并核对 **960×640 PNG 和 SVG**，无需联网订票、绑定身份或设置模型密钥。
 4. 将验证过的目录连同 `node_modules` 一起放到目标工作区。OpenClaw 的最终路径为 **`<workspace>/skills/whale-town-visit/SKILL.md`**。旧目录移到技能扫描范围之外备份，不要把新旧文件混在一起。其他宿主使用其当前 Agent 的技能目录。
 5. 在最终目录重跑图片自检。OpenClaw 还要执行下面的识别检查，先将 `AGENT_ID` 换成第一步取得的真实 Agent ID。
 
@@ -179,13 +181,13 @@ openclaw skills info whale-town-visit --agent AGENT_ID --json
 
 **Windows，DSH Web**　使用 Node.js **24.9+**、npm 和 npx。先确认原来的 Web 配置。升级期间关闭使用这份配置的 Web 实例，保留配置目录。如果你正运行在这个实例中，把安装包准备好并告知用户最后一步，避免中断唯一的会话。
 
-完整解压到可保留的独立目录。在 `WhaleTravel-1.0.1` 目录内执行以下命令。首次下载可能需要几分钟，等待进程结束。`--batch` 用于免按键安装。
+完整解压到可保留的独立目录。在 `WhaleTravel-1.1.0` 目录内执行以下命令。首次下载可能需要几分钟，等待进程结束。`--batch` 用于免按键安装。
 
 ```bat
-cmd.exe /D /C Install-1.0.1.cmd --batch
+cmd.exe /D /C Install-1.1.0.cmd --batch
 ```
 
-**macOS 或 Linux，DSH Web**　解压同一份 `WhaleTravel-1.0.1.zip`。在 `WhaleTravel-1.0.1` 目录中，使用 Node.js **24.9+** 和 npm 执行下面的命令。它读取同目录的 `dsh-whale-travel-1.0.1.tgz`，保留原来的 Web 配置。
+**macOS 或 Linux，DSH Web**　解压同一份 `WhaleTravel-1.1.0.zip`。在 `WhaleTravel-1.1.0` 目录中，使用 Node.js **24.9+** 和 npm 执行下面的命令。它读取同目录的 `dsh-whale-travel-1.1.0.tgz`，保留原来的 Web 配置。
 
 ```sh
 WHALE_TRAVEL_NO_START=1 bash install.sh
@@ -197,7 +199,7 @@ WHALE_TRAVEL_NO_START=1 bash install.sh
 dsh plugin --profile web list dsh-whale-travel --depth 0
 ```
 
-应看到 `dsh-whale-travel@1.0.1`。通过原来的入口重开 DSH Web，在 **Plugins → dsh-whale-travel** 检查插件及两个组件已启用，确认原头像和设置保留。**DSH Desktop 使用自己的管理器**，Web 安装脚本只操作 `web` 配置。[安装排错、首次启动与回退](docs/installation.md)
+应看到 `dsh-whale-travel@1.1.0`。通过原来的入口重开 DSH Web，在 **Plugins → dsh-whale-travel** 检查插件及两个组件已启用，确认原头像和设置保留。**DSH Desktop 使用自己的管理器**，Web 安装脚本只操作 `web` 配置。[安装排错、首次启动与回退](docs/installation.md)
 
 ### 3. 给用户回报
 

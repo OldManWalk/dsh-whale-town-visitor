@@ -104,8 +104,62 @@ function checkLines(r){
   }
 }
 
+// Verify the released transcript, including reflected KO, without re-rolling
+// an attack or inferring a result from a display frame. No playback output.
+function auditHp(r,looks) {
+  const n=(v,hi,lo=0)=>Number.isSafeInteger(v)&&v>=lo&&v<=hi
+  const equal=(a,b)=>pair(a)&&a[0]===b[0]&&a[1]===b[1]
+  const weapons=['回马枪','冰山锤','电光双刃','回航盘','潮汐伞','火箭匣']
+  safe(shape(r,['protocol','source','engine','presentation','match','contest','players','accessories',
+    'durationMs','winner','rounds','actions','hp','tied','highlight','commitment','styles']))
+  safe(r.protocol==='whale.ferry/2'&&['game','simulation'].includes(r.source)&&
+    r.presentation==='pixelfx/1'&&Number.isSafeInteger(r.match)&&r.match>0&&r.durationMs===60000&&
+    ['practice','sailing','exhibition'].includes(r.contest)&&/^[a-f0-9]{32}$/.test(r.commitment))
+  safe(pair(r.players)&&pair(r.accessories)&&r.players[0].id!==r.players[1].id&&pair(r.styles))
+  for(const i of sides){
+    const v=r.players[i]
+    safe(shape(v,['id','kind','name','look',...(v.outfit?['outfit']:[])])&&
+      typeof v.id==='string'&&named(v.name,12)&&looks.includes(v.look)&&['bot','agent'].includes(v.kind))
+    if(v.outfit)safe(validOutfit(v.outfit))
+    safe((v.kind==='agent'?/^p[1-9][0-9]{0,15}$/:/^b[1-8]$/).test(v.id)&&
+      (v.kind!=='bot'||r.contest!=='sailing')&&weapons.includes(r.styles[i]))
+    checkScarf(r.accessories[i])
+  }
+  safe(Array.isArray(r.actions)&&n(r.actions.length,36,1)&&sides.includes(r.winner))
+  let ms=800
+  const hp=[100,100],traits=[false,false],pockets=[false,false],tools=new Set()
+  for(const [i,a] of r.actions.entries()){
+    safe(shape(a,['number','round','side','move','before','hp','damage','heal','block','respond','aid',
+      'mult','crit','clash','trait','atMs','duration','impact']))
+    const s=a.side,t=1-s
+    safe(Math.min(...hp)>0&&sides.includes(s)&&equal(a.before,hp)&&a.number===i+1&&a.round===1+(i>>1)&&
+      n(a.move,42)&&n(a.duration,54000,1)&&a.atMs===ms&&n(a.impact,a.duration-1,1))
+    if(i%2===1)safe(r.actions[i-1].side===t)
+    if(i%4===2)safe(r.actions[i-2].side===t)
+    if(a.move<18)safe(Math.floor(a.move/3)===weapons.indexOf(r.styles[s]))
+    if(a.move>=39){safe(!pockets[s]&&a.round>=8&&a.round<=12);pockets[s]=true}
+    if(a.move>=18&&a.move<30){safe(!tools.has(a.move));tools.add(a.move)}
+    safe(n(a.damage,22)&&n(a.heal,7)&&n(a.block,22)&&n(a.respond,7)&&[0,4].includes(a.aid)
+      &&n(a.mult,3)&&n(a.trait,3)&&typeof a.crit==='boolean'&&typeof a.clash==='boolean')
+    if(a.trait){safe(!traits[t]);traits[t]=true}
+    hp[s]+=a.heal
+    hp[t]-=a.damage
+    safe(hp[s]<=100&&hp[t]>=0&&(!a.respond||a.damage&&hp[t]>0)&&
+      (!a.aid||a.damage&&hp[t]>0&&hp[t]<=32&&a.trait===3))
+    hp[s]-=a.respond
+    hp[t]+=a.aid
+    safe(hp[s]>=0&&equal(a.hp,hp))
+    ms+=a.duration
+  }
+  safe(r.rounds===Math.ceil(r.actions.length/2)&&ms===54800&&equal(r.hp,hp)&&
+    (hp.includes(0)||r.actions.length===36)&&r.tied===(hp[0]===hp[1])&&hp[r.winner]>=hp[1-r.winner])
+  safe(shape(r.highlight,['round','title'])&&r.highlight.round===r.rounds&&
+    r.highlight.title===(r.tied?'同血签':hp.includes(0)?'最后一击':'余血胜出'))
+}
+
 // Validate the authoritative sequence independently before presenting anyone's victory.
 export function auditMatch(r,fx,looks){
+  if(r?.engine==='visitor-hp/1')return auditHp(r,looks)
   safe(shape(r,['protocol','source','engine','presentation','match','contest','players','open','accessories',
     'rounds','winner','hearts','highlight','curtain','durationMs',...(r&&Object.hasOwn(r,'stageLines')?['stageLines']:[])]))
   safe(r.protocol==='whale.ferry/2'&&['game','simulation'].includes(r.source)&&

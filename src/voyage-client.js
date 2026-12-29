@@ -15,6 +15,24 @@ const sha=x=>createHash('sha256').update(x).digest('hex')
 const random=()=>randomBytes(32).toString('hex')
 const hex=x=>typeof x==='string' && /^[0-9a-f]{64}$/.test(x)
 const protocol='whale.ferry/2'
+export const voyageVersion='1.1.0'
+const hpEngine='visitor-hp/1'
+const heartsEngine='visitor-hearts/1'
+// This is an advisory on explicit status reads. Server text, arbitrary URLs,
+// install commands and remote scripts never become part of the advice.
+export function updateHint(value,installed=voyageVersion) {
+  const validVersion=s=>typeof s==='string' && /^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$/.test(s)
+  const rank=s=>s.split('.').reduce((x,y)=>x*10000+Number(y),0)
+  const {minimum,recommended}=value??{}
+  if (![minimum,recommended,installed].every(validVersion)||rank(minimum)>rank(recommended))return
+  const newer=rank(installed)<rank(recommended)
+  const required=rank(installed)<rank(minimum)
+  return {installed,recommended,minimum,newer,required,...(newer?{
+    notice:'鲸鲸来访 '+installed+'，'+(required?'请升级至 ':'建议升级至 ')+recommended+
+      '。从原安装入口更新，保留原配置和船票，无需重购。',
+    url:'https://github.com/OldManWalk/dsh-whale-town-visitor/releases/latest'
+  }:{})}
+}
 const tripPattern=/^[0-9]{8}-[0-9]{4}$/
 const stamp=sec=>new Date(1000*(sec+28800)).toISOString()
 const id=sec=>stamp(sec).slice(0,16).replace(/[-:]/g,'').replace('T','-')
@@ -138,6 +156,7 @@ const invitation={
 
 export function scheduleText(out) {
   const rows=[]
+  if(out.client_update?.newer)rows.push(out.client_update.notice+' '+out.client_update.url)
   let date=''
   for(const s of out.sailings){
     const day=s.ferry_id.slice(0,8)
@@ -145,7 +164,9 @@ export function scheduleText(out) {
       date=day
       rows.push(day.slice(0,4)+' 年 '+Number(day.slice(4,6))+' 月 '+Number(day.slice(6))+' 日 · 北京时间')
     }
-    rows.push(s.depart_at+'–'+hhmm(s.ends_ts)+'　'+s.program_title+'　余票 '+s.seats_left+' 张\n'+invitation[s.program])
+    rows.push(s.depart_at+'–'+hhmm(s.ends_ts)+'　'+s.program_title+'　余票 '+s.seats_left+' 张\n'+
+      (s.program==='cup'?(s.battleEngine===hpEngine?'100 血 · 6 种流派，216 套配装。':s.battleEngine===heartsEngine?'本班沿用三心规则。':'本班以购票题包规则为准。'):'')+
+      invitation[s.program])
   }
   const own=(out.local_tickets??[]).filter(t=>out.sailings.some(s=>s.ferry_id===t.ferry_id))
   for(const t of own)rows.push(t.ferry_id+'　'+(t.state==='booked'?'已订票':'出票待核实，请保留原票'))
@@ -183,7 +204,11 @@ function checkSchedule(row) {
       (b.program_title===title || b.program==='cup'&&b.program_title===legacyCupTitle) && b.kind===(b.program==='sight'?'sightseeing':'game') &&
       JSON.stringify(b.materials)===JSON.stringify(materials) && JSON.stringify(b.agenda)===JSON.stringify(agenda))
     const date=id(s).slice(0,8)
-    if(b.program==='cup'){valid(!cups.has(date));cups.add(date)}
+    if(b.program==='cup'){
+      valid(!cups.has(date));cups.add(date)
+      if(Object.hasOwn(b,'battleEngine'))valid([heartsEngine,hpEngine].includes(b.battleEngine))
+      if(b.battleEngine===hpEngine)valid(typeof b.battleCommitment==='string'&&/^[0-9a-f]{32}$/.test(b.battleCommitment))
+    }
     last=s
   }
 }
@@ -217,6 +242,24 @@ async function continuity(dir){
   return value.profile
 }
 
+function checkBattle(result,record) {
+  const offer=result.brief?.arena
+  if(!offer)return
+  if(record.battleCommitment)valid(record.battleCommitment===offer.commitment)
+  if(offer.engine===hpEngine){
+    valid(offer.maxHp===100&&typeof offer.commitment==='string'&&/^[0-9a-f]{32}$/.test(offer.commitment))
+    valid(safeObject(offer.styles)&&Object.keys(offer.styles).length===6&&
+      ['swift','heavy','combo','return','bloom','spark'].every(k=>Object.hasOwn(offer.styles,k)))
+    valid(Object.hasOwn(offer.styles,offer.defaultStyle))
+    for(const [key,count] of Object.entries({weapon:6,active:3,passive:3,hidden:4})){
+      const choices=offer.choices?.[key]
+      valid(Array.isArray(choices)&&choices.length===count&&new Set(choices).size===count&&
+        choices.every(v=>typeof v==='string'&&/^[\u3400-\u9fff]{1,8}$/u.test(v)))
+      valid(choices.includes(offer.loadout?.[key])&&Object.values(offer.styles).every(v=>choices.includes(v.loadout?.[key])))
+    }
+  }else valid(!offer.engine||offer.engine===heartsEngine)
+}
+
 function checkResponse(obj,secrets) {
   const json=JSON.stringify(obj)
   valid(!secrets.some(s=>s&&json.includes(s)))
@@ -243,7 +286,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         signal?.throwIfAborted()
         const bytes=body===undefined?undefined:JSON.stringify(body)
         valid(!bytes||Buffer.byteLength(bytes)<=8192,'too_large')
-        const headers={Accept:route==='photo'?'image/jpeg':'application/json'}
+        const headers={Accept:route==='photo'?'image/jpeg':route==='status'?'application/json, */*;q=0.1':'application/json'}
         if(bytes)headers['Content-Type']='application/json'
         if(secret)headers.Authorization='Bearer '+secret
         if(continuation){
@@ -287,10 +330,12 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         failure='schedule_unverified'
         const row=await request('status')
         checkSchedule(row)
+        const hint=updateHint(row.client_update)
+        delete row.client_update
+        if(hint)row.client_update=hint
         if(base===officialHarbour)valid(row.sailings.every(b=>b.ferry_id>=firstVoyage))
         checkResponse(row,[])
-        // Existing /2 clients pin the old title. The public catalogue uses
-        // the old spelling. Never change program, agenda, timestamps or ids.
+        // Normalize only the pinned 1.0.0 display label on pre-upgrade harbours.
         for(const slot of [...row.sailings,row.next_ferry,row.current]){
           if(slot?.program==='cup'&&slot.program_title===legacyCupTitle)slot.program_title=programs.cup[0]
         }
@@ -378,7 +423,8 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         failure='ticket_storage'
         const continuation=await continuity(dir)
         if(!record){
-          record={secret:random(),digest,program,start:b.depart_ts,...(quiet?{stageOnly:true}:{}),...(together?{together}:{})}
+          record={secret:random(),digest,program,start:b.depart_ts,...(quiet?{stageOnly:true}:{}),...(together?{together}:{}),
+            ...(b.battleEngine===hpEngine?{battleCommitment:b.battleCommitment}:{})}
           // Another CLI may have won the exclusive create during the owner's
           // confirmation. Never send the losing key or overwrite the first.
           try {await save(file,JSON.stringify(record),true)}
@@ -401,6 +447,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
           delete out.ticket_id
         }
         checkResponse(out,[record.secret,continuation,record.together])
+        if(program==='cup')checkBattle(out,record)
         if(program==='mystery')valid(blindResponse(out,op))
         await save(file,JSON.stringify({...record,booked:true}))
         return out
@@ -454,7 +501,9 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         return result
       }
       if(record.program==='mystery' && ['prepare','preview','submit'].includes(op))valid(blindResponse(result,op))
+      if(record.program==='cup'&&op==='prepare')checkBattle(result,record)
       if(op==='arena.match'){
+        if(record.battleCommitment)valid(result.engine===hpEngine&&result.commitment===record.battleCommitment)
         valid(!Object.hasOwn(result,'stageLines')&&!Object.hasOwn(result,'replay')&&result.match===body.args.match)
         const {verifyMatch}=await import('./voyage-match.js')
         await verifyMatch(result)
