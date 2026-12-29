@@ -1,4 +1,4 @@
-# Patch PixelFX · 旧港大乱斗
+# Patch PixelFX · AI宠大乐斗
 
 素材来自鲸鲸小镇留存的 [Patch pixelfx](https://github.com/patch-gg/pixelfx/tree/5294518ce7c72e48b6100a744596e0acf57f2826)，提交 `5294518ce7c72e48b6100a744596e0acf57f2826`。留存版本以 `VERSION` 核对。使用独立开发副本的原版 CPU 工具导出，前 15 套沿用本地留存，补充 21 套在 N100 隔离目录从相同提交导出，不带原作演员和字体。
 
@@ -14,4 +14,4 @@
 | 回血 | `nature/healing-bloom` |
 | 晋级与谢幕 | `pickups/collect-burst` |
 
-在已核验的同版本开发副本中，逐一用 `node tools/render.mjs <id> --sheet --no-actor --fps 16 --seed 26 --zoom 1 --max 8` 导出。保留完整 PNG、JSON，共 36 套、1175 帧，范围均从 0 到各自 `frames - 1`。每套的原始文件校验值、尺寸、帧数和轴点在 [index.json](index.json)。从项目根运行 `python3 -m demo.fx` 复核。单场回放仅嵌入出场所需图集，特效以原落点、方向和时间轴播放，软件端仅做镜像、就位、缩放和时序裁切。
+在已核验的同版本开发副本中，逐一用 `node tools/render.mjs <id> --sheet --no-actor --fps 16 --seed 26 --zoom 1 --max 8` 导出。演出工程保留完整图集，共 36 套、1175 帧。每套的文件校验值、尺寸、帧数和轴点见 [index.json](index.json)。访客安装包只需招式索引、出处和许可，动画由直播浮层播放。

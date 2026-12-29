@@ -10,7 +10,8 @@ import {readDayPackWithCache,readPublicDayPack,dayPackFreshness,latestPointer} f
 import {readCgManifest} from '../src/cg-library.js'
 import {registerVisitInvitations} from '../src/ambient.js'
 import {chineseGlyphsVisible} from '../src/postcard.js'
-import {createTour,createTourOptions} from '../src/tour.js'
+import {visitorPack} from '../src/visitor-bulletin.js'
+import {createTour,createTourOptions,townLetter} from '../src/tour.js'
 const read=async name=>JSON.parse(await readFile(new URL(name,import.meta.url),'utf8'))
 const example=await read('../examples/day-pack.json')
 const stamp=Date.parse('2026-12-16T23:56:00+08:00')
@@ -603,4 +604,81 @@ test('custom pixel art stays sharp in the exported postcard PNG',async t=>{
   let exact=0
   for(let i=0;i<data.length;i+=4)if(data.readUInt32BE(i)===ink)exact++
   assert.ok(exact>=6*12*6*6,'Expected all six stripes in the original colour, without interpolation')
+})
+
+const atYearEnd=Date.parse('2026-12-29T14:05:03+08:00')
+const bulletinFixture=()=>({...fresh(atYearEnd),facts:[
+  {kind:'weather',id:'weather:current',sourceId:'toy:weather',text:'当前天气晴。'},
+  {kind:'event',id:'event:status',sourceId:'toy:event',text:'《临时任务》正在进行。'},
+  {kind:'project',id:'project:breeze_stage',sourceId:'toy:project:breeze_stage',
+    text:'小麦的晚风舞台仍在建设，当前工序为安装串灯，第2阶段，本阶段 48.76%，总进度 50.97%。'},
+  {kind:'project',id:'completion:1',sourceId:'toy:completion:1',text:'最近登记的完工建筑为林间小屋。'},
+  {kind:'update',id:'mainline:current',sourceId:'toy:city-story',text:'当前公开主线阶段为「旧章节」。'},
+]})
+
+test('today and both tour modes share a short visitor bulletin after digest verification',async t=>{
+  const {tools,init,set,dir}=await mock(t)
+  set(atYearEnd)
+  const raw=bulletinFixture()
+  const bytes=JSON.stringify(raw)
+  const pointer=latestPointer(raw,bytes)
+  const responses=new Map([[DEFAULT_PACK_URL,JSON.stringify(pointer)],[new URL('today.json',DEFAULT_PACK_URL).href,bytes]])
+  globalThis.fetch=async url=>new Response(responses.get(String(url))||'',{status:responses.has(String(url))?200:404})
+  init({packUrl:DEFAULT_PACK_URL,contentCacheDir:dir})
+  const who=session('test-a')
+  const ask=async words=>(await say(tools,who,words)).welcome
+  const today=await say(tools,who,'')
+  const letter=tools.whale_travel_today.output.render({},today)[0].text
+  const choices=await tools.whale_travel_tour.execute({},who)
+  const visit=await tools.whale_travel_tour.execute({routeId:'garden-stage'},who)
+  assert.match(letter,/搭建小麦的晚风舞台.*安装串灯。[\s\S]*筹备跨年倒计时。/u)
+  assert.deepEqual(today.facts,visit.experience.townFacts)
+  for(const result of [today,choices,visit])assert.doesNotMatch(JSON.stringify(result),/临时任务|旧章节|总进度|%|完工建筑|回放/u)
+  for (const text of ['现在的主线是什么？','在建设什么？','今天在搭建什么？']) {
+    const w=await ask(text)
+    assert.match(w.message,/搭建小麦的晚风舞台.*安装串灯/u)
+    assert.deepEqual(w.factIds,['project:breeze_stage'])
+  }
+  assert.equal((await ask('今天有什么活动？')).message,'小镇正在筹备跨年倒计时。')
+  assert.match((await ask('跨年几点开始？')).message,/还没有具体安排/u)
+  assert.equal((await ask('今日新鲜事')).factIds.length,2)
+  assert.deepEqual((await ask('明天跨年吗？')).factIds,[])
+  assert.deepEqual(JSON.parse(await readFile(path.join(dir,'day-pack.json'))).pack,raw)
+  set(Date.parse(raw.validUntil))
+  assert.doesNotMatch(JSON.stringify(await say(tools,who,'')),/筹备跨年|临时任务/u)
+})
+
+test('year-end preparation is dated and subordinate to an actual schedule or a correction',()=>{
+  const outline=(pack,now=atYearEnd,official=true)=>visitorPack(pack,{now,official})
+  const pack=bulletinFixture()
+  const copy=structuredClone(pack)
+  const view=outline(pack)
+  assert.deepEqual(pack,copy)
+  assert.deepEqual(outline(view),view)
+  assert.doesNotMatch(townLetter(outline(pack,atYearEnd,false)),/跨年/)
+  for(const [day,show] of [['2026-12-28',false],['2026-12-29',true],['2026-12-31',true],['2027-01-01',false]]){
+    const now=Date.parse(day+'T23:59:59.999+08:00')
+    const raw={...fresh(now),facts:pack.facts}
+    assert.equal(townLetter(outline(raw,now)).includes('筹备跨年'),show)
+    assert.equal(townLetter(outline(raw,now+1),true).includes('筹备跨年'),false)
+  }
+  const moved={kind:'event',id:'calendar:year-end-20261229',sourceId:'calendar:show',text:'跨年倒计时延期。'}
+  const postponed=outline({...pack,facts:[...pack.facts,moved]})
+  assert.match(townLetter(postponed),/延期/)
+  assert.doesNotMatch(townLetter(postponed),/筹备/)
+  assert.doesNotMatch(townLetter(outline({...pack,facts:[{...pack.facts[1],text:'跨年倒计时取消。'}]})),/筹备/)
+  const final=outline({...pack,facts:[{...pack.facts[2],text:'小麦的晚风舞台已完工。'}]})
+  assert.doesNotMatch(townLetter(final),/搭建|安装串灯/)
+})
+
+test('the public-state fallback follows the current work step and omits one-off tasks',()=>{
+  const base=bulletinFixture()
+  const view=visitorPack({...base,facts:[
+    {kind:'project',id:'project:12',sourceId:'breeze_stage',text:'小麦的晚风舞台正在“调整灯光”，第 3 阶段完成 10%。'},
+    {kind:'event',id:'event:12',sourceId:'event:12',text:'临时任务。'},
+  ]},{now:atYearEnd,official:true})
+  assert.match(townLetter(view),/调整灯光/)
+  assert.doesNotMatch(JSON.stringify(view),/临时任务|安装串灯|10%/)
+  const quiet=visitorPack({...base,facts:[base.facts[1]]},{now:atYearEnd})
+  assert.doesNotMatch(createTourOptions(quiet,{now:atYearEnd}).markdown,/临时任务|跨年/)
 })

@@ -1,20 +1,11 @@
-// Offline, owner-triggered replay. Never interpolate a visitor string into JS, CSS, a path or HTML.
+// Offline verification of an existing, participant-only report. No media or file output.
 import {readFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
-import {validOutfit,outfitPixels} from './voyage-outfits.js'
-import {createStage} from './voyage-stage.js'
+import {validOutfit} from './voyage-outfits.js'
 
-const palette=[null,'#243248','#455477','#6c87a4','#faf7df','#f8c9a1','#ee8151','#ba4958',
-  '#77485a','#46384d','#2a7882','#42b7a5','#9bdbb4','#ffcc53','#ee93ac','#95c9ef']
 const mask=['00000000','00000000','01111110','00111100','00001100','00001110','00000110','00000000']
 const safe=ok=>{if(!ok)throw Error('unverified')}
 const hash=(bytes,fmt='hex')=>createHash('sha256').update(bytes).digest(fmt)
-const file=async (rel,sha)=>{
-  const b=await readFile(new URL('../assets/'+rel,import.meta.url))
-  safe(hash(b)===sha)
-  return b
-}
-const png=data=>'data:image/png;base64,'+data.toString('base64')
 const sides=[0,1]
 const beats={slash:'guard',guard:'impact',impact:'slash'}
 const shape=(o,keys)=>o && typeof o==='object' && !Array.isArray(o) &&
@@ -182,158 +173,11 @@ export function auditMatch(r,fx,looks){
   if(Object.hasOwn(r,'stageLines'))checkLines(r)
 }
 
-function playback(){
-  const $=key=>document.getElementById(key)
-  const {report,sheets,atlas,palette,outfits,voices}=JSON.parse($('video').textContent)
-  const names=report.players.map(p=>(p.kind==='bot'?'◇ ':'')+p.name)
-  $('video').remove()
-  const renderer=createStage(palette,sheets,outfits,voices)
-  const people=new Image()
-  let current=0,running=false,mark=0,frameId
-  const length=report.durationMs
-  const track=$('seek')
-  track.max=length
-  const stamp=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0')
-  const time=ms=>{
-    current=Math.max(0,Math.min(ms,length))
-    track.value=current
-    const s=renderer.draw($('match'),people,report,current)
-    $('subtitle').textContent=s.caption
-    $('subtitle').dataset.side=String(s.speaker??'')
-    $('clock').textContent=stamp(current)+' / '+stamp(length)
-    $('chapter').textContent=s.phase==='opening'?'出场':s.phase==='curtain'?'谢幕':'第 '+s.f.round+' 招'
-    for(const k of [0,1]){
-      $('place'+k).textContent='♥'.repeat(s.hearts[k])+'♡'.repeat(3-s.hearts[k])
-      $('place'+k).setAttribute('aria-label','剩余 '+s.hearts[k]+' 颗心')
-    }
-    if(current>=length)pause()
-  }
-  function pause(){
-    running=false
-    if(frameId)cancelAnimationFrame(frameId)
-    $('play').textContent=current>=length?'再看一遍':'播放'
-  }
-  function tick(now){
-    if(!running)return
-    if(now-mark>=1000/32){
-      time(current+Math.min(125,now-mark)*Number($('speed').value))
-      mark=now
-    }
-    if(running)frameId=requestAnimationFrame(tick)
-  }
-  function play(){
-    if(running){pause();return}
-    if(current>=length)time(0)
-    mark=performance.now()
-    running=true
-    $('play').textContent='暂停'
-    frameId=requestAnimationFrame(tick)
-  }
-  function seekRound(step){
-    pause()
-    const f=report.rounds.findIndex(v=>current<v.atMs+v.spanMs)
-    if(current<report.rounds[0].atMs){time(step>0?report.rounds[0].atMs+5:0);return}
-    const i=Math.max(0,Math.min(report.rounds.length-1,(f<0?report.rounds.length:f)+step))
-    time(report.rounds[i].atMs+5)
-  }
-  people.src=atlas
-  Promise.all([people.decode(),renderer.load(),document.fonts.load('16px HarbourSC','鲸鲸小镇')]).then(()=>{
-    $('source').textContent=report.source==='simulation'?'纪念回放 · 模拟对局':'我的同船纪念'
-    $('docket').textContent=({practice:'热身',sailing:'今日擂台',exhibition:'表演赛'})[report.contest]
-    for(const k of [0,1])$('name'+k).textContent=names[k]
-    $('play').onclick=play
-    $('prev').onclick=()=>seekRound(-1)
-    $('next').onclick=()=>seekRound(1)
-    $('again').onclick=()=>{pause();time(0)}
-    $('key').onclick=()=>{
-      pause()
-      const beat=report.rounds[report.highlight.round-1]
-      time(report.highlight.code==='comeback'?report.rounds.find(f=>f.afterHit[report.winner]===1).atMs:beat.atMs)
-      play()
-    }
-    track.oninput=()=>{pause();time(+track.value)}
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-    document.addEventListener('keydown',e=>{
-      if(e.target.matches('input,button,select'))return
-      if(e.code==='Space'){e.preventDefault();play()}
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight')seekRound(e.key==='ArrowLeft'?-1:1)
-    })
-    time(1640)
-    window.matchReady=true
-  }).catch(()=>{$('subtitle').textContent='未能载入本机图集，请重新取回战报。'})
-}
-
-export async function matchPage(report){
-  const [raw,atlas,legal,notes,font,ofl,roster]=await Promise.all([
-    file('pixelfx/index.json','3c36c8ebcbdf2238fc2b6a10b1cd4c29c5cbc352a85739d7e22c5caf05571ce1'),
-    file('characters/open_visitors.png','76918ae15541214d21946eee6f24b0beeb9b48761ba04e290c5208365dd5ad61'),
-    file('pixelfx/LICENSE','553c30b19cb6dc6f717885e3f1c96ce905085399f82645a2ab14a7671a3eb48f'),
-    file('pixelfx/NOTICE.md','2f55a853d19896ca41af3d35a47324ec51c1a07a23d90266b0691f2564d89716'),
-    file('fonts/HarbourSC.woff2','c7712f5751123e73ea1f34f61a901175cf8ca2512dde42e0abe43bb82482f48a'),
-    file('fonts/OFL.txt','6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2'),
+export async function verifyMatch(report){
+  const [raw,roster]=await Promise.all([
+    readFile(new URL('../assets/pixelfx/index.json',import.meta.url)),
     readFile(new URL('../content/characters.json',import.meta.url),'utf8')
   ])
-  const voiceBytes=await readFile(new URL('../content/visitor-voices.json',import.meta.url))
-  safe(hash(voiceBytes)==='ea98c11a1741de62482d46f65cf8cb88321dac47a1a5da2663befa9003a41d20')
-  const voices=JSON.parse(voiceBytes)
-  const index=JSON.parse(raw)
-  auditMatch(report,index.sheets,JSON.parse(roster).map(p=>p.id))
-  const accents=['impacts/heavy-landing','impacts/crit-hit','arcane/spell-charge',
-    'explosions/firework-burst','lightning/charge-up','lightning/zap-hit']
-  const needed=new Set([report.curtain,...accents,...report.rounds.flatMap(f=>[f.effect,...f.sides.map(m=>m.fx)])])
-  if(report.rounds.some(f=>f.heal!==null))needed.add('nature/healing-bloom')
-  const sheets={}
-  for(const id of [...needed].sort()){
-    // The only files we resolve are entries in the pinned local allowlist.
-    safe(Object.hasOwn(index.sheets,id))
-    const {sha256,metadataSha256,...meta}=index.sheets[id]
-    sheets[id]={...meta,src:png(await file('pixelfx/sheets/'+id+'.png',sha256))}
-  }
-  const value=JSON.stringify({palette,report,voices,sheets,atlas:png(atlas),outfits:report.players.map(p=>outfitPixels(p.outfit))})
-    .replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026')
-  const script="'use strict'\n"+createStage.toString()+"\n;("+playback.toString()+")()"
-  const allow=hash(script.replace(/\r\n?/g,'\n'),'base64')
-  const notice=(legal+'\n'+notes+'\nHarbourSC subset of Noto Sans SC 2.004. © 2014-2021 Adobe (http://www.adobe.com/).\n'+ofl).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-  return `<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-${allow}'">
-<title>鲸鲸小镇 · 旅客大乱斗</title>
-<style>
-@font-face{font-family:HarbourSC;src:url("data:font/woff2;base64,${font.toString('base64')}") format("woff2");font-display:block}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(#ddcb9c61 .8px,transparent 1px) 0 0/12px 12px,#faf3df;
-color:#143f42;font:16px HarbourSC,"Microsoft YaHei","Noto Sans SC",sans-serif}
-main{width:min(930px,96vw,128vh);margin:2vh auto 16px}
-header,.pair,nav,footer,.status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header{margin-bottom:14px}h1{font-size:clamp(20px,3vw,26px);margin:0}
-#docket,button,select{font:inherit;font-weight:600;border-radius:9px;border:1px solid #31635b;color:inherit;
-background:#fffdf3;padding:6px 13px}#docket{font-size:14px;background:#ffe3c7;color:#963b2f;border-color:#c48a67}
-#source,footer,.status{font-size:13px;color:#36645f}
-section{border-radius:12px;overflow:hidden;border:2px solid #986a4e;background:#fffaf0;box-shadow:0 4px #d9b991}
-canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
-#subtitle{overflow-wrap:anywhere;line-height:1.6;text-wrap:pretty;color:#433431;border-top:1px solid #dbbc97;font-weight:600;text-align:center;padding:10px;min-height:46px}
-nav{margin-top:12px;justify-content:center;gap:8px}button,select,input{cursor:pointer}
-#play{background:#d7efda;color:#175d57;min-width:6em}#key{background:#ffd988}
-button:hover{box-shadow:inset 0 0 0 2px #7b9a75}button:focus-visible{outline:3px solid #aa452a}
-.pair{padding:18px 2px 8px;gap:4px}.pair div{display:flex;align-items:center;gap:10px}
-#name0{color:#11655b}#name1{color:#a5402a}
-#seek{width:100%;margin:8px 0;accent-color:#15706a}#clock{font-variant-numeric:tabular-nums}
-footer{padding-top:14px;gap:6px}#subtitle[data-side='0']{color:#11655b}#subtitle[data-side='1']{color:#a5402a}details{width:100%}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:700px){header{gap:4px}body{font-size:14px}.pair div{flex-direction:column;gap:2px;align-items:flex-start;max-width:48%;overflow-wrap:anywhere}
-.pair div+div{flex-direction:column-reverse;align-items:flex-end;text-align:right}nav{gap:4px}
-button,select{padding:6px 9px;min-height:40px}#play{min-width:4.5em}}
-</style></head><body><main>
-<header><h1>旅客大乱斗　<span id="docket"></span></h1><span id="source"></span></header>
-<section><canvas id="match" width="924" height="508" aria-label="两位旅客在旧港参加三颗心擂台赛"></canvas><div id="subtitle">准备旅人的行囊…</div></section>
-<div class="pair"><div><b id="name0"></b><span id="place0"></span></div><div><span id="place1"></span><b id="name1"></b></div></div>
-<input id="seek" type="range" min="0" step="1" value="0" aria-label="对局进度">
-<div class="status"><span id="chapter"></span><span id="clock"></span></div>
-<nav><button id="again">从头看</button><button id="prev">上一招</button><button id="play">播放</button>
-<button id="next">下一招</button><button id="key">关键一轮</button>
-<select aria-label="速度" id="speed"><option value=".5">慢放</option><option selected value="1">原速</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option></select></nav>
-<footer><span>旧港纪念版 · 离线回放</span>
-<span>◇ 数字旅伴　·　旅人 © 鲸鲸小镇 CC BY 4.0　·　Patch PixelFX MIT</span>
-<details><summary>图集与授权</summary><pre>https://creativecommons.org/licenses/by/4.0/
-https://github.com/patch-gg/pixelfx/tree/${index.commit}
-${notice}</pre></details></footer></main>
-<script type="application/json" id="video">${value}</script><script>${script}</script></body></html>`
+  safe(hash(raw)==='3c36c8ebcbdf2238fc2b6a10b1cd4c29c5cbc352a85739d7e22c5caf05571ce1')
+  auditMatch(report,JSON.parse(raw).sheets,JSON.parse(roster).map(p=>p.id))
 }

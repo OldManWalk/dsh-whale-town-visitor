@@ -15,4 +15,4 @@ export function hourlyCompatible(args){
 }
 
 export const wrongOffice=()=>({status:'wrong_ferry',code:'wrong_ferry',
-  error:'小时班不带整班游戏、旅行装或擂台回放。',fix:'请查 status 选择元旦起的互动船，原班次不会自动更换。'})
+  error:'小时班不带整班游戏或旅行装。',fix:'请查 status 选择元旦起的互动船，原班次不会自动更换。'})

@@ -1,4 +1,5 @@
 import {dayPackFreshness} from './day-pack.js'
+import {isMainProject,isPreparation} from './visitor-bulletin.js'
 
 // This stays in the current DSH process. A display name, a proposed passenger
 // and a model-provided "memory" are never keys. Only a completed local tool
@@ -28,7 +29,8 @@ function topic(text) {
       /好消息|开心|高兴|考过了|通过了|终于完成|做好了/.test(text)) return 'glad'
   if (/第一次来|初次来|头一回来|没来过|初来/.test(text) &&
       !/不是|并非|算不上|第一次来[的了]?[吗？?]/.test(text)) return 'first'
-  if (programmeTopics.has(subject(text))) return 'look'
+  const target=subject(text)
+  if (programmeTopics.has(target) || target==='主线' || target==='新鲜事') return 'look'
   if (/想[看听去]|想逛|怎么样了|什么天气|下雨吗|今天冷吗|你们那边/.test(text)) return 'look'
   if (subject(text) && /说说|聊聊|讲讲|有什么|亮了|亮着|亮没亮|有长椅|有航灯|装串灯|装好了吗/.test(text)) return 'look'
   if (/还记得|接着|继续|上次|我又来|回来啦|我回来了|昨天/.test(text)) return 'return'
@@ -37,12 +39,15 @@ function topic(text) {
   return 'listen'
 }
 
-const programmeTopics=new Set(['圣诞','节目','小麦演唱','节目互动'])
+const programmeTopics=new Set(['圣诞','节目','小麦演唱','节目互动','跨年'])
 function subject(text){
   if (/(?:小麦|麦麦).*(?:唱|休演|演出|歌会)|(?:唱歌|休演).*小麦/u.test(text)) return '小麦演唱'
   if (/(?:点赞|送礼|弹幕).*(?:正片|节目|飘|雪花|星光|变成)|(?:正片|节目|感谢祭).*(?:点赞|弹幕|送礼)/u.test(text)) return '节目互动'
   if (/圣诞|感谢祭|点亮.{0,4}星|树下集合|装饰.{0,4}树/u.test(text)) return '圣诞'
-  if (/什么活动|有活动|节目|特别演出|有演出|大事件|几点开演|几点集合/u.test(text)) return '节目'
+  if (/新鲜事|在忙什么|有啥新消息|有什么新消息|主线.*活动|活动.*主线/u.test(text)) return '新鲜事'
+  if (/跨年|倒计时/u.test(text)) return '跨年'
+  if (/什么活动|有活动|活动是什么|^(?:当前|最近|今日|现在|今天|近期)?的?活动[呀呢吗？?！!。 ]*$|节目|特别演出|有演出|大事件|几点开演|几点集合/u.test(text)) return '节目'
+  if (/主线|在建(?:设|造)?什么|在搭(?:建)?什么|建设进展|建设项目/u.test(text)) return '主线'
   if (/舞台|串灯/.test(text)) return '舞台'
   if (/林口|小屋|森林/.test(text)) return '林口'
   if (/花圃|花园/.test(text)) return '花圃'
@@ -62,17 +67,22 @@ function requestedPlace(text){
   return ''
 }
 
-// Only a dated editorial event can answer a programme question. Strings
-// about stage construction and old settlement receipts cannot stand in.
+// Keep a dated invitation distinct from a preparation note or short town task.
 function programme(pack, asked, words, now) {
   const festival = asked==='圣诞'
   const noDate = /明天|明晚|昨天|昨晚|上周|下周|后天/u.test(words)
   if (noDate) return null
   for (const fact of pack.facts) {
-    if (fact.kind!=='event' || !fact.id.startsWith('calendar:')) continue
+    if (fact.kind!=='event') continue
+    if (isPreparation(fact) && (asked==='节目' || asked==='跨年')) {
+      const unknown=/几点|时间|什么时候|在哪|哪里|集合|开演|开始了吗/u.test(words)
+      return {id:fact.id,place:asked,line:fact.text+(unknown?'手记里还没有具体安排。':'')}
+    }
+    if (!fact.id.startsWith('calendar:') && !/^program:\d+$/.test(fact.sourceId)) continue
     const date=fact.id.match(/(\d{8})$/u)?.[1]
     if (date && date!==pack.date.replaceAll('-','')) continue
     const text=fact.text
+    if (asked==='跨年' && !/跨年|倒计时/u.test(text)) continue
     if (festival && !/圣诞|树下感谢祭/u.test(text)) continue
     if (asked==='小麦演唱' && !/小麦.*(?:演唱|休演|唱歌|歌会)/u.test(text)) continue
     if (asked==='节目互动' && !/点赞|弹幕|礼物/u.test(text)) continue
@@ -105,6 +115,13 @@ function programme(pack, asked, words, now) {
 
 function detail(pack,asked,mode,variant,words,now) {
   if (programmeTopics.has(asked)) return programme(pack,asked,words,now)
+  if (asked==='主线' || asked==='新鲜事' || (asked==='舞台' && pack.facts.some(isMainProject))) {
+    if (/明天|明晚|昨天|昨晚|上周|下周|后天/u.test(words)) return null
+    const project=pack.facts.find(isMainProject)
+    const event=asked==='新鲜事' && programme(pack,'节目',words,now)
+    const ids=[project?.id,event?.id].filter(Boolean)
+    return ids.length ? {ids,line:(project?.text||'')+(event?.line||'')} : null
+  }
   const parts=[]
   for (const f of pack.facts) {
     const add=(place,line)=>parts.push({place,line,id:f.id})
@@ -189,7 +206,7 @@ export function reception() {
     }
     let message=openers[mode]
     const offer=!direct.has(mode) && mode!=='listen' && (mode!=='return'||recent) && (mode!=='new'||asked)
-    const entry=offer && live && detail(pack,asked,mode,turn,text,now)
+    const entry=offer && live && detail(pack,!text && pack.facts.some(isMainProject)?'新鲜事':asked,mode,turn,text,now)
     if (entry) message+=entry.line
     else if (offer && !live && mode!=='return') message=(mode==='look'?'':message)+'今天的消息还没核实，等会儿再来看看吧。'
     else if (mode==='look' || (['new','first','tired'].includes(mode) && asked)) {
@@ -197,7 +214,7 @@ export function reception() {
       const anotherDay=programmeTopics.has(asked) && /明天|明晚|昨天|昨晚|上周|下周|后天/u.test(text)
       message=(mode==='look'?'':message)+(anotherDay?'我手边只有今天的节目单，别的日子还没核实。':name?'我翻了翻今天的手记，没找到'+name+'的确切消息。':'我翻了翻手记，今天还没记下这件事。')
     }
-    return {mode,message,usedChoice:!!recent,factIds:entry?[entry.id]:[],
+    return {mode,message,usedChoice:!!recent,factIds:entry?.ids??(entry?[entry.id]:[]),
       guidance:direct.has(mode)?'只回应刚才这件事，说到这里就好。':
         '用鲸鲸的口吻先回应来访者刚说的具体事情。示例是可选的，按原话改写。当地一日游只是选路，不证明到场。'}
   }

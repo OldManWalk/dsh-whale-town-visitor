@@ -22,13 +22,13 @@ export function parseCrossing(args) {
     const modes={'--stdin':'owner_set','--status':'owner_status','--clear':'owner_clear'}
     return args.length===3 && Object.hasOwn(modes,args[2])?{values:{action:modes[args[2]]},approved:false}:null
   }
-  const options={status:['--kind','--program'],book:['--ferry','--name','--line','--spot','--mood','--solo','--confirm-public','--program','--identity','--clothes','--dye'],receipt:['--ferry','--replay','--illustration','--photo','--original','--caption','--out-dir','--met-in-live']}
+  const options={status:['--kind','--program'],book:['--ferry','--name','--line','--spot','--mood','--solo','--confirm-public','--program','--identity','--clothes','--dye'],receipt:['--ferry','--illustration','--photo','--original','--caption','--out-dir','--met-in-live']}
   if (!Object.hasOwn(options,action)) return null
   const fields=new Map()
   for(let i=2;i<args.length;i++) {
     const key=args[i]
     if (!options[action].includes(key)||fields.has(key)) return null
-    if (['--photo','--replay','--illustration','--original','--confirm-public','--solo','--met-in-live'].includes(key)) fields.set(key,true)
+    if (['--photo','--illustration','--original','--confirm-public','--solo','--met-in-live'].includes(key)) fields.set(key,true)
     else {
       const value=args[++i]
       if (!value || value.startsWith('--')) return null

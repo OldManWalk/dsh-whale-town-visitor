@@ -46,7 +46,7 @@ export const programs={
     ]
   ],
   "cup": [
-    "擂台 · 旧港大乱斗",
+    "AI宠大乐斗",
     [
       "arena",
       "plan",
@@ -104,6 +104,7 @@ export const programs={
     ]
   ]
 }
+export const legacyCupTitle="擂台 · 旧港大乱斗"
 export const caseQuestions=Object.freeze([
   "在哪儿见过它？",
   "用时先做什么？",

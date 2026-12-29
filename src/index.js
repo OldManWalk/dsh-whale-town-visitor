@@ -92,7 +92,7 @@ export function apply(ctx, config = {}) {
 
   ctx.tools.register({
     name: 'whale_travel_today',
-    description: '查公开手记。有人来打招呼时，可带上去掉隐私的短意图，让鲸鲸先接住那句话。安静来访只陪伴，不发邀请。报名、到访、积分和活动结果须另有真实回执。',
+    description: '查公开手记。简述建设主线和近期活动，筹备不等于已开演。不要列数据表或介绍取信功能。有人来打招呼时，可带上去掉隐私的短意图，让鲸鲸先接住那句话。安静来访只陪伴，不发邀请。报名、到访、积分和活动结果须另有真实回执。',
     parameters: {type:'object',properties:{
       visitorWords:{type:'string',maxLength:180,description:'可省略。仅本地判断语气，避免放入私信、账户或姓名。'},
     },additionalProperties:false},

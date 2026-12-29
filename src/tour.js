@@ -1,4 +1,5 @@
 import {dayPackFreshness, validateDayPack} from './day-pack.js'
+import {isMainProject,isPreparation} from './visitor-bulletin.js'
 import {canonicalLocation, matchesSceneEnvironment} from './scenic-context.js'
 
 function cleanText(value, fallback, limit = 80) {
@@ -92,17 +93,19 @@ function environmentText(environment = {}) {
   return [phase || season, weather].filter(Boolean).join('，') || '沿着小路，慢慢走'
 }
 
-// Keep measurements, source links and itinerary IDs in the structured result.
+// Do not turn a town bulletin into a personal account of the trip.
 // A dated invitation belongs in the town bulletin, not across the picture.
 export function townLetter(pack, archived = false) {
   const date = archived ? `回看 ${pack.date} 的小镇` : '鲸鲸小镇'
+  const project = pack.facts.find(isMainProject)
   const event = pack.facts.find(f => f.kind==='event' && f.id.startsWith('calendar:'))
     || pack.facts.find(f=>f.kind==='event' && !/已结算|已过期/u.test(f.text))
   const weather = pack.facts.find(f => f.kind==='weather')?.text
   const view = pack.facts.find(f=>f.kind==='scenery')?.text?.match(/「([^」]+)」/u)?.[1]
   const lead = pack.stories?.[0]?.title || (view ? `今天去看看「${view}」吧。` : '')
   const asRead = text => archived ? text?.replace(/今天/g,'那天').replace(/今晚/g,'那晚').replace(/当前天气/g,'那天的天气') : text
-  return [`## ${date}`,asRead(weather),asRead(event?.text),asRead(lead)].filter(Boolean).join('\n\n')
+  const news = [project?.text,event?.text].filter(Boolean).map(asRead)
+  return [`## ${date}`,...news,...(news.length<2 ? [asRead(weather),asRead(lead)] : [])].filter(Boolean).join('\n\n')
 }
 
 export function visitChoices(pack) {
@@ -117,10 +120,13 @@ export function visitChoices(pack) {
     npcIds: story.npcIds,
     sceneIds: story.sceneIds,
   }))
-  const factChoices = pack.facts.filter(fact => ['project', 'event', 'scenery', 'update'].includes(fact.kind)).slice(0, 4).map(fact => ({
+  const priority=f=>f.id.startsWith('calendar:') ? 0 : isMainProject(f) ? 1 : isPreparation(f) ? 2 : 3
+  const factChoices = pack.facts.filter(fact => ['project', 'event', 'scenery', 'update'].includes(fact.kind))
+    .sort((a,b)=>priority(a)-priority(b)).slice(0, 4).map(fact => ({
     kind: 'fact',
     id: fact.id,
-    title: fact.kind === 'project' ? '看看建设进展' : '看看小镇今天的变化',
+    title: isMainProject(fact) ? '搭建小麦的晚风舞台' : isPreparation(fact) ? '筹备跨年倒计时' :
+      fact.kind === 'project' ? '看看建设进展' : '看看小镇今天的变化',
     text: fact.text,
   }))
   const calendar = factChoices.filter(item => item.id.startsWith('calendar:'))
@@ -268,7 +274,7 @@ export function createTour(pack, {
     townFacts: pack.facts,
     stops,
     boundaries: ['鲸鲸小镇。'],
-    modelInstruction: `你是${fish.name}，${fish.personality}。说说路上最想带回家的一件小事，几句就好。主人给过 storyText 时原样保留。用 environment、townFacts 和 publicStory 核对地点与当日活动。节目单只是邀请，不能据此断定出席或演出结束。问节日时优先看 calendar 事件，别把过往结算当成今天的演出。不要逐条转述字段、进度和采集时间。散步是本地游记，搭船另行确认，实机行程以回执为准。只有故事确实发生 NPC 相遇才设置 npcId。根据 stops.sceneCandidates 的描述、地点、季节、时段和天气，选一张合适的 sceneId。可参考 sceneRecommendation，不匹配时选同地点中性景。按画面决定人物脚点、比例与留白。明信片只配一句不超过 24 字的短句，写给收信人。需要发图时使用生成的 PNG，不截图或转发工具说明。`,
+    modelInstruction: `你是${fish.name}，${fish.personality}。说说路上最想带回家的一件小事，几句就好。主人给过 storyText 时原样保留。用 environment、townFacts 和 publicStory 核对地点与当日活动。筹备不等于定档。节目单只是邀请，不能据此断定出席或演出结束。问节日时优先看 calendar 事件，别把过往结算当成今天的演出。不要逐条转述字段、进度和采集时间。散步是本地游记，搭船另行确认，实机行程以回执为准。只有故事确实发生 NPC 相遇才设置 npcId。根据 stops.sceneCandidates 的描述、地点、季节、时段和天气，选一张合适的 sceneId。可参考 sceneRecommendation，不匹配时选同地点中性景。按画面决定人物脚点、比例与留白。明信片只配一句不超过 24 字的短句，写给收信人。需要发图时使用生成的 PNG，不截图或转发工具说明。`,
   }
   const customStory = cleanText(storyText, '', 2000)
   const story = customStory || fallbackStory(pack, route, stops, fish)

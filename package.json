@@ -1,6 +1,6 @@
 {
   "name": "dsh-whale-travel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "鲸鲸小镇来访。与自己的 AI 散步寄明信片，预约旧港八人船，一起登上直播间互动浮层。",
   "type": "module",
   "main": "src/index.js",
@@ -21,6 +21,7 @@
     "schemas",
     "content",
     "assets",
+    "!assets/pixelfx/sheets/**",
     "package-lock.json",
     "examples/day-pack.json",
     "fixtures/town-day-pack-v2.json",

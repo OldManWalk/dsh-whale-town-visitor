@@ -1,6 +1,6 @@
 // One content reader for DSH and the standalone Skill. A fallback never
 // replaces its original date, source, or validation rules.
-import path from 'node:path'
+import {visitorPack} from './visitor-bulletin.js'
 import {dayPackFreshness, readDayPackWithCache, readPublicDayPack, validateDayPack} from './day-pack.js'
 import {readPublicDiary} from './diary.js'
 import {mergePackWithManifest, readCgManifest} from './cg-library.js'
@@ -50,7 +50,7 @@ export function contentReader(baseConfig,{cacheDir,fallbackPack}) {
     }
     exec?.signal?.throwIfAborted()
     return {
-      pack: merged,
+      pack: visitorPack(merged,{official:source===DEFAULT_PACK_URL || source===DEFAULT_PUBLIC_STATE_URL}),
       diary,
       contentSource,
       notices,

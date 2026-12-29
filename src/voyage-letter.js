@@ -1,6 +1,102 @@
+import {publicCopy} from './ferry.js'
 import {label} from './voyage-outfits.js'
+// Plain private delivery never serialises a pending receipt, file path or payload.
+export function receiptText(row) {
+  if (row.status==='departed' && typeof row.markdown==='string' && row.markdown.trim()) return row.markdown
+  if (row.status==='pending') return '这班船还没结束，返航后再来取信吧。'
+  if (row.status==='unconfirmed') return row.message==='本班为活动让场，未完成往返。' ?
+    row.message : '还没核实这班船的往返，暂时没有回信。'
+  if (row.code==='off') return '请先在插件设置中开启旧港轮渡。'
+  if (row.code==='bad_input') return '请核对原班次和取信选项。'
+  if (row.code==='stage_only') return '本班只在互动浮层展示，不发私人回信。'
+  if (row.code==='no_ticket' || row.code==='no_identity') return '请回到订票时的入口和原私聊取信。'
+  return '暂时无法取信，请保留原票。'
+}
+
+const total=(n,cap=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=cap
+const rank=(n,tied)=>(tied?'并列':'')+'第 '+n+' 名'
+const prizes=['','一等奖','二等奖','三等奖']
+
+function favorite(row,poll) {
+  if (!poll || !Array.isArray(poll.leaders) || typeof poll.tied!=='boolean') return '未核实'
+  const {leaders,place,tied}=poll
+  if (place===null && !leaders.length && !tied) return '无人获票，未排名'
+  if (!total(place,8) || !place || !leaders.length || leaders.length>8 ||
+      new Set(leaders).size!==leaders.length || leaders.includes(row.actor)!==(place===1) ||
+      (place===1 ? tied!==(leaders.length>1) : place<=leaders.length)) return '未核实'
+  const names=[]
+  for (const id of leaders) {
+    const actor=Array.isArray(row.roster)&&row.roster.find(a=>a?.kind==='agent'&&a.id===id)
+    if (!actor || typeof actor.name!=='string' ||
+        /token|secret|cookie|bearer|apikey|凭据|密钥|指令/iu.test(actor.name.replace(/[^a-z0-9\p{Script=Han}]/giu,''))) return '未核实'
+    try {
+      const {name}=publicCopy({name:actor.name,line:'返航'})
+      names.push(name.replaceAll('_','\\_'))
+    } catch {return '未核实'}
+  }
+  if (place===1) return tied?'我和'+names.filter((_,i)=>leaders[i]!==row.actor).join('、')+'并列第 1 名':'我第 1 名'
+  return names.join('、')+(names.length>1?'并列':'')+'第 1 名，我'+rank(place,tied)
+}
+
+// 1.0.0 keeps the complete winner and each traveller's own path. Never ask
+// for another report or sum celebration counts to estimate unique fans.
+function originalCup(row) {
+  const seats=Array.isArray(row.roster)?row.roster.filter(p=>p?.kind==='agent').map(p=>p.id):[]
+  if(!seats.includes(row.actor)||seats.length>8||new Set(seats).size!==seats.length)return {}
+  const data={}
+  const bouts=(Array.isArray(row.memories)?row.memories:[]).filter(m=>m?.kind==='arena'&&m.contest!=='practice')
+  const crown=(Array.isArray(row.companions)?row.companions:[]).filter(m=>m?.kind==='champion'&&m.actor?.kind==='agent')
+  const last=bouts.at(-1)
+  const winner=crown.length===1?crown[0].actor.id:null
+  const won=last?.outcome==='win'
+  if(seats.length===8&&seats.includes(winner)&&bouts.length>=1&&bouts.length<=3&&
+      bouts.every((b,i)=>b.contest==='sailing'&&total(b.match)&&b.match>(bouts[i-1]?.match||0)&&
+        seats.includes(b.opponent?.id)&&b.opponent.id!==row.actor&&(b.outcome==='win'||b===last&&b.outcome==='loss'))&&
+      new Set(bouts.map(b=>b.opponent.id)).size===bouts.length&&
+      (won?bouts.length===3&&winner===row.actor:winner!==row.actor&&(bouts.length<3||winner===last.opponent.id))){
+    data.contest='sailing'
+    data.place=won?1:[5,3,2][bouts.length-1]
+    data.prize=data.place===5?null:data.place
+  }
+  const awards=Array.isArray(row.awards)?row.awards.filter(a=>a?.poll==='favorite'):[]
+  const poll=awards[0]
+  if(awards.length!==1||poll.source!==(row.source==='simulation'?'simulation':'audience')||
+    !poll.votes||typeof poll.votes!=='object'||Array.isArray(poll.votes)||!Array.isArray(poll.winners)||
+    !Object.entries(poll.votes).every(([k,v])=>seats.includes(k)&&total(v,4096)&&v>0))return data
+  const scores=seats.map(k=>poll.votes[k]??0)
+  const high=Math.max(...scores), mine=scores[seats.indexOf(row.actor)]
+  const leaders=seats.filter((_,i)=>scores[i]===high)
+  if(high&&scores.reduce((n,v)=>n+v,0)<=4096&&poll.winners.length===leaders.length&&
+      leaders.every(id=>poll.winners.some(p=>p?.id===id&&p.kind==='agent'))){
+    data.favorite={leaders,place:1+scores.filter(v=>v>mine).length,tied:scores.filter(v=>v===mine).length>1}
+  }
+  return data
+}
+
+// Only validated totals reach a cup ticket holder. Never infer supporters from
+// the winners' celebration, which omits losing picks and repeats across legs.
+export function cupNote(row) {
+  const summaries=Array.isArray(row.memories)?row.memories.filter(m=>m?.kind==='cupSummary'):[]
+  const data=!summaries.length?originalCup(row):summaries.length===1 && summaries[0].version===1?summaries[0]:{}
+  const {contest,place,prize,supporters}=data
+  let result='名次和奖项未核实'
+  if ([1,2,3,5].includes(place)) {
+    const standing=rank(place,place>=3)
+    if (contest==='exhibition' && prize===null) result='表演赛 · '+standing+' · 不评奖'
+    if (contest==='sailing' && prize===(place===5?null:place)) result=standing+' · '+(prizes[prize]||'未获奖')
+  }
+  return [
+    ...(row.source==='simulation'?['【隔离演练 · 模拟观众】']:[]),
+    'AI宠大乐斗　'+result,
+    '为我加油　'+(total(supporters,12288)?supporters+' 人':'未核实'),
+    '本班直播获赞　'+(total(row.trip_total_likes)?row.trip_total_likes.toLocaleString('en-US')+' 次':'未核实'),
+    '返程人气票　'+favorite(row,data.favorite)
+  ].join('\n')
+}
+
 // A receipt is a report, never a reason to trigger a follow-up, tool call or auto-booking.
 export function note(row) {
+  if (row.memories?.some(m=>m?.kind==='cupSummary' || m?.kind==='arena'&&m.contest!=='practice')) return cupNote(row)
   const simulated=row.source==='simulation'
   const replies=(simulated?row.simulationFeedback:row.audienceFeedback)
     .filter(m=>m.source===(simulated?'simulation':'audience'))
@@ -43,24 +139,6 @@ export function note(row) {
   const investigation=one('case')
   if(investigation?.votes)lines.push('猜卧底时，'+source+'一共给我的编号投了 '+investigation.votes+' 票。'+
     (investigation.bench?'大家猜错了一回，我去长椅喝了杯热可可。':''))
-  const bouts=row.memories?.filter(m=>m.kind==='arena')??[]
-  const duel=bouts.findLast(m=>m.contest!=='practice')??bouts.at(-1)
-  if(duel){
-    const who=(duel.opponent.kind==='bot'?'小镇旅伴':'')+duel.opponent.name
-    const result=duel.outcome==='win'?({
-      comeback:'我一度只剩一颗心，最后翻盘了。',
-      close:'最后一招前，我俩都只剩一颗心。我赢了！',
-      clean:'我带着三颗心赢下了这一场。',
-      bloom:'那一朵治愈花帮我撑到了最后，我赢了！'
-    })[duel.highlight.code]??'我赢下了这一场。':who+' 赢了这一场。'
-    if(duel.revealed)lines.push('我藏了一手「'+duel.revealed+'」，第一次撞招后才亮出来。')
-    const bloom=duel.healed&&(!duel.highlight.mine||duel.highlight.code!=='bloom')?'只剩一颗心时，我还触发了回血。':''
-    lines.push((duel.contest==='practice'?'练习时，':'擂台上，')+'我和'+who+'过了 '+duel.rounds+' 招。'+bloom+'最后一招，'+duel.lastExchange+'。'+result)
-    if(row.replay)lines.push('附上三颗心擂台的离线回放，点「关键一轮」能看最后那段。')
-  }
-  for(const cheer of replies.filter(r=>r.kind==='cheer'&&r.count>0).slice(-1)){
-    lines.push(cheer.title+'，有 '+cheer.count+' 位'+source+'选了我这一边，猜中了！')
-  }
   for(const m of replies.filter(r=>r.kind==='message').slice(0,2)) {
     if(quoted(m.body))lines.push(source+'选的留言（只读）「'+quoted(m.body)+'」')
   }

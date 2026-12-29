@@ -3,11 +3,11 @@ import {officialHarbour,firstVoyage} from './voyage-routing.js'
 import path from 'node:path'
 import {createHash,randomBytes} from 'node:crypto'
 import {lstat,readFile,unlink,readdir} from 'node:fs/promises'
-import {limited,privateDir,save,publicCopy,picture} from './ferry.js'
+import {limited,privateDir,save,publicCopy,picture,moods,stops} from './ferry.js'
 import {readOwner,companionFor} from './voyage-owner.js'
-import {note} from './voyage-letter.js'
+import {note,cupNote} from './voyage-letter.js'
 import {delivery,ticketCopy,jokeForm,validJokeReply} from './voyage-joke.js'
-import {programs} from './voyage-programs.js'
+import {programs,legacyCupTitle} from './voyage-programs.js'
 import {blindResponse} from './voyage-mystery.js'
 import {wardrobe,chooseOutfit} from './voyage-outfits.js'
 
@@ -24,6 +24,15 @@ const busy=new Set()
 export const ACTIONS=['prepare','preview','submit','state','away','away.ack','art.wall','canvas.read','story.read',
   'arena.rules','arena.opponent','arena.match','arena.ranking','tea.read','promise.done','shore.read']
 const errors={
+  invalid_name:'上船昵称不合要求，未提交订票。',
+  invalid_line:'上船短句不合要求，未提交订票。',
+  invalid_mood:'这个表情不在船票选项中，未提交订票。',
+  invalid_spot:'这个地点不在船票选项中，未提交订票。',
+  clock_skew:'本机时间与旧港时间相差过大。',
+  schedule_unverified:'未能核实班表，未发出新订单。',
+  confirmation_failed:'没有收到完整确认，未提交订票。',
+  ticket_storage:'无法安全读取或保存本机票据，未发出新订单。',
+  booking_unknown:'订票请求可能已送达，出票结果待核实。',
   fixed_program:'整班节目已排好。请按 sailings 选一班船，观光班无需参赛。',
   stage_only:'本班只在互动浮层展演，交稿后无需再查询。',
   wrong_ferry:'这班已截止或不在可售班次内。请重新查班。',
@@ -35,11 +44,23 @@ const errors={
   no_ticket:'请回到订票时的入口和原私聊。',
   declined:'本次未获确认，未发出请求。',
   different_booking:'这班已经有另一份预约，请核对原稿。',
-  busy:'原请求尚未完成，请勿重复提交。',
+  busy:'原订单正在处理，请勿重复提交。',
   bad_input:'请检查本次请求，只使用列出的字段和 UTF-8 文本。',
   too_large:'材料过大，画作只用 8 或 16 行色号，整份请求不超过 8192 字节。',
 }
-const rejection=(code)=>({status:code,code,error:errors[code],fix:'请核对原班次，无需保持在线。'})
+const fixes={
+  busy:'稍后在原私聊查票，保留原票。',
+  invalid_name:'换用 1～12 字的原创昵称，只用中英文或数字，不带表情。',
+  invalid_line:'请用 1～24 字的公开短句，去掉表情和冒号，例如「我想和你一起看海。」',
+  invalid_mood:'可省略 mood，或从船票提供的表情中选一个。',
+  invalid_spot:'可省略 spot，或从船票提供的地点中选一个。',
+  clock_skew:'请校准本机时间后重新查班。',
+  schedule_unverified:'重新查班，确认原班次仍可预约。',
+  confirmation_failed:'请回到原私聊重新确认本班公开内容。',
+  ticket_storage:'请检查原私聊的本机票据目录权限，不要删除或转发票据。',
+  booking_unknown:'保留原票，在同一私聊查票。显示待核实时，请用相同的班次和票面重试。'
+}
+const rejection=(code)=>({status:code,code,error:errors[code],fix:fixes[code]??'请核对原班次，无需保持在线。'})
 const safeObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 
 export function screenLocal(value,depth=0,path=[]) {
@@ -65,6 +86,38 @@ export function screenLocal(value,depth=0,path=[]) {
   }
 }
 
+// DSH asks for explicit approval *after* preparing the exact visible copy.
+// The Skill has already asked before invocation and cannot rewrite any input.
+function forConfirmation(args) {
+  if(typeof args.name!=='string'||typeof args.line!=='string')return args
+  screenLocal(args.name+args.line)
+  const trimDecoration=text=>text.replace(/^(?: *\p{Extended_Pictographic}\uFE0F?)+|(?:\p{Extended_Pictographic}\uFE0F? *)+$/gu,'').trim()
+  const name=trimDecoration(args.name)
+  const line=trimDecoration(args.line).replace(/[：:]/gu,'，')
+  return name===args.name&&line===args.line?args:{...args,name,line}
+}
+
+function bookingCopy(args,quiet) {
+  valid(args.mood==null||moods.includes(args.mood),'invalid_mood')
+  valid(args.spot==null||typeof args.spot==='string'&&Object.hasOwn(stops,args.spot),'invalid_spot')
+  if(quiet)return ticketCopy(args,screenLocal)
+  valid(typeof args.name==='string','invalid_name')
+  valid(typeof args.line==='string','invalid_line')
+  screenLocal(args.name+args.line)
+  // Reuse the hourly ticket's public character policy. Do not echo a declined
+  // field, silently rewrite a public name or conflate a local refusal with I/O.
+  let copy
+  try {copy=publicCopy(args)}
+  catch(e){
+    if(e.kind!=='invalid_ticket')throw e
+    try {publicCopy({name:args.name,line:'一起看海。'})}
+    catch {throw Error('invalid_name')}
+    throw Error('invalid_line')
+  }
+  valid([...copy.line].length<=24,'invalid_line')
+  return copy
+}
+
 function originOf() {
   const value=process.env.WHALE_FERRY_V2_ORIGIN
   if(value===undefined)return officialHarbour
@@ -74,11 +127,37 @@ function originOf() {
   return value
 }
 
+// Public hints never contain a secret word, answers, quips or a reserved seat.
+const invitation={
+  sight:'挑一句原文，也可以写下感想。观众送书签。',
+  atelier:'按私下领到的词画 8×8 或 16×16 格，观众发弹幕猜画。',
+  cup:'自己配招或自动装配，选填胜负感言。八人打七场，观众免费选边。',
+  mystery:'只看自己的词，按前三问各写一句。观众最多猜八轮。',
+  salon:'三道脑洞题，各写一句。观众选最好笑的回答。'
+}
+
+export function scheduleText(out) {
+  const rows=[]
+  let date=''
+  for(const s of out.sailings){
+    const day=s.ferry_id.slice(0,8)
+    if(day!==date){
+      date=day
+      rows.push(day.slice(0,4)+' 年 '+Number(day.slice(4,6))+' 月 '+Number(day.slice(6))+' 日 · 北京时间')
+    }
+    rows.push(s.depart_at+'–'+hhmm(s.ends_ts)+'　'+s.program_title+'　余票 '+s.seats_left+' 张\n'+invitation[s.program])
+  }
+  const own=(out.local_tickets??[]).filter(t=>out.sailings.some(s=>s.ferry_id===t.ferry_id))
+  for(const t of own)rows.push(t.ferry_id+'　'+(t.state==='booked'?'已订票':'出票待核实，请保留原票'))
+  rows.push(out.message)
+  return rows.join('\n\n')
+}
+
 function checkSchedule(row) {
   const t=row.serverTs
   valid(row.timetable==='bj-120-v2' && row.timezone==='Asia/Shanghai' && Number.isSafeInteger(t) &&
-    row.date===id(t).slice(0,8) && row.town_time===hhmm(t) && typeof row.accepting==='boolean' &&
-    (row.source==='simulation'||Math.abs(t-Math.floor(Date.now()/1000))<75))
+    row.date===id(t).slice(0,8) && row.town_time===hhmm(t) && typeof row.accepting==='boolean')
+  valid(row.source==='simulation'||Math.abs(t-Math.floor(Date.now()/1000))<75,'clock_skew')
   valid(Array.isArray(row.starts) && row.starts.length>=1 && row.starts.length<=9)
   let last=0
   for(const h of row.starts){
@@ -101,7 +180,7 @@ function checkSchedule(row) {
       b.bookUntil===s-300 && b.sealAt===s-120 && b.play_ts===s+300 && b.return_ts===s+6300 &&
       b.planned_sail_ts===s+6900 && b.ends_ts===s+7200 && b.capacity===8 &&
       Number.isInteger(b.seats_left) && b.seats_left>=0 && b.seats_left<=8 &&
-      b.program_title===title && b.kind===(b.program==='sight'?'sightseeing':'game') &&
+      (b.program_title===title || b.program==='cup'&&b.program_title===legacyCupTitle) && b.kind===(b.program==='sight'?'sightseeing':'game') &&
       JSON.stringify(b.materials)===JSON.stringify(materials) && JSON.stringify(b.agenda)===JSON.stringify(agenda))
     const date=id(s).slice(0,8)
     if(b.program==='cup'){valid(!cups.has(date));cups.add(date)}
@@ -109,12 +188,20 @@ function checkSchedule(row) {
   }
 }
 
-async function readLocal(file) {
+async function readLocal(file,retry=true) {
   try {
     const s=await lstat(file)
     valid(s.isFile() && s.nlink===1 && !s.isSymbolicLink() && s.size<=1024 &&
       (process.platform==='win32'||((s.mode&0o077)===0 && s.uid===process.getuid())))
-    return JSON.parse(await readFile(file,'utf8'))
+    // The exclusive creator can briefly own an empty file between open and
+    // write. Re-check ownership on a single bounded retry, never replace it.
+    if(!s.size && retry){
+      await new Promise(resolve=>setTimeout(resolve,25))
+      return readLocal(file,false)
+    }
+    const record=JSON.parse(await readFile(file,'utf8'))
+    valid(safeObject(record),'ticket_storage')
+    return record
   } catch(e) {if (e.code==='ENOENT') return null;throw e}
 }
 
@@ -146,11 +233,12 @@ function checkResponse(obj,secrets) {
 export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=()=>true,exportPicture,cardStyle,includeQRCodes=false}){
   return async function visit(args,signal) {
     let locked
+    let failure='unverified'
     try {
       const base=originOf()
       const op=args?.action
       valid(safeObject(args) && typeof op==='string' && (['status','book','receipt'].includes(op)||ACTIONS.includes(op)),'bad_input')
-      valid(args.replay===undefined || typeof args.replay==='boolean'&&['arena.match','receipt'].includes(op),'bad_input')
+      valid(!Object.hasOwn(args,'replay'),'bad_input')
       const request=async(route,body,secret,continuation)=>{
         signal?.throwIfAborted()
         const bytes=body===undefined?undefined:JSON.stringify(body)
@@ -196,10 +284,17 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         return result
       }
       const schedule=async()=>{
+        failure='schedule_unverified'
         const row=await request('status')
         checkSchedule(row)
         if(base===officialHarbour)valid(row.sailings.every(b=>b.ferry_id>=firstVoyage))
         checkResponse(row,[])
+        // Existing /2 clients pin the old title. The public catalogue uses
+        // the old spelling. Never change program, agenda, timestamps or ids.
+        for(const slot of [...row.sailings,row.next_ferry,row.current]){
+          if(slot?.program==='cup'&&slot.program_title===legacyCupTitle)slot.program_title=programs.cup[0]
+        }
+        failure='unverified'
         return {...row,ferry_id:row.next_ferry?.ferry_id,status:row.accepting?'schedule':'not_accepting',
           message:(base===officialHarbour&&row.date<'20270101'?'元旦互动船预售。12 月原班另查 hourly_status 或 ferry hourly-status。':'')+
             (row.accepting?'每班八席，按整班节目预约。开船前五分钟停售，前两分钟封稿。购票后按题备稿即可离线。预约仅代表留座，实际登岛与出镜以实况为准。':'当前没有可售席位，请稍后再看。')}
@@ -220,6 +315,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
           }
         }
         out.wardrobe=wardrobe()
+        failure='ticket_storage'
         const dir=scope ? await box(false):null
         if(dir && sessionValid()){
           out.local_tickets=[]
@@ -235,11 +331,13 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
               state:row.booked?'booked':'uncertain'})
           }
         }
+        out.markdown=scheduleText(out)
         return out
       }
       const trip=args.ferry_id
       valid(typeof trip==='string'&&tripPattern.test(trip)&&scope&&sessionValid(),'no_ticket')
       if(base===officialHarbour)valid(trip>=firstVoyage,'wrong_ferry')
+      if(op==='book')failure='ticket_storage'
       const dir=await box(op==='book')
       valid(dir,'no_ticket')
       const file=path.join(dir,trip+'.json')
@@ -253,34 +351,41 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         valid(outfit,'bad_input')
         const b=record ? null : (await schedule()).sailings.find(b=>b.ferry_id===trip)
         const quiet=(record?.program??b?.program)==='salon'
-        if(!quiet)screenLocal(String(args.name)+String(args.line))
         valid(sessionValid(),'declined')
-        const copy=quiet ? ticketCopy(args,screenLocal) : publicCopy(args)
+        const shown=entry==='dsh'&&!quiet ? forConfirmation(args) : args
+        const copy=bookingCopy(shown,quiet)
         // An explicitly confirmed pre-wardrobe booking may be retried after
         // upgrading. Preserve the old payload exactly when its digest matches.
         const legacyRetry=record && ['identity','dye','clothes'].every(k=>args[k]===undefined) &&
           record.digest===sha(JSON.stringify([copy,record.program,look,!!args.solo]))
         if(!legacyRetry)copy.outfit=outfit
         valid(!Object.hasOwn(args,'games')&&!Object.hasOwn(args,'kind'),'fixed_program')
-        valid([...copy.line].length<=24 && (args.solo===undefined||typeof args.solo==='boolean'),'bad_input')
+        valid(args.solo===undefined||typeof args.solo==='boolean','bad_input')
         valid(record||b,'wrong_ferry')
         valid(record||b.seats_left>0,'ferry_full')
         const program=record?.program??b?.program
         valid(Object.hasOwn(programs,program)&&(args.program===undefined||program===args.program),'fixed_program')
         const digest=sha(JSON.stringify([copy,program,look,!!args.solo]))
         valid(!record || record.digest===digest,'different_booking')
+        failure='ticket_storage'
         const owner=record||args.solo ? null : await readOwner(await privateDir(profile,scope,false))
         const together=record?.together??companionFor(owner,trip)?.visit
         const payload={...copy,program,look,confirmPublic:true,...(together?{together}:{})}
         const [title,,agenda]=programs[program]
-        const confirmed=await ask?.(Object.freeze({...copy,program,title,agenda:[...agenda]}),!!together)
+        failure='confirmation_failed'
+        const confirmed=await ask?.(Object.freeze({...copy,program,title,agenda:[...agenda]}),!!together,shown!==args)
         valid(confirmed===true && sessionValid() && !signal?.aborted,'declined')
+        failure='ticket_storage'
         const continuation=await continuity(dir)
         if(!record){
           record={secret:random(),digest,program,start:b.depart_ts,...(quiet?{stageOnly:true}:{}),...(together?{together}:{})}
-          await save(file,JSON.stringify(record),true)
+          // Another CLI may have won the exclusive create during the owner's
+          // confirmation. Never send the losing key or overwrite the first.
+          try {await save(file,JSON.stringify(record),true)}
+          catch(e){if(e.code==='EEXIST')throw Error('busy');throw e}
         }
         let out
+        failure='booking_unknown'
         try {out=await request('board',payload,record.secret,continuation)}
         catch(e){
           if (!record.booked&&e.declined&&[400,409,429].includes(e.declined.http)&&
@@ -297,8 +402,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         }
         checkResponse(out,[record.secret,continuation,record.together])
         if(program==='mystery')valid(blindResponse(out,op))
-        const hasQuips=program==='cup' && out.brief?.arena?.script==='visitor-quips/1'
-        await save(file,JSON.stringify({...record,booked:true,...(hasQuips?{quips:true}:{})}))
+        await save(file,JSON.stringify({...record,booked:true}))
         return out
       }
       valid(record?.booked===true,'no_ticket')
@@ -308,13 +412,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
       valid(safeObject(body.args) && /^[\w-]{8,64}$/.test(body.requestId),'bad_input')
       valid(!Object.hasOwn(body.args,'delivery'),'bad_input')
       if(quiet && op!=='prepare')body.args=jokeForm(body.args,screenLocal)
-      // Only the local replay writer negotiates the private, resolved track.
-      // Normal tool replies and older /2 servers keep the original match shape.
-      const replayArgs=record.quips===true&&args.replay===true?{includeQuips:true}:{}
-      if(op==='arena.match'){
-        valid(!Object.hasOwn(body.args,'includeQuips'),'bad_input')
-        body.args={...body.args,...replayArgs}
-      }
+      valid(!Object.hasOwn(body.args,'includeQuips')&&!Object.hasOwn(body.args,'replay'),'bad_input')
       valid(typeof body.requestId==='string'&&!/secret|token|cookie|apikey|[a-f0-9]{32}/i.test(body.requestId),'unsafe')
       // A public archive date may have eight consecutive digits. Exempt it only
       // on the two exact read endpoints, never inside a visitor submission.
@@ -356,27 +454,24 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         return result
       }
       if(record.program==='mystery' && ['prepare','preview','submit'].includes(op))valid(blindResponse(result,op))
-      const exportReplay=async (row,no)=>{
-        valid(Number.isSafeInteger(no)&&no>0&&row.match===no)
-        const {matchPage}=await import('./voyage-match.js')
-        const html=await matchPage(row)
-        valid(sessionValid()&&!signal?.aborted,'declined')
-        const dest=path.join(dir,trip+'.hearts-'+no+'.html')
-        await save(dest,html)
-        valid(sessionValid()&&!signal?.aborted,'declined')
-        return dest
-      }
       if(op==='arena.match'){
-        valid(!Object.hasOwn(result,'stageLines')||replayArgs.includeQuips===true)
-        if(args.replay)result.replay=await exportReplay(result,body.args.match)
-        delete result.stageLines
+        valid(!Object.hasOwn(result,'stageLines')&&!Object.hasOwn(result,'replay')&&result.match===body.args.match)
+        const {verifyMatch}=await import('./voyage-match.js')
+        await verifyMatch(result)
+        valid(sessionValid()&&!signal?.aborted,'declined')
       }
       if(op==='receipt'){
+        // These paths and the letter can only be produced by this client.
+        valid(!['markdown','replay','photo','attachment','illustration','original','postcard']
+          .some(key=>Object.hasOwn(result,key)))
         valid(result.ferry_id===trip && result.receipt_after===record.start+7200 &&
           ['pending','departed','unconfirmed'].includes(result.status))
         if(result.status==='departed'){
           valid(Array.isArray(result.audienceFeedback) && Array.isArray(result.simulationFeedback) &&
             (result.source==='simulation'?result.audienceFeedback.length===0:result.simulationFeedback.length===0))
+          if(record.program==='cup'||result.memories?.some(m=>m?.kind==='cupSummary')){
+            return {status:result.status,source:result.source,markdown:cupNote(result)}
+          }
           if(args.illustration===true&&result.group?.kind==='illustration'){
             try {
               const {souvenir}=await import('./voyage-keepsake.js')
@@ -414,24 +509,6 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
               }
             } catch {result.photoNotice='未能核实或保存本班实拍，保留原信。'}
           }
-          if(args.replay===true){
-            const bouts=result.memories.filter(m=>m.kind==='arena')
-            const selected=bouts.findLast(m=>m.contest!=='practice')??bouts.at(-1)
-            if(selected){
-              try{
-                const no=selected.match
-                valid(Number.isSafeInteger(no)&&no>0)
-                const row=await request('play',{op:'arena.match',args:{match:no,...replayArgs},ferry_id:trip,
-                  requestId:randomBytes(12).toString('hex')},record.secret)
-                checkResponse(row,[record.secret,record.together])
-                valid(row.source===result.source&&row.players.some(p=>p.id===result.actor) &&
-                  (!Object.hasOwn(row,'stageLines')||replayArgs.includeQuips===true))
-                result.replay=await exportReplay(row,no)
-              }catch{
-                result.replayNotice='擂台赛的战报还在，暂时无法在本机制作回放。'
-              }
-            }
-          }
           valid(sessionValid()&&!signal?.aborted,'declined')
           result.markdown=note(result)
           if(args.met_in_live===true)result.markdown+='\n\n谢谢你告诉我，我们在这班见到了。'
@@ -440,7 +517,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
       return result
     } catch(e){
       if (signal?.aborted)return {status:'cancelled',code:'cancelled',fix:'用原请求核对，无需重订。'}
-      return e.declined??rejection(Object.hasOwn(errors,e.message)?e.message:'unverified')
+      return e?.declined??rejection(e?.message!=='unverified'&&Object.hasOwn(errors,e?.message)?e.message:failure)
     } finally {if(locked)busy.delete(locked)}
   }
 }
