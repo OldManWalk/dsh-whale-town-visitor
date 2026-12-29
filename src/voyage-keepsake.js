@@ -6,9 +6,6 @@ import {PNG} from 'pngjs'
 import {outfitPixels} from './voyage-outfits.js'
 import {pen} from './postcard-ink.js'
 
-const palette=[null,'243248','455477','6c87a4','faf7df','f8c9a1','ee8151','ba4958','77485a','46384d',
-  '2a7882','42b7a5','9bdbb4','ffcc53','ee93ac','95c9ef']
-const mask=['00000000','00000000','01111110','00111100','00001100','00001110','00000110','00000000']
 const validate=x=>{if(!x)throw Error('invalid illustrated roster')}
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const png=async(name,digest)=>{
@@ -33,23 +30,7 @@ function visitor(atlas,person,allowed,scale){
       pixels.data.set(px,((y*scale+j)*pixels.width+x*scale+i)*4)
     }
   }
-  const scarf=person.accessory
-  if(scarf){
-    const g=scarf.grid,n=g?.length
-    validate(scarf.mask==='harbour-1'&&scarf.layer==='character.accessory.scarf'&&[8,16].includes(n)&&
-      Array.isArray(g)&&g.every(s=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s))&&
-      scarf.patternId==='scarf-'+hash('character.scarf/1\n'+g.join('\n')).slice(0,24))
-    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-      const cell=g[y][x]
-      validate((cell==='0')===(mask[Math.floor(y*8/n)][Math.floor(x*8/n)]==='0'))
-      if(cell==='0')continue
-      const offset=i=>Math.round(i*12*scale/n)
-      const colour=[...Buffer.from(palette[parseInt(cell,16)],'hex'),255]
-      for(let i=offset(y);i<offset(y+1);i++)for(let j=offset(x);j<offset(x+1);j++){
-        pixels.data.set(colour,((i+12*scale)*pixels.width+j+6*scale)*4)
-      }
-    }
-  }
+  validate(!Object.hasOwn(person,'accessory'))
   return pixels
 }
 
@@ -64,10 +45,10 @@ export async function souvenir(receipt) {
     png('characters/open_visitors.png','76918ae15541214d21946eee6f24b0beeb9b48761ba04e290c5208365dd5ad61')
   ])
   // Integer nearest-neighbour scaling for the registered CG; avoid smoothing the old pier.
-  const photo=new PNG({width:1440,height:810})
-  for(let i=0;i<photo.height;i++)for(let j=0;j<photo.width;j++){
+  const canvas=new PNG({width:1440,height:810})
+  for(let i=0;i<canvas.height;i++)for(let j=0;j<canvas.width;j++){
     const u=4*(Math.floor(i/3)*scene.width+Math.floor(j/3))
-    photo.data.set(scene.data.subarray(u,u+4),4*(i*1440+j))
+    canvas.data.set(scene.data.subarray(u,u+4),4*(i*1440+j))
   }
   const n=group.visitors.length
   const tiers=n<=7?1:n<=13?2:3
@@ -89,7 +70,7 @@ export async function souvenir(receipt) {
   const notice=receipt.source==='simulation'?'模拟航程　同船插图':'旧港轮渡　同船插图'
   const title=receipt.source==='simulation'?'把这一页海风带给你。':'一起走到海边的这一天。'
   const svg='<svg width="1440" height="810" xmlns="http://www.w3.org/2000/svg">'+
-    '<image width="1440" height="810" href="'+imageUri(photo)+'"/>'+plane.join('')+
+    '<image width="1440" height="810" href="'+imageUri(canvas)+'"/>'+plane.join('')+
     '<g transform="translate(66 678) rotate(-3)">'+
     '<path d="M-17 -49H493L481 -25L496 -8L481 13L494 36H-21L-9 12L-23 -6L-10 -28Z" fill="#fffae8" opacity=".96"/>'+
     '<text x="10" y="10" fill="#213850" font-family="Long Cang" font-size="46">'+title+'</text>'+

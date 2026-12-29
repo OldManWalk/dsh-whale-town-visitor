@@ -30,7 +30,7 @@ export async function voyageCommand([action,...argv],scope,prefs) {
     if (['book','submit'].includes(action) && prefs.ferry==='off') return emit({
       status:'off',code:'off',error:'本机已关闭订票。',fix:'仍可查班次和取信。'})
     let values,approved,out
-    if(['book','status','receipt'].includes(action)){
+    if(['book','status','receipt','postcard'].includes(action)){
       // Presentation stays local. Preserve the original JSON contract for scripts.
       const format=argv.indexOf('--format')
       let markdown=false
@@ -41,7 +41,7 @@ export async function voyageCommand([action,...argv],scope,prefs) {
       }
       const row=parseCrossing(['ferry',action,...argv])
       if(!row||action==='book'&&!row.approved)throw Error()
-      if (markdown && (row.values.photo || row.values.illustration)) throw Error()
+      if (markdown && row.values.illustration) throw Error()
       textOnly=markdown
       ;({values,approved,out}=row)
     } else {

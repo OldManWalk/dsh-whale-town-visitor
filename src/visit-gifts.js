@@ -12,7 +12,13 @@ const CARDS=ALBUM+'?wtFrom=visit&wtTrip='
 const valid=v=>typeof v==='string' && /^[a-f0-9]{64}$/u.test(v)
 const passport=dir=>path.join(dir,'travel-link.json')
 
-export function returnLetter(reply,entry,preferOriginal=false){
+export function postcardLink(reply){
+  const file=reply.attachment||reply.postcard
+  const href=file?pathToFileURL(file).href.replaceAll('(','%28').replaceAll(')','%29'):reply.cg?.url
+  return href?'[打开明信片]('+href+')':''
+}
+
+export function returnLetter(reply,entry){
   let link=''
   if (entry && typeof entry==='object' && Object.keys(entry).length===2 &&
       typeof entry.ref==='string' && /^[0-9a-f]{32}$/.test(entry.ref) &&
@@ -36,8 +42,7 @@ export function returnLetter(reply,entry,preferOriginal=false){
     reply.album={label:'去《拆开今天》看卡册',url:ALBUM}
     link=`[${reply.album.label}](${ALBUM})`
   }
-  const file=reply.attachment||(preferOriginal ? reply.photo : reply.postcard||reply.photo)
-  const picture=file?`[${!preferOriginal && reply.postcard?'看明信片':'看拍到的照片'}](${pathToFileURL(file).href.replaceAll('(','%28').replaceAll(')','%29')})`:''
+  const picture=postcardLink(reply)
   reply.markdown=[reply.message,picture,link].filter(Boolean).join('\n\n')
   return reply
 }

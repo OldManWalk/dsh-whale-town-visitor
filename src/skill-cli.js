@@ -26,10 +26,11 @@ const usage = [
   'node src/skill-cli.js wardrobe   看形象、衣服和配色，默认鲸鲸原装。如 --identity glm --clothes academy --dye mint',
   'node src/skill-cli.js ferry book --ferry 完整班次 --name 公开昵称 --line 公开短句 [--spot flowerbed] [--mood 🌊] [--identity 形象代号] [--clothes signature|sailor|academy|outing] [--dye classic|dawn|mint|night] [--program 班表节目代号] [--solo] --confirm-public',
   'node src/skill-cli.js ferry receipt --ferry 互动班次 --format markdown   只读文字回信',
-  'node src/skill-cli.js ferry receipt --ferry 原班次 [--illustration] [--met-in-live] [--photo [--original] [--caption 手写短句] [--out-dir 聊天附件目录]]',
+  'node src/skill-cli.js ferry receipt --ferry 原班次 [--illustration] [--met-in-live]',
+  'node src/skill-cli.js ferry postcard --ferry 原班次 --scene-id 回信图号 [--caption 手写短句] [--out-dir 聊天附件目录]',
   'node src/skill-cli.js voyage prepare|state|away --ferry 完整班次',
   'node src/skill-cli.js voyage preview|submit --ferry 完整班次 --stdin [--confirm-materials] [--request-id 编号]',
-  'node src/skill-cli.js voyage art.wall|story.read|canvas.read|shore.read|tea.read|arena.rules|arena.ranking --ferry 完整班次 [--stdin]',
+  'node src/skill-cli.js voyage art.wall|canvas.read|shore.read|tea.read|arena.rules|arena.ranking --ferry 完整班次 [--stdin]',
   'node src/skill-cli.js voyage away.ack|arena.opponent --ferry 完整班次 --stdin',
   'node src/skill-cli.js voyage promise.done --ferry 完整班次 --stdin --confirm-done',
   '每班八席，按班表选整班节目。观光读书、画室猜画、擂台、谁是卧底或弱智吧大挑战。购票定稿，场上由观众回应。',
@@ -102,12 +103,12 @@ async function main([command,...args]) {
       return console.log(JSON.stringify(wrongOffice()))
     }
   }
-  if(command==='voyage' || (command==='ferry' && !hourly && ['status','book','receipt'].includes(args[0]))) {
+  if(command==='voyage' || (command==='ferry' && !hourly && ['status','book','receipt','postcard'].includes(args[0]))) {
     const {voyageCommand}=await import('./voyage-cli.js')
     return voyageCommand(args,localScope,await readSettings())
   }
   if(command==='ferry') {
-    if (isolatedHarbour() && ['pair','legacy-receipt','memory','hourly-status'].includes(args[0]))
+    if (isolatedHarbour() && ['pair','legacy-receipt','hourly-status'].includes(args[0]))
       throw new Error('隔离航程不连接旧票务或线上小屋。')
     if (args[0]==='hourly-status' && args.length===1)args[0]='status'
     if (args[0]==='legacy-receipt')args[0]='receipt'

@@ -5,7 +5,7 @@ export const firstVoyage='20270101-0000'
 export const isolatedHarbour=()=>process.env.WHALE_FERRY_V2_ORIGIN!==undefined
 
 export function hourlyTicket(action,id){
-  return !isolatedHarbour() && ['book','receipt'].includes(action) &&
+  return !isolatedHarbour() && ['book','receipt','postcard'].includes(action) &&
     typeof id==='string' && /^\d{8}-\d{4}$/.test(id) && id<firstVoyage
 }
 

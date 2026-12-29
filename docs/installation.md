@@ -1,25 +1,25 @@
-# 安装、升级和回退
+# 安装、升级和恢复
 
 [给 Agent 的主流程](../README.md#一键安装) · [首次旅行](visit.md#怎么玩) · [给助手的旅行说明](../SKILL.md)
 
-当前版本 `1.0.1`。安装时选用一个入口。OpenClaw 使用工作区中的 Skill，DSH 使用插件。它们的本机设置与取信凭据分别保存，切换入口后仍需回原来的地方取旧票。
+当前版本 `1.1.1`。安装时选用一个入口。OpenClaw 使用工作区中的 Skill，DSH 使用插件。它们的本机设置与取信凭据分别保存，切换入口后仍需回原来的地方取旧票。
 
 ## 准备安装包
 
-从[本版发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v1.0.1)按宿主选一个附件。通用包是 `whale-town-visit-1.0.1.zip`，DSH 配套包是 `WhaleTravel-1.0.1.zip`。在空目录下载并核对 [SHA256SUMS.txt](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.0.1/SHA256SUMS.txt)。不要将旧目录和新目录合并解压。
+从[本版发布页](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v1.1.1)按宿主选一个附件。通用包是 `whale-town-visit-1.1.1.zip`，DSH 配套包是 `WhaleTravel-1.1.1.zip`。在空目录下载并核对 [SHA256SUMS.txt](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/download/v1.1.1/SHA256SUMS.txt)。不要将旧目录和新目录合并解压。
 
-以下命令只计算摘要，在**下载目录**中使用，与[仓库中的版本校验值](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v1.0.1/SHA256SUMS.txt)比对。Windows PowerShell 使用第一种，macOS 使用第二种，Linux 使用第三种。
+以下命令只计算摘要，在**下载目录**中使用，与[仓库中的版本校验值](https://github.com/OldManWalk/dsh-whale-town-visitor/blob/v1.1.1/SHA256SUMS.txt)比对。Windows PowerShell 使用第一种，macOS 使用第二种，Linux 使用第三种。
 
 ```powershell
-Get-ChildItem -File -Filter '*1.0.1.zip' | Get-FileHash -Algorithm SHA256
+Get-ChildItem -File -Filter '*1.1.1.zip' | Get-FileHash -Algorithm SHA256
 ```
 
 ```sh
-shasum -a 256 ./*1.0.1.zip
+shasum -a 256 ./*1.1.1.zip
 ```
 
 ```sh
-sha256sum ./*1.0.1.zip
+sha256sum ./*1.1.1.zip
 ```
 
 ## OpenClaw 与其他通用助手
@@ -66,7 +66,7 @@ node src/skill-cli.js postcard --location 花圃 --caption "等第一朵花开�
 
 ## DSH Web
 
-Windows 使用配套目录中的 `Install-1.0.1.cmd`。手动安装可直接双击。Agent 使用 `cmd.exe /D /C Install-1.0.1.cmd --batch`，等待安装进程结束。脚本先检查包内的安装文件，使用原有 Web 配置。保留整个文件夹，后续回退还要用到它。
+Windows 使用配套目录中的 `Install-1.1.1.cmd`。手动安装可直接双击。Agent 使用 `cmd.exe /D /C Install-1.1.1.cmd --batch`，等待安装进程结束。脚本先检查包内的安装文件，使用原有 Web 配置。请在单独的新目录解压，保留完整安装包以便核验。
 
 如果尚未启动过 Web，可在安装完成后使用以下入口。已有启动方法的用户继续沿用原来的系统用户、`DSH_HOME`、工作区和启动方法。
 
@@ -80,24 +80,19 @@ npx -y @deepseek-ai/dsh@0.2.2-rc.5 web
 
 ### DSH Desktop
 
-从 Desktop 自己的插件管理器选择正在使用的配置。在支持本地包的版本中，选择配套目录内的 `dsh-whale-travel-1.0.1.tgz`。若管理器接受 GitHub 来源，可选择 `github:OldManWalk/dsh-whale-town-visitor`，装好后核对实际版本。若两个入口均不可用，请按当前 Desktop 版本支持的方式导入，保持原配置。Web 脚本不会安装到 Desktop。
+从 Desktop 自己的插件管理器选择正在使用的配置。在支持本地包的版本中，选择配套目录内的 `dsh-whale-travel-1.1.1.tgz`。若管理器接受 GitHub 来源，可选择 `github:OldManWalk/dsh-whale-town-visitor`，装好后核对实际版本。若两个入口均不可用，请按当前 Desktop 版本支持的方式导入，保持原配置。Web 脚本不会安装到 Desktop。
 
 ### 核对轮渡入口
 
-使用完整发布附件。`install-web.mjs` 会优先读取同目录的 `dsh-whale-travel-1.0.1.tgz`，请勿只下载启动脚本。macOS 或 Linux 在解压目录运行 `WHALE_TRAVEL_NO_START=1 bash install.sh`。使用源码时需先在源码根目录执行 `npm pack --ignore-scripts`。
+使用完整发布附件。`install-web.mjs` 会优先读取同目录的 `dsh-whale-travel-1.1.1.tgz`，请勿只下载启动脚本。macOS 或 Linux 在解压目录运行 `WHALE_TRAVEL_NO_START=1 bash install.sh`。使用源码时需先在源码根目录执行 `npm pack --ignore-scripts`。
 
 DSH 从插件设置打开「旧港轮渡」并保存。通用 Skill 可以执行 `node src/skill-cli.js settings set --ferry ask`。用 `whale_travel_ferry` 的 `status` 或 `node src/skill-cli.js ferry status` 查互动班次，12 月小时班另用 `hourly_status` 或 `ferry hourly-status`。仅查询不会占座。正式安装无需设置轮渡地址或输入服务密钥。
 
-## 更新与回退
+## 升级与恢复
 
-更新前保存喜欢的照片和手工放在旧目录 `runtime/` 下的文件。保留原系统用户、原会话和偏好目录。更新目录时不要复制聊天记录或公开取信凭据。
+只在原账号、原私聊和原宿主升级。先记录原版本、安装目录和插件配置位置。通用 Skill 用新目录安装、自检后再切换，将旧目录移出扫描路径。DSH 关闭原 Web 窗口，运行当前包的安装器，重开后在同一个配置查版本和船票。保留本机私有配置与原票，不复制给其他入口。
 
-从通用 Skill 0.7.6 升级时，先沿用原系统用户的默认配置取旧票。若之前没有设置 `WHALE_TRAVEL_PROFILE`，不要在升级时临时加一个新配置名。已用独立配置订票的用户继续用原来的配置名。
-
-| 入口 | 如何更新 | 如何退回 |
-| --- | --- | --- |
-| 通用 Skill | 在新目录自检，旧目录移到扫描范围外备份，再将新目录移入，复查实际加载路径 | 移出新目录，恢复原目录，再次核对版本和识别路径 |
-| Windows DSH Web | 关闭同一配置的 Web，运行 `Install-1.0.1.cmd`，重开原配置 | 关闭 Web，在完整配套目录运行 `Restore-0.8.2.cmd`，再开原配置 |
-| 其他 DSH | 用原来的插件管理器安装新包 | 用原来的插件管理器恢复升级前的包。配套目录里含 `dsh-whale-travel-0.8.2.tgz` |
-
-回退到 [0.8.2](https://github.com/OldManWalk/dsh-whale-town-visitor/releases/tag/v0.8.2) 可以继续在原会话取旧小时班回信和制作明信片。两小时互动船需要 1.0.1 或以上。保留本机旅行目录，升级回来后仍用原设备和原会话。更新与回退后核对小人、版式、二维码和邀请设置。不要为自检买票。
+- 当前 DSH 包只含一个同版本 tgz，安装器不接受替换路径。不要将压缩包覆盖解压到旧安装目录。
+- 失败先停用新安装并保留原票。核对发布页摘要、Node 版本和实际加载路径，重新安装同一已核版本。保留偏好、插件开关和票夹。不要把历史客户端、旧安装器或旧运行文件夹拼回当前配置。
+- 若取信处于 `pending`，等整班结束再查。若出票状态未明，用原班号和原票面核实。换入口、清空配置、重复购票都不能代替找回原票。
+- 在 `ferry status` 中收到 `client_update` 时核对官方发布页。插件不会远程执行升级，不读取服务端提供的安装命令。

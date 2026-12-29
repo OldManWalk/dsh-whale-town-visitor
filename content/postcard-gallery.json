@@ -1,0 +1,415 @@
+[
+  {
+    "id": "beach-clear",
+    "sha256": "25a7ebe74b50dd282e729339af59f4caa01ab9113b8c2b875336eaa02a827793",
+    "location": "沙滩",
+    "season": "summer",
+    "period": "morning",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "farm-path-quiet",
+    "sha256": "340905f9613e2431387aa9a8d51a215d79f3e0fc35c706bed7665d496cfbbe0c",
+    "location": "米妮农场",
+    "season": "any",
+    "period": "any",
+    "sky": "any",
+    "neutral": true
+  },
+  {
+    "id": "forest-cloud",
+    "sha256": "98b25d0a0723109492a6c16f69e29eb5a095c39634cd43642dbbdfd110241514",
+    "location": "林口",
+    "season": "autumn",
+    "period": "afternoon",
+    "sky": "cloudy",
+    "neutral": false
+  },
+  {
+    "id": "forest-noon",
+    "sha256": "ec304ae3850023ae75cff8d72daee3e6ebf4fc235278a961b3a12552cbd8bb32",
+    "location": "林口",
+    "season": "autumn",
+    "period": "noon",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "forest-track-quiet",
+    "sha256": "e50466a64ec1da65cecb2869d87c2434371cfac9121336472470976ce36f1394",
+    "location": "林口",
+    "season": "any",
+    "period": "any",
+    "sky": "any",
+    "neutral": true
+  },
+  {
+    "id": "forest-winter-overcast",
+    "sha256": "9e501778cec34b425e5a60e23a5d76cc5deeda2a61f833db241f7baa932868f9",
+    "location": "林口",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "overcast",
+    "neutral": false
+  },
+  {
+    "id": "garden",
+    "sha256": "c949489d2d63a80f4cb07df19403782ba98660a38800ee10460c6225adc8ed43",
+    "location": "花圃",
+    "season": "autumn",
+    "period": "afternoon",
+    "sky": "cloudy",
+    "neutral": false
+  },
+  {
+    "id": "garden-path-quiet",
+    "sha256": "c444f1d8ee2200a730dcd4f11fa21518494049947c70669b1b23c52db193939d",
+    "location": "花圃",
+    "season": "any",
+    "period": "any",
+    "sky": "any",
+    "neutral": true
+  },
+  {
+    "id": "garden-rain",
+    "sha256": "768c13a8e413fb94827ce5fd28c73760ec47ebb307b44baff9673b6cecff4b55",
+    "location": "花圃",
+    "season": "spring",
+    "period": "afternoon",
+    "sky": "light_rain",
+    "neutral": false
+  },
+  {
+    "id": "pier-clear",
+    "sha256": "4d30cd362495d3093a67dce34f7d07fc9b40de34edef6e8e75a14e1517d9eb54",
+    "location": "钓鱼台",
+    "season": "summer",
+    "period": "morning",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-bay-morning-fog",
+    "sha256": "8771b0d0549f5741a1c7eb348dd75700997d84d7fac8f0e99ccb50aa97df5c34",
+    "location": "海边",
+    "season": "winter",
+    "period": "morning",
+    "sky": "fog",
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-fountain-stone-drizzle",
+    "sha256": "ad46247137a191a78cbe820678cbea937a0bd71c66590cf96457eb7f6e51bcf9",
+    "location": "广场",
+    "season": "winter",
+    "period": "morning",
+    "sky": "light_rain",
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-garden-winter-drizzle",
+    "sha256": "04f38a62eff15fe18e81c55cf51f0a3efb49dc970d7b0ae3ded542bd5117ab60",
+    "location": "花圃",
+    "season": "winter",
+    "period": "morning",
+    "sky": "light_rain",
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-woodpile-drizzle",
+    "sha256": "3aecd198670ffd6a5d5bd94511ab42e8fed00419a4436309fe9b5b096ab604bf",
+    "location": "林口",
+    "season": "winter",
+    "period": "morning",
+    "sky": "light_rain",
+    "neutral": false
+  },
+  {
+    "id": "shore-walk-quiet",
+    "sha256": "b06fa9c6c5f787e5db70315120a5a70b04e952df961b98ae35c0b363a9d67943",
+    "location": "海边",
+    "season": "any",
+    "period": "any",
+    "sky": "any",
+    "neutral": true
+  },
+  {
+    "id": "shore-wind",
+    "sha256": "e9472319c2cf84c8b82da6d9266e2bd40dd20d98d53ce14182a3eda99969df18",
+    "location": "海边",
+    "season": "spring",
+    "period": "afternoon",
+    "sky": "overcast",
+    "neutral": false
+  },
+  {
+    "id": "stage-west-dusk-rain",
+    "sha256": "2491203f00c9e55455eb166e3a9b8aa9102d4e60f56c1577f8ab3437c1a6460d",
+    "location": "晚风舞台",
+    "season": "any",
+    "period": "dusk",
+    "sky": "light_rain",
+    "neutral": false
+  },
+  {
+    "id": "stage-west-quiet",
+    "sha256": "5943839d6c36535f6d39368d06036b4715c06c20d2516d8a7aae8eafc8802941",
+    "location": "晚风舞台",
+    "season": "any",
+    "period": "any",
+    "sky": "any",
+    "neutral": true
+  },
+  {
+    "id": "stage-west-winter-night",
+    "sha256": "a1fa070c54bd8b088dafd9a80a4cc24ef157a05f6334dfee84b5b7565a1d4e96",
+    "location": "晚风舞台",
+    "season": "winter",
+    "period": "night",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "tomato-ripening",
+    "sha256": "671cbb382995af2aa5594273a3d7daf1d48c10c250b98d19e0133768ff435b48",
+    "location": "米妮农场",
+    "season": "any",
+    "period": "day",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "woods-winter-night",
+    "sha256": "ba23d72e8209166cd265d0e09e7d72836495abf9d4416b6063c5927f163c27a6",
+    "location": "林口",
+    "season": "winter",
+    "period": "night",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "worksite-path-quiet",
+    "sha256": "529a5fb0c5299a1f063dd67a6fdc19dd7dd9cc8cec181510788b7f411a555a02",
+    "location": "工地小路",
+    "season": "any",
+    "period": "any",
+    "sky": "any",
+    "neutral": true
+  },
+  {
+    "id": "postcard-winter-cg-bay-winter-blue",
+    "sha256": "3cdbcfefd85a4d8e123b631f4d8dd09b66d950beb4d8d5e83e8b73fb965c9d45",
+    "location": "海边",
+    "season": "winter",
+    "period": "blue_hour",
+    "sky": "clear",
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-east-shore-low-tide",
+    "sha256": "31aa166c8658c1557ee67be9014aee79dd901798a9677144fdc229865a007ce2",
+    "location": "沙滩",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "cloudy",
+    "requiredFacts": [
+      "low_tide"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-farm-cabbage-frost",
+    "sha256": "7618ae67e8f454fda26f7c200a1b2824052cbbf95721519a9f7339ff9881d8bc",
+    "location": "田地",
+    "season": "winter",
+    "period": "morning",
+    "sky": "cloudy",
+    "requiredFacts": [
+      "frost",
+      "front:cabbage:growing"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-farm-radish-thaw",
+    "sha256": "357064dd7a61016f117c63d30eda41a4871de9d9a2c5a4dee6dcc02e50b3dafb",
+    "location": "田地",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "overcast",
+    "requiredFacts": [
+      "frost_thaw",
+      "front:radish:growing"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-farm-sign-snow",
+    "sha256": "e40906ff0b1115433638ad299932e5430bec8288025ce086620a5aceb166e399",
+    "location": "田地",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "overcast",
+    "requiredFacts": [
+      "snow"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-forest-hoarfrost",
+    "sha256": "98253507669f3600927956f07bbbab8a111062fb5b387f93fedc418729d25f41",
+    "location": "林口",
+    "season": "winter",
+    "period": "morning",
+    "sky": "clear",
+    "requiredFacts": [
+      "frost"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-garden-snow-borders",
+    "sha256": "698cab634622d7d752ddf294a5cf3a13b46a9bb9cb7138bb80e027c75b077a16",
+    "location": "花圃",
+    "season": "winter",
+    "period": "noon",
+    "sky": "overcast",
+    "requiredFacts": [
+      "snow"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-garden-thaw-sunset",
+    "sha256": "74dc86a8e7fed2ced54f33496820313d06d997486ba3a3ae6cd5ec7d7de60fd5",
+    "location": "花圃",
+    "season": "winter",
+    "period": "dusk",
+    "sky": "clear",
+    "requiredFacts": [
+      "snowmelt"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-library-quiet-snow",
+    "sha256": "bac2a572cfaf3c50c987bad02e04f336aa4315e8d7ce86a190509f6570207bc7",
+    "location": "图书馆",
+    "season": "winter",
+    "period": "day",
+    "sky": "snow",
+    "requiredFacts": [
+      "library_ruin"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-library-winter-drizzle",
+    "sha256": "5ca172dab82f4edd6e0f307bd427ca375e1513091027860d388ee31790f66b1c",
+    "location": "图书馆",
+    "season": "winter",
+    "period": "morning",
+    "sky": "light_rain",
+    "requiredFacts": [
+      "library_ruin"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-pier-windy-overcast",
+    "sha256": "104f97783431c24d9b8d84b314187780d821200940ea9913104fd0c7ad977cf7",
+    "location": "钓鱼台",
+    "season": "winter",
+    "period": "day",
+    "sky": "overcast",
+    "requiredFacts": [
+      "shore_wind"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-pier-winter-sun",
+    "sha256": "9c7ccfc21c851511c49599d312ee1cf160cec4d3925430a2791c185f5a16637e",
+    "location": "钓鱼台",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "clear",
+    "requiredFacts": [
+      "dry_winter"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-plaza-clear-night",
+    "sha256": "c36e99eb21940ee143cc5410df8b99eca89cff899e9d02abb46676dea7f3c05d",
+    "location": "广场",
+    "season": "winter",
+    "period": "night",
+    "sky": "clear",
+    "requiredFacts": [
+      "dry_winter"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-plaza-snow-lamps",
+    "sha256": "6f64002c058992bfd70466b48fc0e8c9d37ef676a6d8d673778fd36a4a1c1108",
+    "location": "广场",
+    "season": "winter",
+    "period": "dusk",
+    "sky": "overcast",
+    "requiredFacts": [
+      "snow"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-swing-winter-sun",
+    "sha256": "8259b233f19a963ec5788c604a65bf65c95b9027cc810769bc3318056cda0028",
+    "location": "广场",
+    "season": "winter",
+    "period": "morning",
+    "sky": "clear",
+    "requiredFacts": [
+      "dry_winter"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-timber-snow-sun",
+    "sha256": "b5923f1f8a7dfd4689622c5220e984adba49e1982fa400d9f8ed39dd2c8e91c3",
+    "location": "林口",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "clear",
+    "requiredFacts": [
+      "snowmelt"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-timber-track-rainbreak",
+    "sha256": "451daa43be80b4f4e6894dbe527c670c70f136f4010a4b59bd04682326151e0f",
+    "location": "林口",
+    "season": "winter",
+    "period": "afternoon",
+    "sky": "after_rain",
+    "requiredFacts": [
+      "rainbreak"
+    ],
+    "neutral": false
+  },
+  {
+    "id": "postcard-winter-cg-woodland-snowbank",
+    "sha256": "a6e8a932cce5a2a0f7839312037b04e78c231cf4428c551ca27bf50d648f2f2e",
+    "location": "林口",
+    "season": "winter",
+    "period": "noon",
+    "sky": "overcast",
+    "requiredFacts": [
+      "snow"
+    ],
+    "neutral": false
+  }
+]

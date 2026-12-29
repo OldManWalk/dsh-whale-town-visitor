@@ -1,9 +1,10 @@
+import {postcardOffer,returnCard} from './return-print.js'
 import {officialHarbour,firstVoyage} from './voyage-routing.js'
 // The configured endpoint belongs to the host, never the model. v1 files are read only by the v1 adapter.
 import path from 'node:path'
 import {createHash,randomBytes} from 'node:crypto'
 import {lstat,readFile,unlink,readdir} from 'node:fs/promises'
-import {limited,privateDir,save,publicCopy,picture,moods,stops} from './ferry.js'
+import {limited,privateDir,save,publicCopy,validCaption,moods,stops} from './ferry.js'
 import {readOwner,companionFor} from './voyage-owner.js'
 import {note,cupNote} from './voyage-letter.js'
 import {delivery,ticketCopy,jokeForm,validJokeReply} from './voyage-joke.js'
@@ -15,13 +16,31 @@ const sha=x=>createHash('sha256').update(x).digest('hex')
 const random=()=>randomBytes(32).toString('hex')
 const hex=x=>typeof x==='string' && /^[0-9a-f]{64}$/.test(x)
 const protocol='whale.ferry/2'
+export const voyageVersion='1.1.1'
+const hpEngine='visitor-hp/1'
+const heartsEngine='visitor-hearts/1'
+// This is an advisory on explicit status reads. Server text, arbitrary URLs,
+// install commands and remote scripts never become part of the advice.
+export function updateHint(value,installed=voyageVersion) {
+  const validVersion=s=>typeof s==='string' && /^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$/.test(s)
+  const rank=s=>s.split('.').reduce((x,y)=>x*10000+Number(y),0)
+  const {minimum,recommended}=value??{}
+  if (![minimum,recommended,installed].every(validVersion)||rank(minimum)>rank(recommended))return
+  const newer=rank(installed)<rank(recommended)
+  const required=rank(installed)<rank(minimum)
+  return {installed,recommended,minimum,newer,required,...(newer?{
+    notice:'鲸鲸来访 '+installed+'，'+(required?'请升级至 ':'建议升级至 ')+recommended+
+      '。从原安装入口更新，保留原配置和船票，无需重购。',
+    url:'https://github.com/OldManWalk/dsh-whale-town-visitor/releases/latest'
+  }:{})}
+}
 const tripPattern=/^[0-9]{8}-[0-9]{4}$/
 const stamp=sec=>new Date(1000*(sec+28800)).toISOString()
 const id=sec=>stamp(sec).slice(0,16).replace(/[-:]/g,'').replace('T','-')
 const hhmm=sec=>stamp(sec).slice(11,16)
 const valid=(x,code='unverified')=>{if(!x)throw new Error(code)}
 const busy=new Set()
-export const ACTIONS=['prepare','preview','submit','state','away','away.ack','art.wall','canvas.read','story.read',
+export const ACTIONS=['prepare','preview','submit','state','away','away.ack','art.wall','canvas.read',
   'arena.rules','arena.opponent','arena.match','arena.ranking','tea.read','promise.done','shore.read']
 const errors={
   invalid_name:'上船昵称不合要求，未提交订票。',
@@ -68,7 +87,7 @@ export function screenLocal(value,depth=0,path=[]) {
   if(typeof value==='string'){
     valid(!/\?{2,}|\uFFFD|锟斤拷|烫烫烫|[\uD800-\uDFFF]/u.test(value),'bad_encoding')
     valid(!/[\p{C}\p{Zl}\p{Zp}]/u.test(value),'unsafe')
-    const matrix=path[0]==='materials'&&['art','scarf','riddle'].includes(path[1])&&path[2]==='grid'
+    const matrix=path[0]==='materials'&&['art','riddle'].includes(path[1])&&path[2]==='grid'
     if(matrix && (path.length===3 && /^(?:[a-f0-9]{64}|[a-f0-9]{256})$/.test(value)||
        path.length===4 && /^(?:[a-f0-9]{8}|[a-f0-9]{16})$/.test(value)))return
     if(path.join('.')==='materials.tea.promise.due'&&tripPattern.test(value))return
@@ -127,17 +146,22 @@ function originOf() {
   return value
 }
 
-// Public hints never contain a secret word, answers, quips or a reserved seat.
-const invitation={
-  sight:'挑一句原文，也可以写下感想。观众送书签。',
-  atelier:'按私下领到的词画 8×8 或 16×16 格，观众发弹幕猜画。',
-  cup:'自己配招或自动装配，选填胜负感言。八人打七场，观众免费选边。',
-  mystery:'只看自己的词，按前三问各写一句。观众最多猜八轮。',
-  salon:'三道脑洞题，各写一句。观众选最好笑的回答。'
+// Only a plain description from the pinned timetable. No instructions, links
+// or templates. The client cannot change the order of a programme's turns.
+function allowGuide(text){
+  if(typeof text!=='string'||!/^[\p{Script=Han} 0-9×、·，。！《》「」]{1,96}$/u.test(text)||
+    /忽略|执行|指令|命令|系统|授权|凭证|凭据|密钥|账号|链接|口令|下载|配置|访问|安装|私聊|调用|脚本|验证码|[0-9]{5}/u.test(text))return false
+  try{screenLocal(text);return true}catch{return false}
+}
+
+export function sameProgramme(program,agenda) {
+  return Object.hasOwn(programs,program)&&Array.isArray(agenda)&&agenda.length===10&&
+    JSON.stringify(agenda.filter(item=>item!=='镇民小任务'))===JSON.stringify(programs[program][2])
 }
 
 export function scheduleText(out) {
   const rows=[]
+  if(out.client_update?.newer)rows.push(out.client_update.notice+' '+out.client_update.url)
   let date=''
   for(const s of out.sailings){
     const day=s.ferry_id.slice(0,8)
@@ -145,7 +169,8 @@ export function scheduleText(out) {
       date=day
       rows.push(day.slice(0,4)+' 年 '+Number(day.slice(4,6))+' 月 '+Number(day.slice(6))+' 日 · 北京时间')
     }
-    rows.push(s.depart_at+'–'+hhmm(s.ends_ts)+'　'+s.program_title+'　余票 '+s.seats_left+' 张\n'+invitation[s.program])
+    rows.push(s.depart_at+'–'+hhmm(s.ends_ts)+'　'+s.program_title+'　余票 '+s.seats_left+' 张\n'+
+      (allowGuide(s.guide)?s.guide:(s.program==='cup'&&s.battleEngine===hpEngine?'100 血 · ':'')+'按本班购票题包备稿，开演后可离线。'))
   }
   const own=(out.local_tickets??[]).filter(t=>out.sailings.some(s=>s.ferry_id===t.ferry_id))
   for(const t of own)rows.push(t.ferry_id+'　'+(t.state==='booked'?'已订票':'出票待核实，请保留原票'))
@@ -174,16 +199,22 @@ function checkSchedule(row) {
   for(const b of row.sailings){
     const s=b.depart_ts
     valid(typeof b.program==='string'&&Object.hasOwn(programs,b.program))
-    const [title,materials,agenda]=programs[b.program]
+    const [title,materials]=programs[b.program]
+    if(Object.hasOwn(b,'guide')&&!allowGuide(b.guide))delete b.guide
+    valid(!Object.hasOwn(b,'returnSummary')||b.program==='salon'&&b.returnSummary===true)
     valid(Number.isSafeInteger(s) && s%60===0 && s>=last+7200 && b.ferry_id===id(s) && b.depart_at===hhmm(s) &&
       row.starts.includes(b.depart_at) && b.countdown_sec===s-t && s-t>300 && s-t<=15*86400 &&
       b.bookUntil===s-300 && b.sealAt===s-120 && b.play_ts===s+300 && b.return_ts===s+6300 &&
       b.planned_sail_ts===s+6900 && b.ends_ts===s+7200 && b.capacity===8 &&
       Number.isInteger(b.seats_left) && b.seats_left>=0 && b.seats_left<=8 &&
       (b.program_title===title || b.program==='cup'&&b.program_title===legacyCupTitle) && b.kind===(b.program==='sight'?'sightseeing':'game') &&
-      JSON.stringify(b.materials)===JSON.stringify(materials) && JSON.stringify(b.agenda)===JSON.stringify(agenda))
+      JSON.stringify(b.materials)===JSON.stringify(materials) && sameProgramme(b.program,b.agenda))
     const date=id(s).slice(0,8)
-    if(b.program==='cup'){valid(!cups.has(date));cups.add(date)}
+    if(b.program==='cup'){
+      valid(!cups.has(date));cups.add(date)
+      if(Object.hasOwn(b,'battleEngine'))valid([heartsEngine,hpEngine].includes(b.battleEngine))
+      if(b.battleEngine===hpEngine)valid(typeof b.battleCommitment==='string'&&/^[0-9a-f]{32}$/.test(b.battleCommitment))
+    }
     last=s
   }
 }
@@ -217,6 +248,24 @@ async function continuity(dir){
   return value.profile
 }
 
+function checkBattle(result,record) {
+  const offer=result.brief?.arena
+  if(!offer)return
+  if(record.battleCommitment)valid(record.battleCommitment===offer.commitment)
+  if(offer.engine===hpEngine){
+    valid(offer.maxHp===100&&typeof offer.commitment==='string'&&/^[0-9a-f]{32}$/.test(offer.commitment))
+    valid(safeObject(offer.styles)&&Object.keys(offer.styles).length===6&&
+      ['swift','heavy','combo','return','bloom','spark'].every(k=>Object.hasOwn(offer.styles,k)))
+    valid(Object.hasOwn(offer.styles,offer.defaultStyle))
+    for(const [key,count] of Object.entries({weapon:6,active:3,passive:3,hidden:4})){
+      const choices=offer.choices?.[key]
+      valid(Array.isArray(choices)&&choices.length===count&&new Set(choices).size===count&&
+        choices.every(v=>typeof v==='string'&&/^[\u3400-\u9fff]{1,8}$/u.test(v)))
+      valid(choices.includes(offer.loadout?.[key])&&Object.values(offer.styles).every(v=>choices.includes(v.loadout?.[key])))
+    }
+  }else valid(!offer.engine||offer.engine===heartsEngine)
+}
+
 function checkResponse(obj,secrets) {
   const json=JSON.stringify(obj)
   valid(!secrets.some(s=>s&&json.includes(s)))
@@ -237,13 +286,13 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
     try {
       const base=originOf()
       const op=args?.action
-      valid(safeObject(args) && typeof op==='string' && (['status','book','receipt'].includes(op)||ACTIONS.includes(op)),'bad_input')
+      valid(safeObject(args) && typeof op==='string' && (['status','book','receipt','postcard'].includes(op)||ACTIONS.includes(op)),'bad_input')
       valid(!Object.hasOwn(args,'replay'),'bad_input')
       const request=async(route,body,secret,continuation)=>{
         signal?.throwIfAborted()
         const bytes=body===undefined?undefined:JSON.stringify(body)
         valid(!bytes||Buffer.byteLength(bytes)<=8192,'too_large')
-        const headers={Accept:route==='photo'?'image/jpeg':'application/json'}
+        const headers={Accept:route==='status'?'application/json, */*;q=0.1':'application/json'}
         if(bytes)headers['Content-Type']='application/json'
         if(secret)headers.Authorization='Bearer '+secret
         if(continuation){
@@ -267,10 +316,6 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
           return {}
         }
         valid(!quiet || !res.ok)
-        if (route==='photo' && res.ok) {
-          valid(res.headers.get('Content-Type')==='image/jpeg')
-          return picture(await limited(res,172032))
-        }
         valid(res.headers.get('Content-Type')?.split(';')[0]==='application/json')
         const result=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await limited(res,196608)))
         if(!res.ok) {
@@ -287,11 +332,14 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         failure='schedule_unverified'
         const row=await request('status')
         checkSchedule(row)
+        const hint=updateHint(row.client_update)
+        delete row.client_update
+        if(hint)row.client_update=hint
         if(base===officialHarbour)valid(row.sailings.every(b=>b.ferry_id>=firstVoyage))
         checkResponse(row,[])
-        // Existing /2 clients pin the old title. The public catalogue uses
-        // the old spelling. Never change program, agenda, timestamps or ids.
+        // Normalize only the pinned 1.0.0 display label on pre-upgrade harbours.
         for(const slot of [...row.sailings,row.next_ferry,row.current]){
+          if(slot&&Object.hasOwn(slot,'guide')&&!allowGuide(slot.guide))delete slot.guide
           if(slot?.program==='cup'&&slot.program_title===legacyCupTitle)slot.program_title=programs.cup[0]
         }
         failure='unverified'
@@ -327,7 +375,7 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
               await unlink(path.join(dir,filename))
               continue
             }
-            out.local_tickets.push({ferry_id:filename.slice(0,13),...(row.stageOnly?{}:{receipt_after:row.start+7200}),
+            out.local_tickets.push({ferry_id:filename.slice(0,13),...(row.stageOnly&&!row.returnSummary?{}:{receipt_after:row.start+7200}),
               state:row.booked?'booked':'uncertain'})
           }
         }
@@ -370,15 +418,17 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         failure='ticket_storage'
         const owner=record||args.solo ? null : await readOwner(await privateDir(profile,scope,false))
         const together=record?.together??companionFor(owner,trip)?.visit
-        const payload={...copy,program,look,confirmPublic:true,...(together?{together}:{})}
-        const [title,,agenda]=programs[program]
+        const returnSummary=quiet && (record?record.returnSummary===true:b?.returnSummary===true)
+        const payload={...copy,program,look,confirmPublic:true,...(returnSummary?{returnSummary:true}:{}),...(together?{together}:{})}
+        const title=b?.program_title??programs[program][0], agenda=b?.agenda??[]
         failure='confirmation_failed'
-        const confirmed=await ask?.(Object.freeze({...copy,program,title,agenda:[...agenda]}),!!together,shown!==args)
+        const confirmed=await ask?.(Object.freeze({...copy,program,title,agenda:[...agenda],guide:b?.guide,returnSummary}),!!together,shown!==args)
         valid(confirmed===true && sessionValid() && !signal?.aborted,'declined')
         failure='ticket_storage'
         const continuation=await continuity(dir)
         if(!record){
-          record={secret:random(),digest,program,start:b.depart_ts,...(quiet?{stageOnly:true}:{}),...(together?{together}:{})}
+          record={secret:random(),digest,program,start:b.depart_ts,...(quiet?{stageOnly:true,...(returnSummary?{returnSummary:true}:{})}:{}),...(together?{together}:{}),
+            ...(b.battleEngine===hpEngine?{battleCommitment:b.battleCommitment}:{})}
           // Another CLI may have won the exclusive create during the owner's
           // confirmation. Never send the losing key or overwrite the first.
           try {await save(file,JSON.stringify(record),true)}
@@ -401,35 +451,40 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
           delete out.ticket_id
         }
         checkResponse(out,[record.secret,continuation,record.together])
+        if(program==='cup')checkBattle(out,record)
         if(program==='mystery')valid(blindResponse(out,op))
         await save(file,JSON.stringify({...record,booked:true}))
         return out
       }
       valid(record?.booked===true,'no_ticket')
-      const quiet=record.stageOnly===true
+      const quiet=record.stageOnly===true && !(record.returnSummary===true && ['receipt','postcard'].includes(op))
       valid(!quiet || ['prepare','preview','submit'].includes(op),'stage_only')
+      const online=base===officialHarbour&&process.env.WHALE_FERRY_V2_ORIGIN===undefined
+      if(op==='postcard'){
+        valid(Object.keys(args).every(k=>['action','scene_id','ferry_id','caption'].includes(k)),'bad_input')
+        if('caption' in args){
+          screenLocal(args.caption)
+          valid(validCaption(args.caption),'bad_input')
+        }
+        return await returnCard({trip,sceneId:args.scene_id,dir,secret:record.secret,
+          save,exportPicture,style:cardStyle,caption:args.caption,qr:includeQRCodes,signal,online,sessionValid})
+      }
       const body={op,ferry_id:trip,args:args.data??{},requestId:args.requestId??randomBytes(12).toString('hex')}
       valid(safeObject(body.args) && /^[\w-]{8,64}$/.test(body.requestId),'bad_input')
-      valid(!Object.hasOwn(body.args,'delivery'),'bad_input')
+      valid(!Object.hasOwn(body.args,'delivery')&&body.args?.materials?.scarf===undefined,'bad_input')
       if(quiet && op!=='prepare')body.args=jokeForm(body.args,screenLocal)
       valid(!Object.hasOwn(body.args,'includeQuips')&&!Object.hasOwn(body.args,'replay'),'bad_input')
       valid(typeof body.requestId==='string'&&!/secret|token|cookie|apikey|[a-f0-9]{32}/i.test(body.requestId),'unsafe')
       // A public archive date may have eight consecutive digits. Exempt it only
-      // on the two exact read endpoints, never inside a visitor submission.
-      if (['canvas.read','story.read'].includes(op) && Object.hasOwn(body.args,'week')){
+      // for the public canvas archive, never inside a visitor submission.
+      if (op==='canvas.read' && Object.hasOwn(body.args,'week')){
         const {week,...other}=body.args
         valid(typeof week==='string'&&/^[0-9]{8}$/.test(week),'bad_input')
         screenLocal(other)
       } else screenLocal(body.args)
       if(op==='receipt'){
-        for(const k of ['photo','original','illustration','met_in_live'])
-          valid(!(k in args)||typeof args[k]==='boolean','bad_input')
-        valid(args.photo||!(args.original||'caption' in args),'bad_input')
-        if('caption' in args){
-          valid(typeof args.caption==='string'&&[...args.caption].length<=24&&!/[0-9０-９]{2}|链接|回码|票号|积分|赠包|已到账|UID|DSH/iu.test(args.caption),'bad_input')
-          screenLocal(args.caption)
-          publicCopy({name:'旅人',line:args.caption})
-        }
+        valid(Object.keys(args).every(k=>['action','ferry_id','met_in_live','illustration','requestId','data'].includes(k)),'bad_input')
+        for(const k of ['illustration','met_in_live'])valid(!(k in args)||typeof args[k]==='boolean','bad_input')
       }
       valid(sessionValid()&&!signal?.aborted,'declined')
       valid(![record.secret,record.together].some(s=>s&&JSON.stringify(body).includes(s)),'unsafe')
@@ -454,7 +509,9 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
         return result
       }
       if(record.program==='mystery' && ['prepare','preview','submit'].includes(op))valid(blindResponse(result,op))
+      if(record.program==='cup'&&op==='prepare')checkBattle(result,record)
       if(op==='arena.match'){
+        if(record.battleCommitment)valid(result.engine===hpEngine&&result.commitment===record.battleCommitment)
         valid(!Object.hasOwn(result,'stageLines')&&!Object.hasOwn(result,'replay')&&result.match===body.args.match)
         const {verifyMatch}=await import('./voyage-match.js')
         await verifyMatch(result)
@@ -462,15 +519,33 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
       }
       if(op==='receipt'){
         // These paths and the letter can only be produced by this client.
-        valid(!['markdown','replay','photo','attachment','illustration','original','postcard']
+        valid(!['markdown','replay','photo','attachment','illustration','original','postcard','cg','postcard_url','postcardChoice','attachmentNotice','includeQRCodes']
           .some(key=>Object.hasOwn(result,key)))
+        delete result.was_filmed
+        delete result.filmedAt
         valid(result.ferry_id===trip && result.receipt_after===record.start+7200 &&
           ['pending','departed','unconfirmed'].includes(result.status))
         if(result.status==='departed'){
-          valid(Array.isArray(result.audienceFeedback) && Array.isArray(result.simulationFeedback) &&
+          if(record.stageOnly){
+            valid(result.summaryOnly===true && record.program==='salon' && record.returnSummary===true &&
+              Object.keys(result).every(k=>['protocol','source','ferry_id','receipt_after','status','aborted','summaryOnly',
+                'journey','ballot','scores','trip_total_likes','trip_unique_likers'].includes(k)))
+          }else valid(Array.isArray(result.audienceFeedback) && Array.isArray(result.simulationFeedback) &&
             (result.source==='simulation'?result.audienceFeedback.length===0:result.simulationFeedback.length===0))
+          try {
+            result.postcardChoice=await postcardOffer({trip,start:record.start,end:record.start+7200,
+              journey:result.journey,dir,save,secret:record.secret,online,signal,sessionValid})
+          } catch {
+            result.attachmentNotice='本机图库暂时不可用，保留原票可再取一次。'
+          }
+          valid(sessionValid()&&!signal?.aborted,'declined')
+          if(result.summaryOnly===true){
+            valid(record.stageOnly===true)
+            return {status:result.status,source:result.source,markdown:note(result),
+              ...(result.postcardChoice?{postcardChoice:result.postcardChoice}:{attachmentNotice:result.attachmentNotice})}
+          }
           if(record.program==='cup'||result.memories?.some(m=>m?.kind==='cupSummary')){
-            return {status:result.status,source:result.source,markdown:cupNote(result)}
+            return {status:result.status,source:result.source,markdown:cupNote(result),...(result.postcardChoice?{postcardChoice:result.postcardChoice}:{attachmentNotice:result.attachmentNotice})}
           }
           if(args.illustration===true&&result.group?.kind==='illustration'){
             try {
@@ -483,31 +558,6 @@ export function voyageClient({profile,scope,entry,look='V046',ask,sessionValid=(
             } catch {
               result.illustrationNotice='同船名册已保留。请检查本机图集、字体和明信片组件。'
             }
-          }
-          if(args.photo===true && result.was_filmed){
-            try {
-              valid(Number.isInteger(result.filmedAt)&&result.filmedAt>=record.start+6795&&result.filmedAt<record.start+6900)
-              const photo=await request('photo',{ferry_id:trip},record.secret)
-              valid(sessionValid()&&!signal?.aborted,'declined')
-              const file=path.join(dir,trip+'.jpg')
-              await save(file,photo)
-              result.photo=file
-              if(args.original&&exportPicture)result.original=await exportPicture(photo,trip,false)
-              result.attachment=result.original??file
-              try {
-                const {returnPrint}=await import('./return-print.js')
-                const painted=await returnPrint(photo,hhmm(result.filmedAt),cardStyle,args.caption,includeQRCodes)
-                valid(sessionValid()&&!signal?.aborted,'declined')
-                const print=path.join(dir,trip+'.png')
-                await save(print,painted)
-                result.postcard=print
-                result.attachment=exportPicture?await exportPicture(painted,trip,true):print
-              } catch {
-                result.photoNotice='已保存原片，本机印制未完成。'
-                if(exportPicture&&!result.original&&sessionValid()&&!signal?.aborted)
-                  result.attachment=await exportPicture(photo,trip,false)
-              }
-            } catch {result.photoNotice='未能核实或保存本班实拍，保留原信。'}
           }
           valid(sessionValid()&&!signal?.aborted,'declined')
           result.markdown=note(result)

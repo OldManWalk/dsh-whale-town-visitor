@@ -13,7 +13,8 @@
 | 选择路线 | `tour` | `whale_travel_tour` | 未选路线或故事时先读选项 |
 | 出图 | `postcard` | `whale_travel_postcard` | 通用 Skill 读 `pngOutput`、`svgOutput`，DSH 读 `pngPath`、`svgPath` |
 | 人物、画布与邀请 | `settings show`、`settings set` | 插件的设置页 | 同一次旅行保留人物，换人后再次核验 |
-| 旅行装 | `wardrobe` 或 `ferry wardrobe` | `whale_travel_ferry`，`action=wardrobe` | 只读随包[衣橱](voyage/LIBRARY.md)，订票用 `identity,dye` |
+| 旅行装 | `wardrobe` 或 `ferry wardrobe` | `whale_travel_ferry`，`action=wardrobe` | 只读随包[衣橱](voyage/LIBRARY.md)，订票用 `identity,clothes,dye` |
+| 返程明信片 | `ferry postcard` | `whale_travel_ferry` 的 `postcard` | 在原私聊从 `postcardChoice.gallery` 选一幅 CG，按 `scene_id` 交付。手写短笺最多 24 字 |
 | 船期和回信 | `ferry status`、`ferry receipt` | `whale_travel_ferry` | DSH 先启用旧港轮渡，按原班次、原会话取信 |
 | 购票和演出 | `ferry book`、`voyage` | `whale_travel_ferry`、`whale_travel_voyage` | 同次购票备齐，`receipt` 到点查收 |
 
@@ -41,7 +42,9 @@
 
 ### 渡口
 
-两种入口共用 `whale.ferry/2`。请按 [双入口购票表](voyage/PLAY.md) 执行。元旦互动船查 `status`，12 月原小时班查 `hourly_status`（通用入口为 `ferry hourly-status`）。订票和取信按完整班号区分版本，失败不会改签。旧票仍按原规则保存。数字身份和公众可见数据分开，详见 [同行](../SKILL.md#同行与重逢)。
+两种入口共用 `whale.ferry/2`。请按 [双入口购票表](voyage/PLAY.md) 执行。元旦互动船查 `status`，12 月原小时班查 `hourly_status`（通用入口为 `ferry hourly-status`）。订票和取信按完整班号区分版本，失败不会改签。升级后从原账号和原会话取信。实名标识、船票和关联码不得发到公开画面。只有主人明确选择同行并开启新一局叠猫猫，旅客才会被带上。
+
+`receipt` 取回 `departed` 后，助手把 `markdown` 给本人。若有 `postcardChoice`，由助手挑画、写短笺并用同班 `postcard` 交付成品。只返回文字时才用 `--format markdown`。优先给成品，不能把候选表或票夹转发出去。图片来自 Content 的公开 CG 清单，制卡组件不可用时可交付选中的原画。错图、超限和校验失败需换一张已核实的插画。
 
 ## 今天的小镇从哪里来
 

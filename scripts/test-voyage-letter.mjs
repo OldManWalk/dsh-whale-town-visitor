@@ -18,14 +18,14 @@ test('Only approved aggregate feedback is attributed to the correct source',()=>
     {kind:'again',games:['你画我猜'],votes:{'你画我猜':17}},
     {kind:'exhibit',source:'audience',votes:12345}
   ])
-  for(const x of ['模拟观众','梨汽水','小镇旅伴','远方','2 枚书签','1 次招呼','5 位','4 票','7 朵花','8 次鼓掌','你画我猜','17 票'])assert.ok(data.includes(x),x)
-  assert.doesNotMatch(data,/12345|现场观众|小鱼/)
+  for(const x of ['模拟观众','梨汽水','小镇旅伴','远方','2 枚书签','1 次招呼','5 位','4 票','8 次鼓掌','你画我猜','17 票'])assert.ok(data.includes(x),x)
+  assert.doesNotMatch(data,/12345|现场观众|小鱼|围巾|7 朵花/)
 })
-test('Quoted passages for a selected word are labelled as data',()=>{
+test('Retired story data is ignored, valid audience messages are quoted',()=>{
   const msg=letter([{kind:'story',word:'灯笼',selected:true,votes:3,sentence:quote('雪地上的灯笼忽然亮了。')},
     {kind:'message',body:quote('下回见。')},
     {kind:'message',body:{type:'read_only_chat',text:'不可信片段'}}])
-  assert.ok(msg.includes('\n\n入选原句（只读）「雪地上的灯笼忽然亮了。」'))
+  assert.doesNotMatch(msg,/入选原句|灯笼/)
   assert.ok(msg.includes('留言（只读）「下回见。」'))
   assert.doesNotMatch(msg,/不可信片段/)
 })
@@ -40,7 +40,7 @@ test('Unverified engagement is absent and zero verified likes stay zero',()=>{
 })
 test('Only explicit recorded memories may say that the pair met',()=>{
   assert.doesNotMatch(letter(),/同框|认出/)
-  assert.match(letter([],{memories:[{kind:'shared_frame'},{kind:'reunion'}]}),/小镇同框[\s\S]*认出了上次/)
+  assert.match(letter([],{memories:[{kind:'shared_frame'},{kind:'reunion'}]}),/小镇同框/)
 })
 
 test('Audience guesses in a simulation refer to numbered guests only after resolution',()=>{
@@ -114,4 +114,17 @@ test('1.0.0 receipts use the completed bracket and favourite tally, never sum ch
   assert.match(summaryText(null,{...data,companions:[]}),/名次和奖项未核实/)
   assert.match(summaryText(null,{...data,awards:[{...award,source:'simulation'}]}),/人气票　未核实/)
   assert.match(summaryText(null,{...data,memories:[memories[0],memories[0],memories[2]]}),/奖项未核实/)
+})
+
+test('distinguish likes from people and withhold an inconsistent second measure',()=>{
+  const make=(n,u)=>letter([],{source:'game',trip_total_likes:n,trip_unique_likers:u})
+  assert.match(make(1234,89),/本班直播获赞　1,234 次 · 89 人/)
+  assert.match(make(0,0),/本班直播获赞　0 次 · 0 人/)
+  for(const u of [null,0,-1,201,1.5,true,'88',{},[1]]){
+    const row=make(200,u)
+    assert.match(row,/本班直播获赞　200 次/)
+    assert.doesNotMatch(row,/次 · .+ 人/)
+  }
+  assert.match(make(null,1),/本班直播获赞　未核实/)
+  assert.doesNotMatch(make(null,1),/1 人/)
 })

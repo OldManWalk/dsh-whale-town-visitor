@@ -50,9 +50,8 @@ function codes(data) {
 }
 
 // A torn paper lip below the horizon. Don't shrink the view or change foot
-// coordinates to make space for copy. Local photos keep their entire frame.
-function paperEdge(stock,photo,style){
-  if(photo)return ''
+// coordinates to make space for copy.
+function paperEdge(stock,style){
   if(style==='midnight') {
     // The sky spills into the margin. Do this behind the actors, never over a face.
     return `<defs><linearGradient id="blue-hour" x1="0" y1="0" x2="0" y2="1">
@@ -89,15 +88,15 @@ export function renderPostcardLayout(style, data) {
   const {x,y,width,height} = picture
   const qr=!!data.includeQRCodes
   const note=`${data.place}${data.npcName ? '，与'+data.npcName+'相遇' : ''}`
-  const photo=!!data.photo
+  // The original harbour stationery keeps the CG intact and the stamp on the left.
+  const harbour=data.stationery==='harbour'
   const accents=data.accentColor||spot
   const foot=data.characterFoot||data.scene?.ownerFoot
   const guest=data.portrait && (data.npcFoot||data.scene?.npcFoot||data.scene?.petFoot||[foot[0]+(foot[0]>.5?-.22:.22),foot[1]])
-  const subjects=photo?[]:[[foot,12*data.characterScale],[guest,75*data.npcScale]]
+  const subjects=harbour?[]:[[foot,12*data.characterScale],[guest,75*data.npcScale]]
   const clear=atX=>subjects.every(([p,r])=>!p||at(p)[1]<470||Math.abs(at(p)[0]-atX)>r+76)
-  // The real camera reserves the final 77 source rows for its time signature.
   const rightX=qr?682:855
-  const left=photo || (qr?clear(92):!clear(rightX))
+  const left=harbour||(qr?clear(92):!clear(rightX))
   const badgeX=left?92:rightX
   const compact=!clear(badgeX)
   const badge=seal({x:badgeX,y:compact?586:552,angle:left?-9:-13,scale:compact?.60:qr?.92:1,
@@ -109,11 +108,11 @@ export function renderPostcardLayout(style, data) {
   <rect width="960" height="640" fill="${stock}"/>
   <g clip-path="url(#scene-clip)">
     <image href="${data.background}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="${data.sceneFocus} slice" style="image-rendering:pixelated;image-rendering:optimizeSpeed"/>
-    ${paperEdge(stock,photo,style)}
-    ${photo?'':characters(data)}
+    ${harbour?'':paperEdge(stock,style)}
+    ${harbour?'':characters(data)}
   </g>
   ${style==='postmark'?airmail(mark):''}
-  ${style==='midnight'&&!photo?stars(mark,left):''}
+  ${style==='midnight'&&!harbour?stars(mark,left):''}
   ${badge}
   ${line}
   ${codes(data)}

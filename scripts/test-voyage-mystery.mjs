@@ -47,10 +47,19 @@ test('All eight round answers and backup are reviewable before submission',()=>{
 
 test('Client uses ten existing task turns and the same whole boat for every ticket',()=>{
   assert.deepEqual(programs.mystery[1],['case','plan','tea'])
-  for(const [, ,agenda] of Object.values(programs))assert.equal(agenda.length,10)
+  for(const [, ,agenda] of Object.values(programs))assert.equal(agenda.includes('镇民小任务'),false)
   assert.equal(programs.atelier[2].filter(s=>s.startsWith('你画我猜')).length,8)
   assert.equal(programs.mystery[2].filter(s=>s.startsWith('谁是卧底')).length,8)
-  assert.deepEqual(programs.sight[2],['同读一本书',...Array(9).fill('镇民小任务')])
-  assert.deepEqual(programs.cup[2].flatMap((s,i)=>s==='镇民小任务'?[i+1]:[]),[1,6,9])
+  assert.deepEqual(programs.sight[2],['同读一本书'])
   assert.equal(programs.cup[2].filter(s=>s.includes('赛')).length,7)
+})
+
+test('only the harbour places town intermissions, no unrelated turns or moved final',async()=>{
+  const {sameProgramme}=await import('../src/voyage-client.js')
+  const rounds=programs.cup[2],town='镇民小任务'
+  assert(sameProgramme('cup',[...rounds,town,town,town]))
+  assert(sameProgramme('cup',[town,...rounds,town,town]))
+  assert(!sameProgramme('cup',[town,...rounds,town,'猜谜']))
+  assert(!sameProgramme('cup',[town,...rounds.slice().reverse(),town,town]))
+  assert(!sameProgramme('cup',[town,...rounds,town]))
 })

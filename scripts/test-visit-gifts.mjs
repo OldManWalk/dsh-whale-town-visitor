@@ -6,7 +6,6 @@ import path from 'node:path'
 import os from 'node:os'
 import {harbour} from '../src/ferry.js'
 import {returnLetter,linkReference} from '../src/visit-gifts.js'
-import {localLetter} from '../src/return-note.js'
 import {parseCrossing,mediaWriter} from '../src/ferry-cli.js'
 import {addFerryTool} from '../src/ferry-tool.js'
 import {paperFor} from '../src/postcard-public.js'
@@ -81,9 +80,9 @@ test('private return route has a single allowlisted origin and no identity or au
     assert.deepEqual([...url.searchParams],[['wtFrom','visit'],['wtTrip',ref]])
     assert(res.markdown.includes(res.cards.url))
     assert.equal(res.message.includes('1 包'),status==='ready')
-    const saved=localLetter(res)
+    const saved=res.markdown
     assert(saved.includes('wtTrip='+ref)&&!saved.includes('<script'))
-    assert.equal(saved.match(/href=/g).length,1)
+    assert.equal(saved.match(/wtTrip=/g).length,1)
     assert(!saved.includes(ticket))
   }
   for(const entry of [null,undefined,true,{ref,state:'bonus'},{ref,state:'ready',quantity:900},
@@ -92,7 +91,7 @@ test('private return route has a single allowlisted origin and no identity or au
     const res=returnLetter(keyFor(),entry)
     assert(!res.cards&&!res.markdown.includes('wtTrip'))
   }
-  assert.throws(()=>localLetter(keyFor({cards:{state:'ready',url:'https://example.invalid/'}})))
+  assert(!returnLetter(keyFor(),{state:'ready',url:'https://example.invalid/'}).cards)
 })
 test('a numbered crossing keeps one owner proof across a lost board reply, with no UID required',async t=>{
   const {run,state,pair,profile}=await setup(t)
@@ -122,9 +121,9 @@ test('a numbered crossing keeps one owner proof across a lost board reply, with 
   assert(!(await readFile(path.join(scope,id+'.json'),'utf8')).includes(sent.visit_ref))
   state.time=at+2701
   state.report={...report,cards:{state:'ready',ref}}
-  const first=await run()({...get,photo:true})
-  assert(!first.photo&&first.letter&&first.cards&&first.markdown.includes('这趟带回的 1 包'))
-  const text=await readFile(first.letter,'utf8')
+  const first=await run()(get)
+  assert(!first.photo&&first.postcardChoice&&first.cards&&first.markdown.includes('这趟带回的 1 包'))
+  const text=first.markdown
   for(const item of [state.secret,state.ticket,ticket,sent.visit_ref])assert(!JSON.stringify(first).includes(item)&&!text.includes(item))
   assert.equal((await run('two')(get)).cards,undefined)
   state.report={...state.report,status:'unconfirmed'}
@@ -155,7 +154,7 @@ test('silence from a legacy harbour never creates an award, including after a ne
   assert(!state.body[0].includes('visit_'))
   assert(!state.pack)
   state.time=at+2700
-  const result=await run()({...get,photo:true})
+  const result=await run()(get)
   assert(!result.cards&&!result.letter)
   assert.equal(result.album.url,'https://www.bilibili.com/toy/whale-town-cards/index.html')
   assert(!result.markdown.includes('wtTrip')&&!result.markdown.includes('1 包'))
@@ -188,10 +187,10 @@ test('pair confirmation travels privately and explicitly, revoke clears local pa
   for(const a of [['pair','approve'],['pair','status','--photo'],['receipt','--caption','一句话']])
     assert.equal(parseCrossing(['ferry',...a]),null)
 })
-test('a local photo caption can never be sent upstream as a booking, link, credential or instruction',async t=>{
+test('a local postcard caption can never be sent upstream as a booking, link, credential or instruction',async t=>{
   const {run,state}=await setup(t)
   for(const caption of ['a'.repeat(25),'#口令','<b>私信</b>','https://example.invalid','UID 293','我的回码','我的绑定码','abcdef 123456','ABCDE-23456','x\nx']){
-    const answer=await run()({...get,photo:true,caption})
+    const answer=await run()({action:'postcard',ferry_id:id,scene_id:'beach-clear',caption})
     assert(['invalid_caption','invalid_ticket'].includes(answer.status))
   }
   assert.equal(state.body.length,0)
@@ -218,8 +217,8 @@ test('a share directory receives only the selected image, never a receipt or a s
   const dir=await mkdtemp(path.join(os.tmpdir(),'whale-send-'))
   t.after(()=>rm(dir,{recursive:true,force:true}))
   assert.equal(parseCrossing(['ferry','receipt','--out-dir',dir]),null)
-  const parsed=parseCrossing(['ferry','receipt','--ferry',id,'--photo','--out-dir',dir])
-  assert.deepEqual(parsed.values,{...get,photo:true})
+  const parsed=parseCrossing(['ferry','postcard','--ferry',id,'--scene-id','pier-clear','--out-dir',dir])
+  assert.deepEqual(parsed.values,{action:'postcard',ferry_id:id,scene_id:'pier-clear'})
   assert.equal(parsed.out,dir)
   const write=mediaWriter(parsed.out)
   const png=await readFile(new URL('../examples/postcard.png',import.meta.url))
@@ -386,7 +385,7 @@ test('a confirmed round trip and an existing conversation about meeting unlock a
   assert(first.markdown.includes(home)&&first.markdown.includes(first.album.url))
   assert(!first.cards&&!first.was_filmed)
   assert.doesNotMatch(first.markdown,/wtPair|wtTrip|绑定|礼物|积分|同时在线|已核实同行|已经到账|572034/)
-  assert(!localLetter(first).includes(home))
+  assert(!JSON.stringify(first.postcardChoice).includes(home))
   const again=await run()(meet)
   assert(!again.cabin&&!again.markdown.includes(home)&&again.album)
   assert(!JSON.stringify(state.body).includes('met_in_live'))
